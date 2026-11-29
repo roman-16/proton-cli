@@ -326,3 +326,13 @@ func TestPassFoldersAndURLRulesAreJudgedFirst(t *testing.T) {
 		refuses(t, 1, tt.args, tt.phrase)
 	}
 }
+
+func TestAnEmptyReferenceIsRefusedBeforeAnythingIsSent(t *testing.T) {
+	for _, args := range [][]string{
+		{"mail", "messages", "get", ""},
+		{"calendar", "events", "delete", " "},
+		{"pass", "items", "get", ""},
+	} {
+		refuses(t, 1, args, "REF is empty")
+	}
+}

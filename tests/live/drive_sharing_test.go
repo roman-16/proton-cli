@@ -65,7 +65,7 @@ func TestDriveShareLinkPublicHandshake(t *testing.T) {
 
 	url := strings.TrimSpace(runOK(t, "drive", "links", "create", folder))
 	token := tokenOf(t, url)
-	linkID := strings.TrimSpace(runJSON(t, "drive", "items", "get", folder)["link_id"].(string))
+	linkID := strings.TrimSpace(runJSON(t, "drive", "items", "get", folder)["id"].(string))
 
 	info := runJSON(t, "api", "GET", "/drive/urls/"+token+"/info")
 	if code, _ := info["Code"].(float64); int(code) != 1000 {
@@ -489,4 +489,27 @@ func TestDriveShareResendAnUnansweredInvitation(t *testing.T) {
 	if !strings.Contains(stderr, "waiting for an answer") {
 		t.Errorf("the refusal should say there is no pending invitation, got: %s", stderr)
 	}
+}
+
+// A public link's row is named by the item it opens, which is what revoking it
+// takes.
+func TestDriveLinksAreRevokedByTheIDTheirListingPrints(t *testing.T) {
+	folder := "/" + testID() + "-link-id"
+	runOK(t, "drive", "items", "create", folder)
+	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
+		"drive", "items", "delete", folder)
+	runOK(t, "drive", "links", "create", folder)
+
+	want, _ := runJSON(t, "drive", "items", "get", folder)["id"].(string)
+	var listed string
+	for _, r := range runJSONArray(t, "drive", "links", "list") {
+		if m := r.(map[string]interface{}); m["id"] == want {
+			listed = want
+		}
+	}
+	if listed == "" {
+		t.Fatalf("the link on %s is not listed under the folder's ID %s", folder, want)
+	}
+	runOK(t, "drive", "links", "revoke", "--", listed)
+	assertField(t, runOKBothStreams(t, "drive", "items", "share", "get", folder), "Shared:", "no")
 }

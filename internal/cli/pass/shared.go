@@ -36,7 +36,7 @@ func sharedCmd() *cobra.Command {
 			return held.Answer(c, ui.TableSpec[passsvc.Item]{
 				Noun: "items",
 				Columns: []ui.Column[passsvc.Item]{
-					{Header: "ID", ID: true, Cell: itemRef},
+					{Header: "ID", ID: true, Cell: func(it passsvc.Item) string { return it.ID }},
 					{Header: "TYPE", Cell: func(it passsvc.Item) string { return it.Type }},
 					{Header: "NAME", Flex: true, Handle: true, Cell: func(it passsvc.Item) string {
 						if it.Name == "" {
@@ -75,7 +75,7 @@ func sharingCmd() *cobra.Command {
 			return held.Answer(c, ui.TableSpec[passsvc.Item]{
 				Noun: "items",
 				Columns: []ui.Column[passsvc.Item]{
-					{Header: "ID", ID: true, Cell: itemRef},
+					{Header: "ID", ID: true, Cell: func(it passsvc.Item) string { return it.ID }},
 					{Header: "TYPE", Cell: func(it passsvc.Item) string { return it.Type }},
 					{Header: "NAME", Flex: true, Handle: true, Cell: func(it passsvc.Item) string { return it.Name }},
 					{Header: "SHARES", Right: true, Cell: func(it passsvc.Item) string {

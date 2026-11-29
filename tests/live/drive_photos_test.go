@@ -118,14 +118,14 @@ func createdAlbum(t *testing.T, name string) string {
 	t.Helper()
 	before := map[string]bool{}
 	for _, a := range runJSONArray(t, "drive", "photos", "albums", "list") {
-		before[a.(map[string]interface{})["link_id"].(string)] = true
+		before[a.(map[string]interface{})["id"].(string)] = true
 	}
 	runOK(t, "drive", "photos", "albums", "create", "--name", name)
 
 	var albumID string
 	for _, a := range runJSONArray(t, "drive", "photos", "albums", "list") {
 		m := a.(map[string]interface{})
-		id := m["link_id"].(string)
+		id := m["id"].(string)
 		if before[id] {
 			continue
 		}
@@ -146,7 +146,7 @@ func photoLinkIDs(t *testing.T) map[string]bool {
 	t.Helper()
 	set := map[string]bool{}
 	for _, p := range runJSONArray(t, "drive", "photos", "list") {
-		if id, ok := p.(map[string]interface{})["link_id"].(string); ok {
+		if id, ok := p.(map[string]interface{})["id"].(string); ok {
 			set[id] = true
 		}
 	}
@@ -168,17 +168,20 @@ func TestDrivePhotosWriteLifecycle(t *testing.T) {
 		t.Errorf("photos download --dest-dir wrote no file: %v", err)
 	}
 
-	albumID := createdAlbum(t, testID()+"-album")
+	albumName := testID() + "-album"
+	albumID := createdAlbum(t, albumName)
 
 	runOK(t, "drive", "photos", "albums", "add", albumID, photoID)
-	found := false
-	for _, it := range runJSONArray(t, "drive", "photos", "list", "--album", albumID) {
-		if it.(map[string]interface{})["link_id"] == photoID {
-			found = true
+	for _, album := range []string{albumID, albumName} {
+		found := false
+		for _, it := range runJSONArray(t, "drive", "photos", "list", "--album", album) {
+			if it.(map[string]interface{})["id"] == photoID {
+				found = true
+			}
 		}
-	}
-	if !found {
-		t.Errorf("photo %s not found in album items", photoID)
+		if !found {
+			t.Errorf("photo %s not found in the album named by %q", photoID, album)
+		}
 	}
 	runOK(t, "drive", "photos", "albums", "remove", albumID, photoID)
 }
@@ -186,7 +189,7 @@ func TestDrivePhotosWriteLifecycle(t *testing.T) {
 func photoInFavorites(t *testing.T, photoID string) bool {
 	t.Helper()
 	for _, p := range runJSONArray(t, "drive", "photos", "list", "--tag", "favorites") {
-		if p.(map[string]interface{})["link_id"] == photoID {
+		if p.(map[string]interface{})["id"] == photoID {
 			return true
 		}
 	}
@@ -197,7 +200,7 @@ func favoritePhotoTags(t *testing.T, photoID string) []string {
 	t.Helper()
 	for _, p := range runJSONArray(t, "drive", "photos", "list", "--tag", "favorites") {
 		m := p.(map[string]interface{})
-		if m["link_id"] != photoID {
+		if m["id"] != photoID {
 			continue
 		}
 		raw, _ := m["tags"].([]interface{})
@@ -344,7 +347,7 @@ func TestDriveAlbumSharedWithAnotherAccount(t *testing.T) {
 	waitFor(45*time.Second, 3*time.Second, func() bool {
 		for _, i := range runJSONArraySecondary(t, "drive", "invitations", "list") {
 			m := i.(map[string]interface{})
-			if id, _ := m["invitation_id"].(string); !before[id] {
+			if id, _ := m["id"].(string); !before[id] {
 				offer = m
 				return true
 			}
@@ -360,7 +363,7 @@ func TestDriveAlbumSharedWithAnotherAccount(t *testing.T) {
 	if got, _ := offer["name"].(string); got != albumName {
 		t.Errorf("invitation name: got %q want %q", got, albumName)
 	}
-	runOKSecondary(t, "drive", "invitations", "accept", offer["invitation_id"].(string))
+	runOKSecondary(t, "drive", "invitations", "accept", offer["id"].(string))
 
 	var shared map[string]interface{}
 	waitFor(45*time.Second, 3*time.Second, func() bool {

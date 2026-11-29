@@ -25,7 +25,7 @@ import (
 
 // SecureLink is a link somebody has been given.
 type SecureLink struct {
-	LinkID  string `json:"link_id"`
+	LinkID  string `json:"id"`
 	ShareID string `json:"share_id"`
 	ItemID  string `json:"item_id"`
 	// URL is the whole link, key included. It is only known where the link key

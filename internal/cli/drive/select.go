@@ -95,7 +95,7 @@ func selectItems(c *kit.Invocation, dc *drivesvc.Context, f *filters) (kit.Selec
 	}
 	sel := kit.Selector[drivesvc.Child]{
 		Noun:       "items",
-		Columns:    childColumns(),
+		Columns:    childColumns(true),
 		IDOf:       func(ch drivesvc.Child) string { return ch.LinkID },
 		FilterHint: filterHint,
 		Scope:      itemScope,
@@ -109,10 +109,7 @@ func selectItems(c *kit.Invocation, dc *drivesvc.Context, f *filters) (kit.Selec
 			if res.IsFolder {
 				kind = drivesvc.TypeFolder
 			}
-			return drivesvc.Child{
-				LinkID: res.LinkID, Name: filepath.Base(ref),
-				Path: normalise(ref), Type: kind,
-			}, nil
+			return drivesvc.Child{LinkID: res.LinkID, Name: res.Name, Path: res.Path, Type: kind}, nil
 		},
 	}
 	if f.set() {
@@ -206,6 +203,10 @@ func matchItems(ctx stdctx.Context, c *kit.Invocation, dc *drivesvc.Context, f *
 	root := f.scope
 	if root == "" {
 		root = "/"
+	}
+	root, err := c.App.Drive.Located(ctx, dc, root)
+	if err != nil {
+		return nil, cover, err
 	}
 
 	var minSize, maxSize int64

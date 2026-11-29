@@ -20,13 +20,9 @@ func foldersCmd() *cobra.Command {
 	return c
 }
 
-// folderRef is the single token that addresses a folder: its vault's ID and
-// its own.
-func folderRef(f passsvc.Folder) string { return kit.JoinPair(f.ShareID, f.FolderID) }
-
 func folderColumns() []ui.Column[passsvc.Folder] {
 	return []ui.Column[passsvc.Folder]{
-		{Header: "ID", ID: true, Cell: folderRef},
+		{Header: "ID", ID: true, Cell: func(f passsvc.Folder) string { return f.ID }},
 		{Header: "PATH", Flex: true, Handle: true, Cell: func(f passsvc.Folder) string { return f.Path }},
 	}
 }
@@ -56,18 +52,15 @@ func resolvePlace(c *kit.Invocation, reference string) (passsvc.Place, error) {
 	return c.App.Pass.ResolvePlace(c.Ctx, expanded)
 }
 
-// expandFolderRef expands a folder's two short IDs into full ones. A path has a
+// expandFolderRef turns a folder's reference into its two full IDs. A path has a
 // slash in it too, so it is left as it was unless both halves turn out to be
 // IDs.
 func expandFolderRef(c *kit.Invocation, reference string) (string, error) {
 	first, second, err := kit.ExpandPair(c.App, reference)
-	if err != nil {
-		return "", err
+	if err != nil || first == "" {
+		return reference, err
 	}
-	if ref.Full(first) && ref.Full(second) {
-		return kit.JoinPair(first, second), nil
-	}
-	return reference, nil
+	return kit.JoinPair(first, second), nil
 }
 
 func foldersListCmd() *cobra.Command {
@@ -143,7 +136,7 @@ func foldersCreateCmd() *cobra.Command {
 					if err != nil {
 						return "", err
 					}
-					return folderRef(made), nil
+					return made.ID, nil
 				})
 			}),
 	}
@@ -174,7 +167,7 @@ func foldersUpdateCmd() *cobra.Command {
 				}
 				return kit.Mutate(c, ui.ResultSpec{
 					Action: ui.Updated, Kind: "folders", Count: 1, Name: name,
-					IDs: []string{folderRef(folder)},
+					IDs: []string{folder.ID},
 				}, func() error {
 					return c.App.Pass.FolderRename(c.Ctx, folder, name)
 				})
@@ -193,7 +186,7 @@ func foldersDeleteCmd() *cobra.Command {
 			"brings them back.",
 		RunE: kit.Run(nil, func(c *kit.Invocation) error {
 			sel, err := kit.Select(c, kit.Selector[passsvc.Folder]{
-				Noun: "folders", Columns: folderColumns(), IDOf: folderRef,
+				Noun: "folders", Columns: folderColumns(), IDOf: func(f passsvc.Folder) string { return f.ID },
 				ByRef: func(_ stdctx.Context, reference string) (passsvc.Folder, error) {
 					return resolveFolder(c, reference)
 				},

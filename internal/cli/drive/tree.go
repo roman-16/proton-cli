@@ -93,6 +93,11 @@ func (t *tree) supply(c *kit.Invocation) error {
 // context opens the tree the flags name, which is your own files when they name
 // none.
 func (t *tree) context(c *kit.Invocation) (*drivesvc.Context, error) {
+	dc, err := t.open(c)
+	return remembering(c, dc), err
+}
+
+func (t *tree) open(c *kit.Invocation) (*drivesvc.Context, error) {
 	switch {
 	case t.computer != "":
 		ref, err := kit.Expand(c.App, t.computer)

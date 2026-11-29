@@ -8,7 +8,7 @@ import "context"
 // revokeOtherSessions).
 
 type Session struct {
-	UID        string `json:"uid"`
+	UID        string `json:"id"`
 	LocalID    int    `json:"local_id"`
 	ClientID   string `json:"client_id"`
 	MemberID   string `json:"member_id,omitempty"`

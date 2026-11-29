@@ -33,7 +33,7 @@ func altInvitationIDs(t *testing.T) map[string]bool {
 	t.Helper()
 	set := map[string]bool{}
 	for _, i := range runJSONArraySecondary(t, "drive", "invitations", "list") {
-		if id, ok := i.(map[string]interface{})["invitation_id"].(string); ok {
+		if id, ok := i.(map[string]interface{})["id"].(string); ok {
 			set[id] = true
 		}
 	}

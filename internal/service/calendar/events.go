@@ -2,6 +2,7 @@ package calendar
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -25,7 +26,10 @@ import (
 )
 
 type Event struct {
+	// ID is the reference a command takes: the calendar, the event and, for one
+	// occurrence of a series, its start, as one token.
 	ID          string                 `json:"id"`
+	EventID     string                 `json:"event_id"`
 	StoredID    string                 `json:"stored_id,omitempty"`
 	CalendarID  string                 `json:"calendar_id"`
 	Title       string                 `json:"title"`
@@ -455,13 +459,14 @@ func expand(events []stored, w ical.Window) []Event {
 			}
 			row := o.row()
 			if hasMaster {
-				row.ID = master.raw.ID
+				row.EventID = master.raw.ID
 				row.StoredID = o.raw.ID
 				row.Occurrence = master.model.Start.At(o.model.RecurrenceID.Time).String()
 				row.RRule = master.model.RRule
 			} else {
 				row.Occurrence = o.model.RecurrenceID.String()
 			}
+			row.addressed()
 			out = append(out, row)
 		}
 	}
@@ -485,7 +490,7 @@ func (e stored) when() (start, end ical.DateTime) {
 func (e stored) row() Event {
 	start, end := e.when()
 	ev := Event{
-		ID:         e.raw.ID,
+		EventID:    e.raw.ID,
 		CalendarID: e.raw.CalendarID,
 		UID:        e.raw.UID,
 		Start:      start.In(time.Local),
@@ -496,6 +501,7 @@ func (e stored) row() Event {
 		Reminders:  e.raw.triggers(),
 		Color:      e.raw.ownColor(),
 	}
+	ev.addressed()
 	if e.readErr != nil {
 		return ev
 	}
@@ -515,7 +521,20 @@ func (e stored) occurrenceRow(occ ical.Occurrence) Event {
 	ev.End = occ.End.In(time.Local)
 	ev.Occurrence = occ.Start.String()
 	ev.Number = occ.Number
+	ev.addressed()
 	return ev
+}
+
+// addressed writes the reference the event's IDs and occurrence make up.
+func (e *Event) addressed() { e.ID = Reference(e.CalendarID, e.EventID, e.Occurrence) }
+
+// Reference is the single token that names an event, or one occurrence of it
+// when occurrence is not empty.
+func Reference(calendarID, eventID, occurrence string) string {
+	if occurrence == "" {
+		return ref.Join(calendarID, eventID)
+	}
+	return ref.Join(calendarID, eventID) + ref.Occurrence + occurrence
 }
 
 type EventDetail struct {
@@ -616,11 +635,12 @@ func (s *Service) Series(ctx context.Context, calendarID, eventID string, sample
 	if err := master.model.Walk(func(occ ical.Occurrence) bool {
 		if override := chain.overrideAt(occ.Start); override != nil {
 			row := override.row()
-			row.ID = master.raw.ID
+			row.EventID = master.raw.ID
 			row.StoredID = override.raw.ID
 			row.Occurrence = occ.Start.String()
 			row.Number = occ.Number
 			row.RRule = master.model.RRule
+			row.addressed()
 			out = append(out, row)
 		} else {
 			out = append(out, master.occurrenceRow(occ))
@@ -833,6 +853,13 @@ func (s *Service) attendeeKeyRing(ctx context.Context, email string) (*pgp.KeyRi
 	return keys.Published(ctx, s.C, email)
 }
 
+// ResolveEvent finds the event a reference names that is not already its two
+// IDs: an event ID on its own, or a title.
+//
+// An ID is asked of each calendar in turn, since nothing but the calendar that
+// holds an event answers for it. A title is looked for in the coming days first,
+// because that is the event somebody naming one usually means, and only when
+// none of those has it in every event there has been.
 func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, eventID, occurrence string, err error) {
 	cals, err := s.CalendarsList(ctx)
 	if err != nil {
@@ -842,25 +869,110 @@ func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, 
 	for _, c := range cals {
 		ids = append(ids, c.ID)
 	}
-	events, err := s.EventsList(ctx, ids, ical.Days(DefaultDays()))
-	if err != nil {
-		return "", "", "", err
-	}
-	var matches []Event
-	for _, e := range events {
-		if e.Title != "" && strings.Contains(strings.ToLower(e.Title), strings.ToLower(needle)) {
-			matches = append(matches, e)
+	if ref.Full(needle) {
+		calendarID, err := s.calendarHolding(ctx, ids, needle)
+		var missing *errs.NotFound
+		if !errors.As(err, &missing) {
+			return calendarID, needle, "", err
 		}
 	}
-	m, err := ref.Pick("event", needle, matches,
-		func(e Event) string { return e.ID },
-		func(e Event) string {
-			return fmt.Sprintf("%s  %s  (calendar %s)", e.Start.Local().Format("2006-01-02 15:04"), e.Title, e.CalendarID)
-		})
+	upcoming, err := s.EventsList(ctx, ids, ical.Days(DefaultDays()))
 	if err != nil {
 		return "", "", "", err
 	}
-	return m.CalendarID, m.ID, m.Occurrence, nil
+	matches := titled(upcoming, needle)
+	if len(matches) == 0 {
+		every, err := s.storedEvents(ctx, ids)
+		if err != nil {
+			return "", "", "", err
+		}
+		matches = wholeSeries(titled(expand(every, SearchWindow()), needle))
+	}
+	switch len(matches) {
+	case 0:
+		return "", "", "", &errs.NotFound{Kind: "event", Ref: needle}
+	case 1:
+		return matches[0].CalendarID, matches[0].EventID, matches[0].Occurrence, nil
+	}
+	return "", "", "", &errs.Ambiguous{Kind: "event", Ref: needle, Candidates: eventCandidates(matches)}
+}
+
+// calendarHolding asks each calendar for the event until one has it.
+func (s *Service) calendarHolding(ctx context.Context, calendarIDs []string, eventID string) (string, error) {
+	for _, calendarID := range calendarIDs {
+		err := s.C.Decode(ctx, proton.Request{
+			Method: "GET", Path: "/calendar/v1/" + calendarID + "/events/" + eventID,
+		}, nil)
+		if err == nil {
+			return calendarID, nil
+		}
+		if !proton.DoesNotExist(err) {
+			return "", err
+		}
+		// Recorded and not counted: every calendar but the one holding the event
+		// answers this way, so the line says where the search went rather than
+		// that anything was lost.
+		slog.DebugContext(ctx, "calendar: the event is not in this calendar",
+			"calendar", calendarID, "error", err)
+	}
+	return "", &errs.NotFound{Kind: "event", Ref: eventID}
+}
+
+func titled(events []Event, needle string) []Event {
+	var out []Event
+	for _, e := range events {
+		if e.Title != "" && strings.Contains(strings.ToLower(e.Title), strings.ToLower(needle)) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// wholeSeries folds the occurrences of each series into the series itself, for
+// a search across every date, where listing each one would bury the rest. The
+// newest comes first.
+func wholeSeries(events []Event) []Event {
+	out := make([]Event, 0, len(events))
+	seen := map[string]bool{}
+	for _, e := range events {
+		if e.Occurrence != "" {
+			if seen[e.EventID] {
+				continue
+			}
+			seen[e.EventID] = true
+			e.Occurrence, e.StoredID = "", ""
+			e.addressed()
+		}
+		out = append(out, e)
+	}
+	slices.SortStableFunc(out, func(a, b Event) int { return b.Start.Compare(a.Start) })
+	return out
+}
+
+// eventCandidates are what a title that matched several events offers instead,
+// each a reference that can be pasted back: every series among them as a whole,
+// ahead of its occurrences, then each occurrence and one-off with its date.
+func eventCandidates(matches []Event) []errs.Candidate {
+	var out []errs.Candidate
+	listed := map[string]bool{}
+	for _, e := range matches {
+		if e.Occurrence == "" || listed[e.EventID] {
+			continue
+		}
+		listed[e.EventID] = true
+		out = append(out, errs.Candidate{ID: Reference(e.CalendarID, e.EventID, ""), Label: e.Title + ", every occurrence"})
+	}
+	for _, e := range matches {
+		label := e.Start.Format("2006-01-02 15:04") + "  " + e.Title
+		switch {
+		case e.Occurrence == "" && e.Recurring():
+			label = e.Title + ", every occurrence"
+		case e.AllDay:
+			label = e.Start.Format("2006-01-02") + "  " + e.Title
+		}
+		out = append(out, errs.Candidate{ID: e.ID, Label: label})
+	}
+	return out
 }
 
 const (

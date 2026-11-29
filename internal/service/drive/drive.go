@@ -3,6 +3,7 @@ package drive
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -14,6 +15,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/fetch"
 	"github.com/roman-16/proton-cli/internal/proton"
+	"github.com/roman-16/proton-cli/internal/ref"
 	"github.com/roman-16/proton-cli/internal/search"
 )
 
@@ -56,6 +58,9 @@ type Context struct {
 	addrKeys   []keys.Key
 	VolumeID   string
 	RootLinkID string
+	// Expand turns a short ID this machine's listings showed into the full one,
+	// and leaves anything else as it is. Nil expands nothing.
+	Expand func(string) (string, error)
 	// Permissions is what the tree permits whoever opened it, as Proton numbers
 	// them: what a link grants its readers, or what your membership in somebody
 	// else's share grants you. A tree of your own is nobody's to grant and
@@ -412,6 +417,8 @@ type Resolved struct {
 	ParentKR *pgp.KeyRing
 	NodeKR   *pgp.KeyRing
 	Name     string
+	// Path is where it sits in its tree, written from the tree's top.
+	Path     string
 	IsFolder bool
 	// Link is the record resolving the path already read. A caller that needs the
 	// item's size, type or shares has it here rather than by asking for the link it
@@ -445,10 +452,75 @@ func (s *Service) ResolvePath(ctx context.Context, dc *Context, path string) (*R
 	if len(st.missing) == 0 {
 		return st.at, nil
 	}
+	if id, ok, err := dc.linkID(path); err != nil || ok {
+		if err != nil {
+			return nil, err
+		}
+		return s.resolveID(ctx, dc, id, path)
+	}
 	if !st.at.IsFolder {
 		return nil, errs.Naming(st.at.Name, errs.Problemf("%s is not a folder.", st.at.Name))
 	}
 	return nil, &errs.NotFound{Kind: "path", Ref: st.missing[0]}
+}
+
+// Located writes a destination named by its ID as the path it is at, and leaves
+// a path as it was, whether or not anything is there yet: what is put there is
+// placed by path.
+func (s *Service) Located(ctx context.Context, dc *Context, dest string) (string, error) {
+	id, ok, err := dc.linkID(dest)
+	if err != nil || !ok {
+		return dest, err
+	}
+	st, err := s.resolveTo(ctx, dc, dest)
+	if err != nil {
+		return "", err
+	}
+	if len(st.missing) == 0 {
+		return dest, nil
+	}
+	res, err := s.resolveID(ctx, dc, id, dest)
+	var missing *errs.NotFound
+	if errors.As(err, &missing) {
+		return dest, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return res.Path, nil
+}
+
+// linkID reads a path that names nothing as the ID a listing showed, full or
+// short, which is the other way an item in a tree is named.
+func (dc *Context) linkID(path string) (string, bool, error) {
+	id := strings.Trim(path, "/")
+	if dc.Expand != nil {
+		var err error
+		if id, err = dc.Expand(id); err != nil {
+			return "", false, err
+		}
+	}
+	return id, ref.Full(id) && dc.Token == "", nil
+}
+
+// resolveID opens an item named by its ID, which has to be somewhere in this
+// tree: an ID from another tree is no item here, however it fails to open.
+func (s *Service) resolveID(ctx context.Context, dc *Context, id, typed string) (*Resolved, error) {
+	res, err := s.ResolveRef(ctx, dc, id)
+	if err == nil {
+		if res.Link.Trashed != 0 {
+			return nil, errs.Problemf("%s is in the trash.", typed).Hint("restore it with `drive trash restore`")
+		}
+		return res, nil
+	}
+	var missing *errs.NotFound
+	if !proton.DoesNotExist(err) && !errors.As(err, &missing) {
+		return nil, err
+	}
+	// Recorded and not counted: the refusal is on the screen, and this says
+	// which of the ways an ID names nothing here it was.
+	slog.DebugContext(ctx, "drive: an ID names nothing in this tree", "link", id, "error", err)
+	return nil, &errs.NotFound{Kind: "item", Ref: typed}
 }
 
 // ResolveFile resolves a path that has to be a file, which is what a download
@@ -489,7 +561,7 @@ func (s *Service) resolveTo(ctx context.Context, dc *Context, path string) (*sto
 	st := &stopped{
 		at: &Resolved{
 			dc: dc, LinkID: dc.RootLinkID, ParentKR: dc.ShareKR,
-			NodeKR: rootKR, Name: dc.RootName, IsFolder: holds(dc.rootLink.Type),
+			NodeKR: rootKR, Name: dc.RootName, Path: "/", IsFolder: holds(dc.rootLink.Type),
 			Link: dc.rootLink,
 		},
 		path: "/",
@@ -530,7 +602,7 @@ func (s *Service) childNamed(ctx context.Context, dc *Context, parent *Resolved,
 		}
 		return &Resolved{
 			dc: dc, Parent: parent, LinkID: child.LinkID,
-			ParentKR: parent.NodeKR, NodeKR: childKR, Name: name,
+			ParentKR: parent.NodeKR, NodeKR: childKR, Name: name, Path: join(parent.Path, name),
 			IsFolder: holds(child.Type), Link: &child,
 		}, nil
 	}
@@ -538,13 +610,13 @@ func (s *Service) childNamed(ctx context.Context, dc *Context, parent *Resolved,
 }
 
 // ResolveRef opens a node named by the ID its listing showed rather than by a
-// path, which is how everything on the photo volume is named: a photo, and an
-// album.
+// path: a photo or an album, which have no path, and any file or folder in a
+// tree named that way instead of by its path.
 //
-// What wraps its name and its passphrase is the volume's root, or the album a
-// photo was put into - the album holding a second, re-wrapped copy of the
-// passphrase is exactly what lets whoever the album was shared with read the
-// photos in it.
+// What wraps its name and its passphrase is the folder it is in, the tree's top,
+// or the album a photo was put into - the album holding a second, re-wrapped
+// copy of the passphrase is exactly what lets whoever the album was shared with
+// read the photos in it.
 func (s *Service) ResolveRef(ctx context.Context, dc *Context, linkID string) (*Resolved, error) {
 	root, err := s.rootResolved(dc)
 	if err != nil {
@@ -557,10 +629,13 @@ func (s *Service) ResolveRef(ctx context.Context, dc *Context, linkID string) (*
 	if err != nil {
 		return nil, err
 	}
+	if link.ParentLinkID == "" && (link.PhotoProperties == nil || len(link.PhotoProperties.Albums) == 0) {
+		return nil, &errs.NotFound{Kind: "item", Ref: linkID}
+	}
 	parent := root
 	if id := heldBy(link, dc.RootLinkID); id != "" {
 		if parent, err = s.ResolveRef(ctx, dc, id); err != nil {
-			return nil, fmt.Errorf("open the album %s is in: %w", linkID, err)
+			return nil, fmt.Errorf("open what %s is in: %w", linkID, err)
 		}
 	}
 	nodeKR, err := unlockNode(link, parent.NodeKR, dc.Addr.Read)
@@ -577,7 +652,7 @@ func (s *Service) ResolveRef(ctx context.Context, dc *Context, linkID string) (*
 	}
 	return &Resolved{
 		dc: dc, Parent: parent, LinkID: linkID, ParentKR: parent.NodeKR, NodeKR: nodeKR,
-		Name: name, IsFolder: holds(link.Type), Link: link,
+		Name: name, Path: join(parent.Path, name), IsFolder: holds(link.Type), Link: link,
 	}, nil
 }
 
@@ -590,12 +665,12 @@ func (s *Service) rootResolved(dc *Context) (*Resolved, error) {
 	}
 	return &Resolved{
 		dc: dc, LinkID: dc.RootLinkID, ParentKR: dc.ShareKR, NodeKR: rootKR,
-		Name: dc.RootName, IsFolder: holds(dc.rootLink.Type), Link: dc.rootLink,
+		Name: dc.RootName, Path: "/", IsFolder: holds(dc.rootLink.Type), Link: dc.rootLink,
 	}, nil
 }
 
-// heldBy names the album whose key wraps a photo, and nothing at all for
-// anything sitting directly under the volume's root.
+// heldBy names the folder or album whose key wraps a node, and nothing at all
+// for anything sitting directly under the tree's top.
 //
 // A photo put into an album is a child of it; one that only appears in an album
 // carries the album on its own record instead, which is where a photo somebody

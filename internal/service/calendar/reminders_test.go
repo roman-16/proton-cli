@@ -75,12 +75,12 @@ func TestOccurrenceStart(t *testing.T) {
 func TestReminderFromAlarmFilters(t *testing.T) {
 	now := time.Date(2026, 4, 20, 8, 0, 0, 0, time.UTC)
 	al := calendarAlarm{CalendarID: "c", EventID: "e", Occurrence: now.Add(15 * time.Minute).Unix(), EventOccurrence: now.Add(30 * time.Minute).Unix(), Trigger: "-PT15M"}
-	cancelled := &Event{ID: "e", CalendarID: "c", Title: "Nope", Status: "cancelled", Zone: "UTC"}
+	cancelled := &Event{EventID: "e", CalendarID: "c", Title: "Nope", Status: "cancelled", Zone: "UTC"}
 	if r := reminderFromAlarm(al, cancelled, now); r != nil {
 		t.Errorf("a cancelled event produced a reminder: %+v", r)
 	}
 
-	good := &Event{ID: "e", CalendarID: "c", Title: "Standup", Status: "confirmed", Zone: "UTC"}
+	good := &Event{EventID: "e", CalendarID: "c", Title: "Standup", Status: "confirmed", Zone: "UTC"}
 	r := reminderFromAlarm(al, good, now)
 	if r == nil {
 		t.Fatal("a confirmed event produced no reminder")
@@ -96,7 +96,7 @@ func TestReminderFromAlarmFilters(t *testing.T) {
 // The two readings of an event disagree but the fire time is fixed by the
 // alarm, so a reminder is identified by both rather than by either alone.
 func TestRemindKeyDistinguishesFirings(t *testing.T) {
-	a := Reminder{Event: Event{CalendarID: "c", ID: "e"}, Fires: time.Date(2026, 4, 20, 8, 45, 0, 0, time.UTC), Remind: "15m"}
+	a := Reminder{Event: Event{CalendarID: "c", EventID: "e"}, Fires: time.Date(2026, 4, 20, 8, 45, 0, 0, time.UTC), Remind: "15m"}
 	b := a
 	b.Remind = "1h"
 	if remindKey(a) == remindKey(b) {

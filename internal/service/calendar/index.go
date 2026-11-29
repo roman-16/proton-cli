@@ -519,12 +519,9 @@ func (x *indexSession) syncBeforeRead(ctx context.Context) {
 }
 
 func (s *Service) EventsSearch(ctx context.Context, calendarIDs []string, w ical.Window, keyword string) ([]Event, error) {
-	events, ok := s.indexedEvents(ctx, calendarIDs)
-	if !ok {
-		var err error
-		if events, err = s.everyStoredEvent(ctx, calendarIDs); err != nil {
-			return nil, err
-		}
+	events, err := s.storedEvents(ctx, calendarIDs)
+	if err != nil {
+		return nil, err
 	}
 	terms := search.Terms(keyword)
 	rows := expand(events, w)
@@ -536,6 +533,25 @@ func (s *Service) EventsSearch(ctx context.Context, calendarIDs []string, w ical
 		}
 	}
 	return out, nil
+}
+
+// storedEvents is every event the calendars hold, from the index when it can
+// answer and from Proton otherwise. An event the index holds with nothing
+// readable in it is counted as left out, since nothing it says can match.
+func (s *Service) storedEvents(ctx context.Context, calendarIDs []string) ([]stored, error) {
+	events, ok := s.indexedEvents(ctx, calendarIDs)
+	if !ok {
+		return s.everyStoredEvent(ctx, calendarIDs)
+	}
+	readable := events[:0]
+	for _, e := range events {
+		if e.readErr != nil {
+			skip.Record(ctx, skip.KindEvent, e.raw.ID, skip.Unindexed, e.readErr)
+			continue
+		}
+		readable = append(readable, e)
+	}
+	return readable, nil
 }
 
 func (s *Service) everyStoredEvent(ctx context.Context, calendarIDs []string) ([]stored, error) {

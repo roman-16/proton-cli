@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/ical"
 	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/skip"
@@ -570,5 +571,91 @@ func TestEveryAttendeeFetchesThePagesTheEventDidNotCarry(t *testing.T) {
 	asked := len(d.reqs)
 	if err := New(d, testKeys(nil)).everyAttendee(context.Background(), &raw); err != nil || len(d.reqs) != asked {
 		t.Errorf("a complete list was asked for again: %v", err)
+	}
+}
+
+func TestAReferenceNamesTheEventAndItsOccurrence(t *testing.T) {
+	if got := Reference("cal", "ev", ""); got != "cal/ev" {
+		t.Errorf("a whole event is %q", got)
+	}
+	if got := Reference("cal", "ev", "2026-04-16T09:00"); got != "cal/ev@2026-04-16T09:00" {
+		t.Errorf("one occurrence is %q", got)
+	}
+	row := Event{CalendarID: "cal", EventID: "ev", Occurrence: "2026-04-16"}
+	row.addressed()
+	if row.ID != "cal/ev@2026-04-16" {
+		t.Errorf("a row's id is %q, want the reference a command takes", row.ID)
+	}
+}
+
+type holdingDoer struct{ asked []string }
+
+func (d *holdingDoer) Do(context.Context, proton.Request) (*proton.Response, error) { return nil, nil }
+
+func (d *holdingDoer) Decode(_ context.Context, r proton.Request, _ any) error {
+	d.asked = append(d.asked, r.Path)
+	if strings.HasPrefix(r.Path, "/calendar/v1/held/") {
+		return nil
+	}
+	return &proton.APIError{HTTPStatus: 422, Code: 2501, Message: "Event does not exist"}
+}
+
+func TestAnEventIDIsAskedOfEachCalendarUntilOneHasIt(t *testing.T) {
+	d := &holdingDoer{}
+	got, err := New(d, testKeys(nil)).calendarHolding(context.Background(), []string{"other", "held", "never"}, "ev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "held" {
+		t.Errorf("found the event in %q", got)
+	}
+	if len(d.asked) != 2 {
+		t.Errorf("asked %v, want to stop at the calendar that has it", d.asked)
+	}
+	_, err = New(d, testKeys(nil)).calendarHolding(context.Background(), []string{"other"}, "ev")
+	var missing *errs.NotFound
+	if !errors.As(err, &missing) {
+		t.Errorf("an event no calendar has gave %v, want not found", err)
+	}
+}
+
+func TestATitleAcrossEveryDateNamesASeriesOnce(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 1, d, 9, 0, 0, 0, time.UTC) }
+	series := func(d int) Event {
+		e := Event{CalendarID: "cal", EventID: "standup", Title: "Standup", RRule: "FREQ=DAILY", Start: day(d), Occurrence: day(d).Format("2006-01-02T15:04")}
+		e.addressed()
+		return e
+	}
+	oneOff := Event{CalendarID: "cal", EventID: "review", Title: "Standup review", Start: day(20)}
+	oneOff.addressed()
+
+	got := wholeSeries([]Event{series(1), series(2), oneOff, series(3)})
+	if len(got) != 2 {
+		t.Fatalf("got %d events, want the series once and the one-off", len(got))
+	}
+	if got[0].ID != "cal/review" || got[1].ID != "cal/standup" {
+		t.Errorf("got %s and %s, want the newest first and the series without an occurrence", got[0].ID, got[1].ID)
+	}
+}
+
+func TestCandidatesOfferASeriesAheadOfItsOccurrences(t *testing.T) {
+	occurrence := func(d int) Event {
+		start := time.Date(2026, 1, d, 9, 0, 0, 0, time.UTC)
+		e := Event{CalendarID: "cal", EventID: "standup", Title: "Standup", RRule: "FREQ=WEEKLY", Start: start, Occurrence: start.Format("2006-01-02T15:04")}
+		e.addressed()
+		return e
+	}
+	got := eventCandidates([]Event{occurrence(5), occurrence(12)})
+	want := []string{"cal/standup", "cal/standup@2026-01-05T09:00", "cal/standup@2026-01-12T09:00"}
+	if len(got) != len(want) {
+		t.Fatalf("got %d candidates, want %d", len(got), len(want))
+	}
+	for i, w := range want {
+		if got[i].ID != w {
+			t.Errorf("candidate %d is %q, want %q", i, got[i].ID, w)
+		}
+	}
+	if got[0].Label != "Standup, every occurrence" {
+		t.Errorf("the series reads %q", got[0].Label)
 	}
 }

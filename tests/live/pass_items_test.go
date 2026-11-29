@@ -146,8 +146,8 @@ func TestPassCreditCardTypeConsistent(t *testing.T) {
 func TestPassItemsTrashRestoreDelete(t *testing.T) {
 	name := testID() + "-trash"
 	// Creating answers with SHARE_ID/ITEM_ID, which is the reference every item
-	// verb takes - and the only way to reach a trashed item, since searching by
-	// name does not find one.
+	// verb takes. A trashed item is reached by an ID, the item's own included,
+	// since searching by name does not find one.
 	ref := createItem(t,
 		"--type", "login", "--name", name,
 		"--username", "u", "--secret-file", secretFile(t, "password", "p"))
@@ -170,6 +170,8 @@ func TestPassItemsTrashRestoreDelete(t *testing.T) {
 	if !trashHolds() {
 		t.Error("the trash does not list an item just put there")
 	}
+	itemID := ref[strings.Index(ref, "/")+1:]
+	assertField(t, runOK(t, "pass", "items", "get", "--", itemID), "Name:", name)
 
 	runOK(t, "pass", "trash", "restore", "--", ref)
 	if trashHolds() {

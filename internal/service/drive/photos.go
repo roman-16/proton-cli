@@ -18,7 +18,7 @@ import (
 )
 
 type Photo struct {
-	LinkID      string   `json:"link_id"`
+	LinkID      string   `json:"id"`
 	CaptureTime int64    `json:"capture_time"`
 	Hash        string   `json:"hash,omitempty"`
 	ContentHash string   `json:"content_hash,omitempty"`
@@ -26,7 +26,7 @@ type Photo struct {
 }
 
 type Album struct {
-	LinkID     string `json:"link_id"`
+	LinkID     string `json:"id"`
 	Name       string `json:"name"`
 	PhotoCount int    `json:"photo_count"`
 

@@ -42,7 +42,7 @@ type MonitoredAddress struct {
 	// AddressID is what addresses this row at Proton: an address ID, a custom
 	// email ID, or - for an alias, which is an item - its share and item IDs as
 	// one token.
-	AddressID string `json:"address_id"`
+	AddressID string `json:"id"`
 	Email     string `json:"email"`
 	// Type is which of the three kinds this is.
 	Type string `json:"type"`

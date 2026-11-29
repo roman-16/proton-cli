@@ -27,7 +27,7 @@ type TrashRef struct {
 
 type TrashEntry struct {
 	ShareID string `json:"share_id"`
-	LinkID  string `json:"link_id"`
+	LinkID  string `json:"id"`
 	// Name is empty when the keys that would read it are not this account's,
 	// which is worth listing anyway: knowing the item is there is what lets
 	// somebody act on it.

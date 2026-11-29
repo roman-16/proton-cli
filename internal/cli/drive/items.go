@@ -27,7 +27,9 @@ func itemsCmd() *cobra.Command {
 	return c
 }
 
-func childColumns() []ui.Column[drivesvc.Child] {
+// childColumns lays out a listing of items, which names each by its full path
+// where they come from more than one folder.
+func childColumns(paths bool) []ui.Column[drivesvc.Child] {
 	return []ui.Column[drivesvc.Child]{
 		{Header: "ID", ID: true, Cell: func(ch drivesvc.Child) string { return ch.LinkID }},
 		{Header: "TYPE", Cell: func(ch drivesvc.Child) string { return ch.Type }},
@@ -39,7 +41,7 @@ func childColumns() []ui.Column[drivesvc.Child] {
 		}},
 		{Header: "MODIFIED", Cell: func(ch drivesvc.Child) string { return units.Time(ch.ModifyTime) }},
 		{Header: "NAME", Flex: true, Cell: func(ch drivesvc.Child) string {
-			if ch.Path != "" {
+			if paths {
 				return ch.Path
 			}
 			return ch.Name
@@ -88,7 +90,7 @@ func itemsListCmd() *cobra.Command {
 			}
 			rows, total := kit.Slice(page, children)
 			if err := kit.List(c, ui.TableSpec[drivesvc.Child]{
-				Noun: "items", Columns: childColumns(),
+				Noun: "items", Columns: childColumns(f.narrowed()),
 				Total: total, Page: page.Number, PageSize: page.Size,
 				Filtered: f.narrowed(),
 			}, rows); err != nil {
@@ -224,7 +226,9 @@ func itemsUploadCmd() *cobra.Command {
 			src := c.Args[0]
 			dest := "/"
 			if len(c.Args) >= 2 {
-				dest = c.Args[1]
+				if dest, err = c.App.Drive.Located(c.Ctx, dc, c.Args[1]); err != nil {
+					return err
+				}
 			}
 			if recursive {
 				if src == "-" {
@@ -655,20 +659,20 @@ func itemsUpdateCmd() *cobra.Command {
 
 func itemsMoveCmd() *cobra.Command {
 	return relocateCmd("move", "Move files or folders into another folder", ui.Moved,
-		func(c *kit.Invocation, dc *drivesvc.Context, src string, into *drivesvc.Resolved) error {
-			return c.App.Drive.Move(c.Ctx, dc, src, into)
+		func(c *kit.Invocation, dc *drivesvc.Context, row drivesvc.Child, into *drivesvc.Resolved) (string, error) {
+			return row.LinkID, c.App.Drive.Move(c.Ctx, dc, row.Path, into)
 		})
 }
 
 func itemsCopyCmd() *cobra.Command {
 	return relocateCmd("copy", "Copy files into another folder", ui.Copied,
-		func(c *kit.Invocation, dc *drivesvc.Context, src string, into *drivesvc.Resolved) error {
-			return c.App.Drive.Copy(c.Ctx, dc, src, into)
+		func(c *kit.Invocation, dc *drivesvc.Context, row drivesvc.Child, into *drivesvc.Resolved) (string, error) {
+			return c.App.Drive.Copy(c.Ctx, dc, row.Path, into)
 		})
 }
 
 func relocateCmd(use, short string, action ui.Action,
-	apply func(*kit.Invocation, *drivesvc.Context, string, *drivesvc.Resolved) error) *cobra.Command {
+	apply func(*kit.Invocation, *drivesvc.Context, drivesvc.Child, *drivesvc.Resolved) (string, error)) *cobra.Command {
 	var f filters
 	var t tree
 	var into string
@@ -688,14 +692,17 @@ func relocateCmd(use, short string, action ui.Action,
 			if err != nil {
 				return err
 			}
+			landed := sel.IDs
 			return kit.Mutate(c, ui.ResultSpec{
-				Action: action, Kind: "items", Count: sel.Len(), IDs: sel.IDs,
-				Detail: "into " + into, Preview: sel.Preview(),
+				Action: action, Kind: "items", Count: sel.Len(), IDs: landed,
+				Detail: "into " + dest.Path, Preview: sel.Preview(),
 			}, func() error {
-				for _, row := range sel.Rows {
-					if err := apply(c, dc, row.Path, dest); err != nil {
+				for i, row := range sel.Rows {
+					id, err := apply(c, dc, row, dest)
+					if err != nil {
 						return err
 					}
+					landed[i] = id
 				}
 				return nil
 			})

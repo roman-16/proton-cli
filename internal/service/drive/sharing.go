@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -34,6 +35,7 @@ const (
 
 type ItemInfo struct {
 	Name         string `json:"name"`
+	Path         string `json:"path"`
 	Location     string `json:"location"`
 	Type         string `json:"type"`
 	MIMEType     string `json:"mime_type,omitempty"`
@@ -51,7 +53,7 @@ type ItemInfo struct {
 	URL          string `json:"url,omitempty"`
 	LinkAccess   string `json:"link_access,omitempty"`
 	LinkPassword string `json:"link_password,omitempty"`
-	LinkID       string `json:"link_id"`
+	LinkID       string `json:"id"`
 	ShareID      string `json:"share_id"`
 	VolumeID     string `json:"volume_id"`
 }
@@ -169,7 +171,8 @@ func (s *Service) Info(ctx context.Context, dc *Context, path string) (*ItemInfo
 	}
 	info := &ItemInfo{
 		Name:         name,
-		Location:     dirOf("/" + strings.Trim(path, "/")),
+		Location:     dirOf(res.Path),
+		Path:         res.Path,
 		Type:         typeLabel,
 		CreatedBy:    link.SignatureEmail,
 		Uploaded:     link.CreateTime,
@@ -640,6 +643,15 @@ type SharedItem struct {
 // permits is its own, so nothing may assume.
 func (i SharedItem) IsLink() bool { return i.Token != "" }
 
+// MarshalJSON writes the item with its reference as its id.
+func (i SharedItem) MarshalJSON() ([]byte, error) {
+	type plain SharedItem
+	return json.Marshal(struct {
+		ID string `json:"id"`
+		plain
+	}{i.Ref(), plain(i)})
+}
+
 // Ref is what addresses the item on a command line. A link is named by its
 // token, which is the only name Proton has for it and the one every request
 // about it carries; everything else by the ID of the item shared.
@@ -741,14 +753,13 @@ func (s *Service) SharedByMe(ctx context.Context) ([]SharedItem, error) {
 
 // PublicLink is one link the account has made, beside the item it opens.
 type PublicLink struct {
+	// ID is the item the link opens, which is what `links get` and `links revoke`
+	// take: Drive keeps one link on an item at a time.
+	ID string `json:"id"`
 	ShareLink
 	Name string `json:"name"`
 	Type string `json:"type"`
 }
-
-// Ref is how a link is addressed and shortened, which is the link's own ID
-// rather than the item's: an item can carry more than one.
-func (l PublicLink) Ref() string { return l.ShareURLID }
 
 // LinksMade lists every public link the account has open.
 //
@@ -801,7 +812,7 @@ func (s *Service) mine(ctx context.Context) ([]SharedItem, []PublicLink, error) 
 			gen, custom := s.decryptURLPassword(dc, u)
 			l := u.toShareLink(gen)
 			l.CustomPassword = custom
-			links = append(links, PublicLink{ShareLink: l, Name: item.Name, Type: item.Type})
+			links = append(links, PublicLink{ID: sh.LinkID, ShareLink: l, Name: item.Name, Type: item.Type})
 		}
 		members, invites, err := s.whoHolds(ctx, sh.ShareID)
 		if err != nil {

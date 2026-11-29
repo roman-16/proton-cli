@@ -1,6 +1,8 @@
 package self
 
 import (
+	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -73,7 +75,7 @@ func runUninstall(c *kit.Invocation, purge bool) error {
 		}
 		if dataDir != "" {
 			if err := os.RemoveAll(dataDir); err != nil {
-				c.Warn("Could not remove %s: %v", dataDir, err)
+				slog.WarnContext(c.Ctx, fmt.Sprintf("Could not remove %s: %v", dataDir, err), "error", err)
 			}
 		}
 		return nil

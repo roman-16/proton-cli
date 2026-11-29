@@ -419,12 +419,19 @@ func (s *Service) ResolveCalendarID(ctx context.Context, nameOrID string) (strin
 			return c.ID, nil
 		}
 	}
+	var named []Calendar
 	for _, c := range cals {
 		if strings.EqualFold(c.Name, nameOrID) {
-			return c.ID, nil
+			named = append(named, c)
 		}
 	}
-	return "", &errs.NotFound{Kind: "calendar", Ref: nameOrID}
+	c, err := ref.Pick("calendar", nameOrID, named,
+		func(c Calendar) string { return c.ID },
+		func(c Calendar) string { return c.Name })
+	if err != nil {
+		return "", err
+	}
+	return c.ID, nil
 }
 
 // subscriptionStatuses are what Proton says about an address it was asked to

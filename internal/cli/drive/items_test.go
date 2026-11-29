@@ -12,18 +12,18 @@ import (
 )
 
 func TestAListingNamesAFileByWhereItIs(t *testing.T) {
-	name := nameCell(t)
-	if got := name(drivesvc.Child{Name: "scratch.tmp", Path: "/Build/obj/scratch.tmp"}); got != "/Build/obj/scratch.tmp" {
-		t.Errorf("a row from the tree is %q, want the path it sits at", got)
+	row := drivesvc.Child{Name: "scratch.tmp", Path: "/Build/obj/scratch.tmp"}
+	if got := nameCell(t, true)(row); got != "/Build/obj/scratch.tmp" {
+		t.Errorf("a row from across the tree is %q, want the path it sits at", got)
 	}
-	if got := name(drivesvc.Child{Name: "scratch.tmp"}); got != "scratch.tmp" {
+	if got := nameCell(t, false)(row); got != "scratch.tmp" {
 		t.Errorf("a row of one folder's children is %q, want the name alone", got)
 	}
 }
 
-func nameCell(t *testing.T) func(drivesvc.Child) string {
+func nameCell(t *testing.T, paths bool) func(drivesvc.Child) string {
 	t.Helper()
-	for _, column := range childColumns() {
+	for _, column := range childColumns(paths) {
 		if column.Header == "NAME" {
 			return column.Cell
 		}

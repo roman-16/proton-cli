@@ -24,7 +24,7 @@ func remindersCmd() *cobra.Command {
 
 func reminderColumns() []ui.Column[calsvc.Reminder] {
 	return []ui.Column[calsvc.Reminder]{
-		{Header: "ID", Ref: "calendar events", Cell: func(r calsvc.Reminder) string { return eventRef(r.Event) }},
+		{Header: "ID", Ref: "calendar events", Cell: func(r calsvc.Reminder) string { return r.ID }},
 		{Header: "FIRES", Cell: func(r calsvc.Reminder) string { return r.Fires.Format("2006-01-02 15:04") }},
 		{Header: "REMIND", Right: true, Cell: func(r calsvc.Reminder) string { return r.Remind }},
 		{Header: "TITLE", Flex: true, Handle: true, Cell: func(r calsvc.Reminder) string { return r.Title }},
@@ -94,7 +94,7 @@ func remindersWatchCmd() *cobra.Command {
 			return kit.Watch(c, ui.StreamSpec[calsvc.Reminder]{
 				Columns: []ui.StreamColumn[calsvc.Reminder]{
 					{Width: 5, Cell: func(r calsvc.Reminder) string { return r.Fires.Format("15:04") }},
-					{Ref: "calendar events", Cell: func(r calsvc.Reminder) string { return eventRef(r.Event) }},
+					{Ref: "calendar events", Cell: func(r calsvc.Reminder) string { return r.ID }},
 					{Cell: func(r calsvc.Reminder) string { return r.Says }},
 				},
 				Opening: "Watching " + ui.Listing(names) + ". Ctrl+C to stop.",

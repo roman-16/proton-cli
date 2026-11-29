@@ -30,6 +30,8 @@ import (
 
 // Folder is one folder inside a vault.
 type Folder struct {
+	// ID is the reference a command takes: the vault and the folder as one token.
+	ID       string `json:"id"`
 	ShareID  string `json:"share_id"`
 	FolderID string `json:"folder_id"`
 	ParentID string `json:"parent_id,omitempty"`
@@ -180,6 +182,7 @@ func (s *Service) openFolders(ctx context.Context, shareID string) (*folderTree,
 			return
 		}
 		folder.ShareID, folder.Vault, folder.depth = shareID, vault, parentDepth+1
+		folder.ID = ref.Join(shareID, folder.FolderID)
 		tree.byID[f.FolderID] = folder
 	}
 	for _, f := range sealed {
@@ -699,7 +702,7 @@ func (s *Service) createFolder(ctx context.Context, shareID, parentID string, wr
 		return Folder{}, err
 	}
 	return Folder{
-		ShareID: shareID, FolderID: r.Folder.FolderID, ParentID: parentID, Name: name,
+		ID: ref.Join(shareID, r.Folder.FolderID), ShareID: shareID, FolderID: r.Folder.FolderID, ParentID: parentID, Name: name,
 		key: key, rotation: rotation,
 	}, nil
 }

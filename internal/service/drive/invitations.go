@@ -18,7 +18,7 @@ import (
 const sigContextMember = "drive.share-member.member"
 
 type Invitation struct {
-	InvitationID string `json:"invitation_id"`
+	InvitationID string `json:"id"`
 	InviterEmail string `json:"inviter_email"`
 	InviteeEmail string `json:"invitee_email"`
 	ShareID      string `json:"share_id"`

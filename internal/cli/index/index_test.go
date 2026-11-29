@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/roman-16/proton-cli/internal/progress"
 	"github.com/roman-16/proton-cli/internal/search"
@@ -128,3 +129,53 @@ func (s *refreshingOnce) Sync(context.Context) (search.Result, error) {
 }
 
 func (s *refreshingOnce) Status() search.Status { return search.Status{} }
+
+type stalled struct{}
+
+func (stalled) Build(ctx context.Context, _ progress.Sink) (search.Result, error) {
+	<-ctx.Done()
+	return search.Result{}, ctx.Err()
+}
+func (stalled) Sync(context.Context) (search.Result, error) { return search.Result{}, nil }
+func (stalled) Status() search.Status                       { return search.Status{} }
+
+type arriving struct{}
+
+func (arriving) Build(context.Context, progress.Sink) (search.Result, error) {
+	return search.Result{Indexed: 1}, nil
+}
+func (arriving) Sync(context.Context) (search.Result, error) { return search.Result{}, nil }
+func (arriving) Status() search.Status                       { return search.Status{} }
+
+type app search.App
+
+func (a app) App() search.App                            { return search.App(a) }
+func (app) Noun() string                                 { return "things" }
+func (app) Count(context.Context) (int, error)           { return 0, nil }
+func (app) Open(context.Context) (search.Session, error) { return nil, nil }
+
+// A watch follows each app on a clock of its own, so one that is busy for hours
+// holds none of the others back.
+func TestAWatchIsNotHeldBackByOneSlowApp(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	reported := make(chan search.App, 1)
+	err := followEach(ctx,
+		[]search.Part{app(search.AppMail), app(search.AppCalendar)},
+		[]search.Session{stalled{}, arriving{}},
+		time.Millisecond,
+		func(ch change) error {
+			select {
+			case reported <- ch.App:
+			default:
+			}
+			stop()
+			return nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := <-reported; got != search.AppCalendar {
+		t.Errorf("%s reported, want calendar while mail is stalled", got)
+	}
+}

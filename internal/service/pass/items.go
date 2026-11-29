@@ -31,6 +31,8 @@ import (
 // what says so in its own help - so a listing cannot spill a secret nobody asked
 // for, whatever format it is printed in.
 type Item struct {
+	// ID is the reference a command takes: the share and the item as one token.
+	ID         string `json:"id"`
 	ShareID    string `json:"share_id"`
 	ItemID     string `json:"item_id"`
 	Revision   int    `json:"revision"`
@@ -134,7 +136,7 @@ type FullItem struct {
 // material is Pass's to use in a ceremony no terminal takes part in, so the only
 // thing that reads it here is `pass export`, which writes the item whole.
 type Passkey struct {
-	KeyID       string `json:"key_id"`
+	KeyID       string `json:"id"`
 	Domain      string `json:"domain,omitempty"`
 	RPName      string `json:"rp_name,omitempty"`
 	Username    string `json:"username,omitempty"`
@@ -334,7 +336,8 @@ func (s *Service) SharedWithMe(ctx context.Context) ([]Item, error) {
 			if err != nil {
 				// An item whose content will not open is still an item you have
 				// been given, and saying so is what lets somebody act on it.
-				out[i] = Item{ShareID: sh.ShareID, ItemID: sh.TargetID, Access: sh.Access}
+				out[i] = Item{Access: sh.Access}
+				out[i].addressed(sh.ShareID, sh.TargetID)
 				return nil
 			}
 			it.Access = sh.Access
@@ -536,8 +539,7 @@ func (s *Service) ItemGet(ctx context.Context, shareID, itemID string) (*FullIte
 	if err != nil {
 		return nil, err
 	}
-	out.ShareID = shareID
-	out.ItemID = r.Item.ItemID
+	out.addressed(shareID, r.Item.ItemID)
 	out.inFolder(folder)
 	out.Revision = r.Item.Revision
 	out.State = r.Item.State
@@ -592,11 +594,23 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 		return "", "", err
 	}
 	items = append(items, shared...)
-	// An exact item-ID match wins outright, so the ID printed by `items create`
-	// round-trips as a single REF to get/edit/delete.
+	// An exact item ID wins outright, wherever the item is: an ID names one thing,
+	// so the trash and the hidden vaults a name is not looked for in are no reason
+	// to miss it.
 	for _, it := range items {
 		if it.ItemID == args[0] {
 			return it.ShareID, it.ItemID, nil
+		}
+	}
+	if ref.Full(args[0]) {
+		everywhere, err := s.itemsFull(ctx, "", everything, true)
+		if err != nil {
+			return "", "", err
+		}
+		for _, it := range everywhere {
+			if it.ItemID == args[0] {
+				return it.ShareID, it.ItemID, nil
+			}
 		}
 	}
 	var matches []Item
@@ -617,8 +631,8 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 		}
 	}
 	it, err := ref.Pick("item", args[0], matches,
-		func(i Item) string { return i.ItemID },
-		func(i Item) string { return fmt.Sprintf("%s  %s  (share %s)", i.Type, i.Name, i.ShareID) })
+		func(i Item) string { return ref.Join(i.ShareID, i.ItemID) },
+		func(i Item) string { return i.Type + "  " + i.Name })
 	if err != nil {
 		return "", "", err
 	}
@@ -1157,8 +1171,7 @@ func (s *Service) fetchItems(ctx context.Context, shareID string, sk *shareKeys,
 			}
 			item := itemFromProto(&it)
 
-			item.ShareID = shareID
-			item.ItemID = enc.ItemID
+			item.addressed(shareID, enc.ItemID)
 			item.inFolder(folder)
 			item.Revision = enc.Revision
 			item.State = enc.State
@@ -1225,6 +1238,11 @@ func itemFromProto(it *pb.Item) *FullItem {
 		}
 	}
 	return item
+}
+
+func (it *Item) addressed(shareID, itemID string) {
+	it.ShareID, it.ItemID = shareID, itemID
+	it.ID = ref.Join(shareID, itemID)
 }
 
 // inFolder records the folder an item is in, which is nil for one at the top of
@@ -1472,7 +1490,7 @@ func (s *Service) itemHistory(ctx context.Context, shareID, itemID string) ([]fu
 				})
 				continue
 			}
-			item.ShareID, item.ItemID = shareID, rev.ItemID
+			item.addressed(shareID, rev.ItemID)
 			item.Revision, item.State = rev.Revision, rev.State
 			item.CreateTime, item.ModifyTime = rev.CreateTime, rev.ModifyTime
 			item.Alias = rev.AliasEmail

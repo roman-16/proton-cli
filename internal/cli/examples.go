@@ -550,6 +550,7 @@ var examples = map[string][]string{
 	},
 	"proton drive items get": {
 		"proton drive items get /Documents/report.pdf",
+		"proton drive items get Qt-s7R_o",
 		"proton drive items get / --shared Q3-report.pdf",
 	},
 	"proton drive items upload": {

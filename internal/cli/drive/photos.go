@@ -81,7 +81,11 @@ func photosIn(c *kit.Invocation, dc *drivesvc.Context, album string, tag *kit.En
 		if err != nil {
 			return nil, err
 		}
-		return c.App.Drive.AlbumItems(c.Ctx, dc, ref)
+		named, err := albumList(c, dc).Find(c.Ctx, ref)
+		if err != nil {
+			return nil, err
+		}
+		return c.App.Drive.AlbumItems(c.Ctx, dc, named.LinkID)
 	}
 	tagID, filter := 0, false
 	if tag.Set() {

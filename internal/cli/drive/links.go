@@ -220,7 +220,7 @@ func linksListCmd() *cobra.Command {
 			return kit.List(c, ui.TableSpec[drivesvc.PublicLink]{
 				Noun: "links", Total: total, Page: page.Number, PageSize: page.Size,
 				Columns: []ui.Column[drivesvc.PublicLink]{
-					{Header: "ID", ID: true, Cell: drivesvc.PublicLink.Ref},
+					{Header: "ID", ID: true, Cell: func(l drivesvc.PublicLink) string { return l.ID }},
 					{Header: "NAME", Flex: true, Handle: true, Cell: func(l drivesvc.PublicLink) string { return l.Name }},
 					{Header: "ACCESS", Cell: func(l drivesvc.PublicLink) string { return drivesvc.Access(l.CanEdit) }},
 					{Header: "PASSWORD", Cell: func(l drivesvc.PublicLink) string { return yesNo(l.CustomPassword != "") }},

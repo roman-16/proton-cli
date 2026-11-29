@@ -128,7 +128,7 @@ func trashTargets(c *kit.Invocation, all bool) ([]passsvc.Item, error) {
 func refsOf(items []passsvc.Item) []string {
 	out := make([]string, 0, len(items))
 	for _, it := range items {
-		out = append(out, itemRef(it))
+		out = append(out, it.ID)
 	}
 	return out
 }

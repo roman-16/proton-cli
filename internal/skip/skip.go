@@ -32,6 +32,9 @@ const (
 	Unreadable    Reason = "unreadable"
 	Unlockable    Reason = "unlockable"
 	Untokenized   Reason = "token not decryptable by user key"
+	// Unindexed is an event the calendar index holds without anything readable
+	// in it, which reading it from Proton again would mend.
+	Unindexed Reason = "held by the index without its contents"
 )
 
 type Kind string
@@ -67,10 +70,11 @@ var Hides = map[Kind]bool{
 }
 
 type Tally struct {
-	count  atomic.Int64
-	locked atomic.Int64
-	kind   atomic.Value
-	hides  atomic.Bool
+	count     atomic.Int64
+	locked    atomic.Int64
+	unindexed atomic.Int64
+	kind      atomic.Value
+	hides     atomic.Bool
 }
 
 func (t *Tally) Count() int {
@@ -85,6 +89,13 @@ func (t *Tally) Locked() int {
 		return 0
 	}
 	return int(t.locked.Load())
+}
+
+func (t *Tally) Unindexed() int {
+	if t == nil {
+		return 0
+	}
+	return int(t.unindexed.Load())
 }
 
 func (t *Tally) Kind() Kind {
@@ -118,8 +129,11 @@ func Record(ctx context.Context, kind Kind, ref string, reason Reason, cause err
 		return
 	}
 	t.count.Add(1)
-	if reason == Locked {
+	switch reason {
+	case Locked:
 		t.locked.Add(1)
+	case Unindexed:
+		t.unindexed.Add(1)
 	}
 	t.kind.CompareAndSwap(nil, kind)
 	if Hides[kind] {

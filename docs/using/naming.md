@@ -27,6 +27,8 @@ Short IDs carry no ellipsis and never start with a dash, so they copy cleanly ou
 
 **In scripts, IDs are always full.** Pipes, redirects, `--output json` and `--output yaml` all emit complete IDs, so no script ever sees a truncated value. To turn shortening off interactively too, pass `--full-ids`.
 
+**In JSON, pass back a record's `id`.** It is exactly what the list's ID column shows, whole, even when it holds a `/` or an `@`.
+
 **A short ID only works on the machine that printed it.** The lookup table lives in `~/.config/proton-cli/idcache/<profile>.json`. If you copied one from elsewhere, run the matching `list` here first, or use the full ID.
 
 ## Tab completion
@@ -41,7 +43,7 @@ Work      -- 5bH2mQxK
 Personal  -- 9xL4pQrT
 ```
 
-`--folder`, `--label`, `--parent`, `--vault`, `--calendar`, `--album`, `--computer`, `--shared`, `--mailbox`, `--suffix` and `--into` all complete this way, and in Mail `--folder` and `--into` offer the built-in folders too. In Drive, `--into` takes a path.
+`--folder`, `--label`, `--parent`, `--vault`, `--calendar`, `--album`, `--computer`, `--shared`, `--mailbox`, `--suffix` and `--into` all complete this way, and in Mail `--folder` and `--into` offer the built-in folders too. In Drive, `--into` takes a path or the ID a list showed.
 
 ```console
 $ proton mail conversations list
@@ -79,6 +81,10 @@ proton pass items get SHARE_ID/ITEM_ID
 proton calendar events get CALENDAR_ID/EVENT_ID
 ```
 
+The second ID on its own works too. An item's ID finds it in any vault, its trash included. An event's ID finds it in any of your calendars.
+
+A name with a `/` in it is still a name: `proton calendar events get "Q3/Q4 review"` looks for that title.
+
 ## One occurrence of a recurring event
 
 A recurring event is stored once and happens many times. To name a single occurrence, add its own start time after an `@`.
@@ -92,12 +98,15 @@ Keep the `@` part to act on that occurrence. Drop it to act on the series. Add `
 
 ## Drive uses paths
 
-Files and folders are named by their path:
+Files and folders are named by their path, or by the ID a list showed:
 
 ```bash
 proton drive items get /Documents/report.pdf
 proton drive items move /Documents/report.pdf --into /Archive
+proton drive items get Qt-s7R_o
 ```
+
+A path wins over an ID: an item at the top of your drive whose name looks like an ID is found by that name.
 
 Some things in Drive have no place in the tree, so they have no path: a trashed item, a photo, an album. Name those by the `REF` their list showed.
 
@@ -106,7 +115,7 @@ proton drive trash restore 7Kd91mQx
 proton drive photos download 3Ns8pT2v --dest-dir ./photos
 ```
 
-A computer, an item somebody shared with you and a public link somebody sent you each hold a tree of their own. Name the tree with `--computer REF`, `--shared REF` or `--link URL`, and everything in it by path from its root:
+A computer, an item somebody shared with you and a public link somebody sent you each hold a tree of their own. Name the tree with `--computer REF`, `--shared REF` or `--link URL`, and everything in it by path from its root. An ID listed inside a computer or a shared item works with the same flag; inside a link, only paths do.
 
 ```bash
 proton drive items list /Documents --computer "Work laptop"

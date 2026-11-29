@@ -14,7 +14,7 @@ It was printed by version {{.Version}}. If `{{.Program}} version` says anything 
 
 The last word is the verb and a group never acts, so `{{.Program}} mail messages list` is the listing and `{{.Program}} mail` only holds commands. A verb means the same thing in every app.
 
-`TARGET` is a full ID, the eight-character short ID a listing printed, or a handle a person would use: a subject, a name, a Drive path, an email address. Exit `4` means the handle matched several things - use the ID from the listing. Proton's search index lags a few seconds behind a change, so act on an ID a command just printed rather than searching for it again.
+`TARGET` is a record's `id` from `--output json`, passed whole even when it holds a `/` or an `@`, the eight-character short ID a listing printed, or a handle a person would use: a subject, a name, a Drive path, an email address. Exit `4` means the handle matched several things - use one of the IDs it lists. Proton's search index lags a few seconds behind a change, so act on an ID a command just printed rather than searching for it again.
 
 ## On every call
 

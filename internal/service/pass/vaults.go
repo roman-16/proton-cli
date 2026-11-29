@@ -5,18 +5,20 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/roman-16/proton-cli/internal/crypto/aead"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/fetch"
 	"github.com/roman-16/proton-cli/internal/proton"
+	"github.com/roman-16/proton-cli/internal/ref"
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 	"google.golang.org/protobuf/proto"
 )
 
 type Vault struct {
-	ShareID     string `json:"share_id"`
+	ShareID     string `json:"id"`
 	VaultID     string `json:"vault_id"`
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
@@ -309,12 +311,19 @@ func (s *Service) ResolveVault(ctx context.Context, nameOrID string) (string, er
 			return v.ShareID, nil
 		}
 	}
+	var named []Vault
 	for _, v := range vaults {
-		if v.Name == nameOrID {
-			return v.ShareID, nil
+		if strings.EqualFold(v.Name, nameOrID) {
+			named = append(named, v)
 		}
 	}
-	return "", &errs.NotFound{Kind: "vault", Ref: nameOrID}
+	v, err := ref.Pick("vault", nameOrID, named,
+		func(v Vault) string { return v.ShareID },
+		func(v Vault) string { return v.Name })
+	if err != nil {
+		return "", err
+	}
+	return v.ShareID, nil
 }
 
 // renamedVault is the stored vault with a new name, and nothing else changed.

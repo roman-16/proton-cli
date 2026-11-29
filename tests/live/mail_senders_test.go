@@ -44,9 +44,7 @@ func senderRule(t *testing.T, target string) map[string]interface{} {
 	t.Helper()
 	for _, row := range runJSONArray(t, "mail", "settings", "senders", "list") {
 		m, _ := row.(map[string]interface{})
-		email, _ := m["email"].(string)
-		domain, _ := m["domain"].(string)
-		if strings.EqualFold(email, target) || (domain != "" && strings.EqualFold("@"+domain, target)) {
+		if id, _ := m["id"].(string); strings.EqualFold(id, target) {
 			return m
 		}
 	}

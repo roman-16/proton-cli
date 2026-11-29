@@ -9,53 +9,15 @@ import (
 	"github.com/roman-16/proton-cli/internal/idcache"
 )
 
-// A compound reference is one pasteable token. The separator is safe because
-// Proton's IDs are base64url, which has no slash - so a reference either carries
-// one and is a pair, or does not and is a handle.
-func TestPair(t *testing.T) {
-	for _, tc := range []struct {
-		name          string
-		ref           string
-		first, second string
-	}{
-		{"a pair", "shareABC==/itemXYZ==", "shareABC==", "itemXYZ=="},
-		{"a bare id", "itemXYZ==", "", "itemXYZ=="},
-		{"a human handle", "github.com", "", "github.com"},
-		{"a handle with spaces", "Team sync", "", "Team sync"},
-		{"an empty first half", "/itemXYZ==", "", "itemXYZ=="},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			first, second := Pair(tc.ref)
-			if first != tc.first || second != tc.second {
-				t.Errorf("Pair(%q) = (%q, %q), want (%q, %q)", tc.ref, first, second, tc.first, tc.second)
-			}
-		})
-	}
-}
-
-// Joining and splitting have to agree, or an ID printed by one command would not
-// be accepted by the next.
-func TestPairRoundTrips(t *testing.T) {
-	for _, tc := range [][2]string{
-		{"shareABC==", "itemXYZ=="},
-		{"", "itemXYZ=="},
-	} {
-		joined := JoinPair(tc[0], tc[1])
-		first, second := Pair(joined)
-		if first != tc[0] || second != tc[1] {
-			t.Errorf("round trip of (%q, %q) gave (%q, %q) via %q", tc[0], tc[1], first, second, joined)
-		}
-	}
-}
-
-// A short ID has to work on either side of the slash, which is the promise the
-// reference documentation makes. StepExpand cannot keep it: a slash is not part
-// of an ID, so the whole token never looks short to it.
-func TestExpandPairExpandsBothHalves(t *testing.T) {
+// A reference is a pair only when both halves are IDs, and an ID a listing showed
+// as the second half of a pair gets its first half back. A short ID works on
+// either side of the slash, which StepExpand cannot do: a slash is not part of
+// an ID, so the whole token never looks short to it.
+func TestExpandPair(t *testing.T) {
 	full := func(seed string) string {
 		return seed + strings.Repeat("A", 86-len(seed)) + "=="
 	}
-	share, item := full("shareAB1"), full("itemXY23")
+	share, item, unseen := full("shareAB1"), full("itemXY23"), full("unseen12")
 
 	dir := t.TempDir()
 	a := &app.App{IDCache: idcache.New(filepath.Join(dir, "ids.json"))}
@@ -72,7 +34,12 @@ func TestExpandPairExpandsBothHalves(t *testing.T) {
 		{"only the second short", share + "/itemXY23", share, item},
 		{"only the first short", "shareAB1/" + item, share, item},
 		{"already full", share + "/" + item, share, item},
-		{"an uncached half is left alone", "shareAB1/notcache", share, "notcache"},
+		{"an occurrence rides along", share + "/" + item + "@2026-04-22T09:00", share, item + "@2026-04-22T09:00"},
+		{"a bare ID gets its first half back", item, share, item},
+		{"a bare short ID gets its first half back", "itemXY23@2026-04-22", share, item + "@2026-04-22"},
+		{"a bare ID nothing showed", unseen, "", unseen},
+		{"an uncached half makes it a name", "shareAB1/notcache", "", "shareAB1/notcache"},
+		{"a name with a slash", "Q3/Q4 review", "", "Q3/Q4 review"},
 		{"a handle is not a pair", "GitHub", "", "GitHub"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -160,7 +127,7 @@ func TestTheRemedyFollowsTheReason(t *testing.T) {
 		{count: 3, locked: 1, want: []string{"1 of them is", "opens those", "proton report"}},
 		{count: 5, locked: 2, want: []string{"2 of them are", "opens those", "proton report"}},
 	} {
-		got := remedy(tc.count, tc.locked)
+		got := remedy(tc.count, tc.locked, 0)
 		for _, w := range tc.want {
 			if !strings.Contains(got, w) {
 				t.Errorf("remedy(%d, %d) = %q, want it to say %q", tc.count, tc.locked, got, w)
@@ -171,5 +138,42 @@ func TestTheRemedyFollowsTheReason(t *testing.T) {
 				t.Errorf("remedy(%d, %d) = %q, which must not say %q", tc.count, tc.locked, got, n)
 			}
 		}
+	}
+}
+
+func TestARecordsJSONIDIsTheReferenceItsScreenShows(t *testing.T) {
+	type record struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	type numbered struct {
+		ID int `json:"id"`
+	}
+	type wrapped struct {
+		Conversation record   `json:"conversation"`
+		Messages     []record `json:"messages"`
+	}
+	type halved struct {
+		ItemID string `json:"item_id"`
+	}
+	for _, tc := range []struct {
+		name   string
+		object any
+		shown  string
+		agrees bool
+	}{
+		{"the same token", record{ID: "share/item"}, "share/item", true},
+		{"a number", numbered{ID: 42}, "42", true},
+		{"wrapped under its own name", wrapped{Conversation: record{ID: "c1"}}, "c1", true},
+		{"half of the reference", record{ID: "item"}, "share/item", false},
+		{"under another key", halved{ItemID: "item"}, "item", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			row := &showing{in: "things"}
+			row.cell(true, "", false, tc.shown)
+			if err := row.agrees(tc.object); (err == nil) != tc.agrees {
+				t.Errorf("agrees = %v, want agreement %v", err, tc.agrees)
+			}
+		})
 	}
 }

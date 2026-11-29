@@ -40,7 +40,7 @@ func TestPassSecureLinkShowsOneItemToAnybody(t *testing.T) {
 		if id, _ := m["item_id"].(string); !strings.Contains(ref, id) {
 			continue
 		}
-		linkID, _ = m["link_id"].(string)
+		linkID, _ = m["id"].(string)
 		// The URL carries the key that opens the item, so a listing does not.
 		if url, _ := m["url"].(string); url != "" {
 			t.Errorf("a link listing carries the URL that opens the item: %q", url)

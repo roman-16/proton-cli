@@ -22,7 +22,7 @@ func TestDriveItemsDeleteAndTrashRestore(t *testing.T) {
 	// Noted before the trash: a trashed item has no path any more, so its own ID
 	// is what identifies it. Picking the first folder in the trash instead would
 	// restore whatever else happened to be in there.
-	linkID, _ := runJSON(t, "drive", "items", "get", folder)["link_id"].(string)
+	linkID, _ := runJSON(t, "drive", "items", "get", folder)["id"].(string)
 	if linkID == "" {
 		t.Fatal("drive items get should report the folder's link ID")
 	}
@@ -34,7 +34,7 @@ func TestDriveItemsDeleteAndTrashRestore(t *testing.T) {
 	// listing is what somebody decides from, so it says what each item is.
 	var entry map[string]interface{}
 	for _, e := range runJSONArray(t, "drive", "trash", "list") {
-		if row, ok := e.(map[string]interface{}); ok && row["link_id"] == linkID {
+		if row, ok := e.(map[string]interface{}); ok && row["id"] == linkID {
 			entry = row
 		}
 	}
@@ -71,7 +71,7 @@ func TestDriveItemsDeleteAndTrashRestore(t *testing.T) {
 func TestDriveTrashEmpty(t *testing.T) {
 	folder := "/" + testID() + "-emptytrash"
 	runOK(t, "drive", "items", "create", folder)
-	linkID, _ := runJSON(t, "drive", "items", "get", folder)["link_id"].(string)
+	linkID, _ := runJSON(t, "drive", "items", "get", folder)["id"].(string)
 	if linkID == "" {
 		t.Fatal("drive items get should report the folder's link ID")
 	}
@@ -91,7 +91,7 @@ func TestDriveTrashEmpty(t *testing.T) {
 func trashHolds(t *testing.T, linkID string) bool {
 	t.Helper()
 	for _, row := range runJSONArray(t, "drive", "trash", "list") {
-		if row.(map[string]interface{})["link_id"] == linkID {
+		if row.(map[string]interface{})["id"] == linkID {
 			return true
 		}
 	}

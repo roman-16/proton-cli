@@ -133,7 +133,10 @@ func (c *Cache) Resolve(prefix string) (string, error) {
 	var hits []string
 	seen := make(map[string]struct{})
 	for _, e := range c.load() {
-		parts, _ := ref.Split(e.Ref)
+		parts, occurrence := ref.Split(e.Ref)
+		if occurrence != "" && !ref.IsOccurrence(occurrence) {
+			continue
+		}
 		for _, id := range parts {
 			if _, ok := seen[id]; ok || !ref.Matches(id, prefix) {
 				continue
@@ -150,6 +153,28 @@ func (c *Cache) Resolve(prefix string) (string, error) {
 	default:
 		return "", &AmbiguousError{Prefix: prefix, Candidates: hits}
 	}
+}
+
+// Container returns the first half of the one compound reference whose second
+// half is id, so an ID read off its own can be addressed again. It reports false
+// when no remembered reference holds id that way, or when two hold it under
+// different first halves.
+func (c *Cache) Container(id string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	first := ""
+	for _, e := range c.load() {
+		parts, _ := ref.Split(e.Ref)
+		if len(parts) != 2 || parts[1] != id {
+			continue
+		}
+		if first != "" && first != parts[0] {
+			return "", false
+		}
+		first = parts[0]
+	}
+	return first, first != ""
 }
 
 // Candidates returns what the collection has shown that begins with prefix,

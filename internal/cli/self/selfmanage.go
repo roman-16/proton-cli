@@ -3,6 +3,7 @@ package self
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -67,7 +68,7 @@ func linkAlias(c *kit.Invocation, exe string) {
 	_, err := os.Lstat(alias)
 	fresh := err != nil
 	if err := selfmanage.LinkAlias(exe, alias); err != nil {
-		c.Warn("Could not put %s beside %s: %v", filepath.Base(alias), filepath.Base(exe), err)
+		slog.WarnContext(c.Ctx, fmt.Sprintf("Could not put %s beside %s: %v", filepath.Base(alias), filepath.Base(exe), err), "error", err)
 		return
 	}
 	if fresh {

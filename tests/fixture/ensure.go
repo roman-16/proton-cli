@@ -103,9 +103,9 @@ type Collection struct {
 	Pins   []Pin
 }
 
-// Target renders the reference Remove takes for one row. An event needs two IDs
-// to address it and is written the way the CLI writes it, which is why this is a
-// join rather than a lookup.
+// Target renders the reference Remove takes for one row. An event is removed as
+// a whole series, which its two IDs name and the occurrence its row's id names
+// does not, which is why this is a join rather than a lookup.
 func (c Collection) Target(row map[string]any, name string) string {
 	if c.Parent != "" {
 		return path.Join(c.Parent, name)

@@ -96,7 +96,7 @@ func Free(work string) []Collection {
 		What:   "vault",
 		List:   []string{"pass", "vaults", "list"},
 		Key:    "name",
-		IDKeys: []string{"share_id"},
+		IDKeys: []string{"id"},
 		Remove: []string{"pass", "vaults", "delete"},
 		Pins: []Pin{{
 			ID:     "Personal",
@@ -106,7 +106,7 @@ func Free(work string) []Collection {
 		What:   "pass item",
 		List:   []string{"pass", "items", "list", "--vault", "Personal"},
 		Key:    "name",
-		IDKeys: []string{"item_id"},
+		IDKeys: []string{"id"},
 		Remove: []string{"pass", "items", "delete"},
 		Pins: []Pin{{
 			ID:     "GitHub",
@@ -145,7 +145,7 @@ func Free(work string) []Collection {
 		What:   "drive",
 		List:   []string{"drive", "items", "list", "/"},
 		Key:    "name",
-		IDKeys: []string{"link_id"},
+		IDKeys: []string{"id"},
 		Remove: []string{"drive", "items", "delete"},
 		Parent: "/",
 		Pins: []Pin{{
@@ -157,7 +157,7 @@ func Free(work string) []Collection {
 		What:   "drive",
 		List:   []string{"drive", "items", "list", "/Documents"},
 		Key:    "name",
-		IDKeys: []string{"link_id"},
+		IDKeys: []string{"id"},
 		Remove: []string{"drive", "items", "delete"},
 		Parent: "/Documents",
 		Pins: []Pin{{
@@ -177,7 +177,7 @@ func Free(work string) []Collection {
 		What:   "drive",
 		List:   []string{"drive", "items", "list", "/Documents/Trips"},
 		Key:    "name",
-		IDKeys: []string{"link_id"},
+		IDKeys: []string{"id"},
 		Remove: []string{"drive", "items", "delete"},
 		Parent: "/Documents/Trips",
 		Pins: []Pin{{
@@ -189,7 +189,7 @@ func Free(work string) []Collection {
 		What:   "event",
 		List:   []string{"calendar", "events", "list", "--after", Today(), "--before", InDays(30)},
 		Key:    "title",
-		IDKeys: []string{"calendar_id", "id"},
+		IDKeys: []string{"calendar_id", "event_id"},
 		Remove: []string{"calendar", "events", "delete"},
 		Pins: []Pin{{
 			ID: "Dentist",
@@ -229,7 +229,7 @@ func Paid(home string) []Collection {
 		What:   "Pass alias",
 		List:   []string{"pass", "aliases", "list"},
 		Key:    "name",
-		IDKeys: []string{"share_id", "item_id"},
+		IDKeys: []string{"id"},
 		Pins: []Pin{{
 			ID:     PaidAlias,
 			ByHand: true,

@@ -286,12 +286,29 @@ func TestIndexCalendarSearchesEventText(t *testing.T) {
 		"index", "delete", "--yes", "calendar")
 
 	indexed := runJSONArray(t, "calendar", "events", "list", "--keyword", place)
-	for _, row := range indexed {
+	if !holdsTitle(indexed, title) {
+		t.Errorf("the index answered a search over a location with %d events, none of them the one made", len(indexed))
+	}
+
+	// What changes after the index was built reaches it whole, text and all.
+	later := testID() + "-changed-after"
+	made := strings.TrimSpace(runOK(t, "calendar", "events", "create",
+		"--title", later+"-draft", "--start", start, "--duration", "15m"))
+	cleanupRun(t, "Delete event: proton calendar events delete "+made,
+		"calendar", "events", "delete", "--", made)
+	runOK(t, "calendar", "events", "update", "--title", later, "--", made)
+	if !holdsTitle(runJSONArray(t, "calendar", "events", "list", "--keyword", later), later) {
+		t.Errorf("an event changed after the index was built is not found by its new title")
+	}
+}
+
+func holdsTitle(rows []interface{}, title string) bool {
+	for _, row := range rows {
 		if row.(map[string]interface{})["title"] == title {
-			return
+			return true
 		}
 	}
-	t.Errorf("the index answered a search over a location with %d events, none of them the one made", len(indexed))
+	return false
 }
 
 // A watch keeps the index current while it is attached, so what arrives during

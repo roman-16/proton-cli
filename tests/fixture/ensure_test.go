@@ -39,7 +39,7 @@ func (r *recorder) run(profile string, args ...string) (string, error) {
 func vaults() Collection {
 	return Collection{
 		What: "vault", List: []string{"pass", "vaults", "list"}, Key: "name",
-		IDKeys: []string{"share_id"}, Remove: []string{"pass", "vaults", "delete"},
+		IDKeys: []string{"id"}, Remove: []string{"pass", "vaults", "delete"},
 		Pins: []Pin{{
 			ID:     "Personal",
 			Create: []string{"pass", "vaults", "create", "--name", "Personal"},
@@ -48,12 +48,12 @@ func vaults() Collection {
 }
 
 func TestEnsureLeavesAMatchingRowAlone(t *testing.T) {
-	r := &recorder{rows: []map[string]any{{"name": "Personal", "share_id": "abc"}}}
+	r := &recorder{rows: []map[string]any{{"name": "Personal", "id": "abc"}}}
 	row, err := Ensure(r.run, "primary", vaults(), vaults().Pins[0], r.rows)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if Str(row["share_id"]) != "abc" {
+	if Str(row["id"]) != "abc" {
 		t.Errorf("row = %v", row)
 	}
 	for _, args := range r.ran {
@@ -70,7 +70,7 @@ func TestEnsureMakesAMissingRow(t *testing.T) {
 	run := func(profile string, args ...string) (string, error) {
 		if slices.Contains(args, "create") {
 			made = true
-			r.rows = []map[string]any{{"name": "Personal", "share_id": "abc"}}
+			r.rows = []map[string]any{{"name": "Personal", "id": "abc"}}
 		}
 		return r.run(profile, args...)
 	}
@@ -87,10 +87,10 @@ func TestEnsureMakesAMissingRow(t *testing.T) {
 func TestEnsureReplacesARowThatDisagrees(t *testing.T) {
 	c := vaults()
 	c.Pins[0].Fields = map[string]string{"colour": "green"}
-	r := &recorder{rows: []map[string]any{{"name": "Personal", "share_id": "abc", "colour": "red"}}}
+	r := &recorder{rows: []map[string]any{{"name": "Personal", "id": "abc", "colour": "red"}}}
 	run := func(profile string, args ...string) (string, error) {
 		if slices.Contains(args, "create") {
-			r.rows = []map[string]any{{"name": "Personal", "share_id": "abc", "colour": "green"}}
+			r.rows = []map[string]any{{"name": "Personal", "id": "abc", "colour": "green"}}
 		}
 		return r.run(profile, args...)
 	}
@@ -163,14 +163,14 @@ func TestEnsureCarriesTheRunnersFailureUp(t *testing.T) {
 func TestSweepRemovesOnlyWhatTheSuiteMade(t *testing.T) {
 	c := Collection{
 		What: "event", List: []string{"calendar", "events", "list"}, Key: "title",
-		IDKeys: []string{"calendar_id", "id"}, Remove: []string{"calendar", "events", "delete"},
+		IDKeys: []string{"calendar_id", "event_id"}, Remove: []string{"calendar", "events", "delete"},
 	}
 	r := &recorder{}
 	removed := Sweep(r.run, "primary", c, []map[string]any{
-		{"title": "Dentist", "calendar_id": "cal", "id": "one"},
-		{"title": TestPrefix + "123-left-behind", "calendar_id": "cal", "id": "two"},
-		{"title": TestPrefix + "123-series", "calendar_id": "cal", "id": "three"},
-		{"title": TestPrefix + "123-series", "calendar_id": "cal", "id": "three"},
+		{"title": "Dentist", "calendar_id": "cal", "event_id": "one"},
+		{"title": TestPrefix + "123-left-behind", "calendar_id": "cal", "event_id": "two"},
+		{"title": TestPrefix + "123-series", "calendar_id": "cal", "event_id": "three"},
+		{"title": TestPrefix + "123-series", "calendar_id": "cal", "event_id": "three"},
 	})
 	if !slices.Equal(removed, []string{TestPrefix + "123-left-behind", TestPrefix + "123-series"}) {
 		t.Errorf("swept %v", removed)
@@ -193,15 +193,15 @@ func TestSweepDoesNothingWithoutARemoveCommand(t *testing.T) {
 	}
 }
 
-// An event needs both its IDs to be addressed and Drive needs a path, which is
-// why this is a join rather than a lookup.
+// An event is removed as a whole series, which its own two IDs name and its row's
+// id - one occurrence - does not, and Drive is removed by path.
 func TestTargetIsTheReferenceTheCLITakes(t *testing.T) {
-	event := Collection{IDKeys: []string{"calendar_id", "id"}}
-	if got := event.Target(map[string]any{"calendar_id": "cal", "id": "evt"}, "Dentist"); got != "cal/evt" {
+	event := Collection{IDKeys: []string{"calendar_id", "event_id"}}
+	if got := event.Target(map[string]any{"calendar_id": "cal", "event_id": "evt", "id": "cal/evt@2026-04-16"}, "Dentist"); got != "cal/evt" {
 		t.Errorf("event target = %q", got)
 	}
-	drive := Collection{IDKeys: []string{"link_id"}, Parent: "/Documents"}
-	if got := drive.Target(map[string]any{"link_id": "abc"}, "packing-list.txt"); got != "/Documents/packing-list.txt" {
+	drive := Collection{IDKeys: []string{"id"}, Parent: "/Documents"}
+	if got := drive.Target(map[string]any{"id": "abc"}, "packing-list.txt"); got != "/Documents/packing-list.txt" {
 		t.Errorf("drive target = %q", got)
 	}
 }
@@ -261,15 +261,15 @@ func TestEnsureLeavesOneRowAnsweringToAName(t *testing.T) {
 	c := vaults()
 	c.Pins[0].Fields = map[string]string{"colour": "green"}
 	r := &recorder{rows: []map[string]any{
-		{"name": "Personal", "share_id": "wrong", "colour": "red"},
-		{"name": "Personal", "share_id": "right", "colour": "green"},
+		{"name": "Personal", "id": "wrong", "colour": "red"},
+		{"name": "Personal", "id": "right", "colour": "green"},
 	}}
 	row, err := Ensure(r.run, "primary", c, c.Pins[0], r.rows)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The one that agrees is the one kept, so nothing is made again either.
-	if Str(row["share_id"]) != "right" {
+	if Str(row["id"]) != "right" {
 		t.Errorf("kept %v, want the row that agrees", row)
 	}
 	var removed, created []string
@@ -294,8 +294,8 @@ func TestEnsureLeavesOneRowAnsweringToAName(t *testing.T) {
 func TestEnsureReportsADuplicateItCannotRemove(t *testing.T) {
 	c := Paid("owner@example.com")[0]
 	r := &recorder{rows: []map[string]any{
-		{"name": PaidAlias, "type": "alias", "share_id": "a", "item_id": "1"},
-		{"name": PaidAlias, "type": "alias", "share_id": "a", "item_id": "2"},
+		{"name": PaidAlias, "type": "alias", "id": "a/1"},
+		{"name": PaidAlias, "type": "alias", "id": "a/2"},
 	}}
 	_, err := Ensure(r.run, "paid", c, c.Pins[0], r.rows)
 	if err == nil {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
+	calsvc "github.com/roman-16/proton-cli/internal/service/calendar"
 	mailsvc "github.com/roman-16/proton-cli/internal/service/mail"
 	"github.com/roman-16/proton-cli/internal/ui"
 )
@@ -45,7 +46,7 @@ func recordAnswersIn(c *kit.Invocation, msg *mailsvc.Full) error {
 		if err := kit.Mutate(c, ui.ResultSpec{
 			Action: ui.Updated, Kind: "events", Count: 1, Name: reply.Title,
 			Detail:        "with " + reply.Guest + "'s answer: " + reply.Answer,
-			IDs:           []string{kit.JoinPair(reply.CalendarID, reply.EventID)},
+			IDs:           []string{calsvc.Reference(reply.CalendarID, reply.EventID, "")},
 			AnswerFollows: true,
 		}, func() error {
 			return c.App.Calendar.RecordReply(c.Ctx, reply)

@@ -39,7 +39,7 @@ func aliasesListCmd() *cobra.Command {
 			return held.Answer(c, ui.TableSpec[passsvc.Item]{
 				Noun: "aliases",
 				Columns: []ui.Column[passsvc.Item]{
-					{Header: "ID", ID: true, Cell: itemRef},
+					{Header: "ID", ID: true, Cell: func(it passsvc.Item) string { return it.ID }},
 					{Header: "STATUS", Cell: func(it passsvc.Item) string { return it.AliasStatus }},
 					{Header: "ADDRESS", Flex: true, Handle: true, Cell: func(it passsvc.Item) string { return it.Alias }},
 					{Header: "NAME", Flex: true, Handle: true, Cell: func(it passsvc.Item) string { return it.Name }},

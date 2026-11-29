@@ -3,6 +3,8 @@ package calendar
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"log/slog"
 	"regexp"
 	"strings"
 	"time"
@@ -475,7 +477,7 @@ func calendarsDeleteCmd() *cobra.Command {
 					return nil
 				}
 				if err := c.App.Calendar.CalendarSetDefault(c.Ctx, nextID); err != nil {
-					c.Warn("The deletion went through, but your default calendar could not be moved: %v", err)
+					slog.WarnContext(c.Ctx, fmt.Sprintf("The deletion went through, but your default calendar could not be moved: %v", err), "error", err)
 				}
 				return nil
 			})

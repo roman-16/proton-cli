@@ -35,13 +35,7 @@ func sendersCmd() *cobra.Command {
 
 func senderColumns() []ui.Column[mailsvc.SenderRule] {
 	return []ui.Column[mailsvc.SenderRule]{
-		{Header: "ID", ID: true, Cell: func(r mailsvc.SenderRule) string { return r.ID }},
-		{Header: "SENDER", Flex: true, Cell: func(r mailsvc.SenderRule) string {
-			if r.Domain != "" {
-				return "@" + r.Domain
-			}
-			return r.Email
-		}},
+		{Header: "ID", ID: true, Cell: func(r mailsvc.SenderRule) string { return r.Sender }},
 		{Header: "GOES TO", Cell: func(r mailsvc.SenderRule) string { return r.Goes }},
 		{Header: "SINCE", Cell: func(r mailsvc.SenderRule) string {
 			if r.Time == 0 {

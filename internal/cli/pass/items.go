@@ -81,7 +81,7 @@ func itemsMoveCmd() *cobra.Command {
 						continue
 					}
 					rows = append(rows, it)
-					ids = append(ids, itemRef(it))
+					ids = append(ids, it.ID)
 				}
 				return kit.Relocate(c, ui.ResultSpec{
 					Action: ui.Moved, Kind: "items", Count: len(rows), IDs: ids,
@@ -102,7 +102,7 @@ func itemsMoveCmd() *cobra.Command {
 
 func itemColumns() []ui.Column[passsvc.Item] {
 	return []ui.Column[passsvc.Item]{
-		{Header: "ID", ID: true, Cell: itemRef},
+		{Header: "ID", ID: true, Cell: func(it passsvc.Item) string { return it.ID }},
 		{Header: "TYPE", Cell: func(it passsvc.Item) string { return it.Type }},
 		{Header: "NAME", Flex: true, Handle: true, Cell: func(it passsvc.Item) string { return it.Name }},
 		{Header: "USERNAME", Flex: true, Cell: func(it passsvc.Item) string {
@@ -311,7 +311,7 @@ func historyFields(it passsvc.Item) []ui.Field {
 }
 
 func itemIDField(it passsvc.Item) ui.Field {
-	return ui.Field{Label: "ID", Value: itemRef(it), ID: true}
+	return ui.Field{Label: "ID", Value: it.ID, ID: true}
 }
 
 // itemFields is what one item holds. Every kind shares it: an empty field is
@@ -1081,7 +1081,7 @@ func selectItems(c *kit.Invocation, f *filters) (kit.Selection[passsvc.Item], er
 	sel := kit.Selector[passsvc.Item]{
 		Noun:       "items",
 		Columns:    itemColumns(),
-		IDOf:       itemRef,
+		IDOf:       func(it passsvc.Item) string { return it.ID },
 		FilterHint: itemFilterHint,
 		Scope:      itemScope,
 		Limit:      f.page.Size,

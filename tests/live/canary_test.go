@@ -38,12 +38,12 @@ var collections = []struct {
 	{"booking pages", []string{"calendar", "booking-pages", "list"}, "id", []string{"title"}},
 	{"meetings", []string{"meet", "meetings", "list"}, "id", []string{"title"}},
 	{"meeting rooms", []string{"meet", "rooms", "list"}, "id", []string{"title"}},
-	{"vaults", []string{"pass", "vaults", "list"}, "share_id", []string{"name"}},
-	{"pass items", []string{"pass", "items", "list"}, "item_id", []string{"name"}},
+	{"vaults", []string{"pass", "vaults", "list"}, "id", []string{"name"}},
+	{"pass items", []string{"pass", "items", "list"}, "id", []string{"name"}},
 	// The one listing whose rows carry a state a test can change, so the state is
 	// compared beside the address: a run that left Proton no longer watching one
 	// is exactly as much of a residue as one that left an address behind.
-	{"watched addresses", []string{"pass", "breaches", "list"}, "address_id", []string{"email", "state"}},
+	{"watched addresses", []string{"pass", "breaches", "list"}, "id", []string{"email", "state"}},
 	{"breaches", []string{"account", "breaches", "list"}, "id", []string{"name", "state"}},
 	{"notifications", []string{"account", "settings", "notifications", "list"}, "name", []string{"on"}},
 	{"labels", []string{"mail", "settings", "labels", "list"}, "id", []string{"name"}},
@@ -59,7 +59,7 @@ var collections = []struct {
 	{"alias domains", []string{"pass", "settings", "domains", "list"}, "domain", []string{"default", "status"}},
 	{"alias contacts", []string{"pass", "aliases", "contacts", "list", fixture.PaidAlias}, "id", []string{"email"}},
 	{"access tokens", []string{"pass", "settings", "access-tokens", "list"}, "id", []string{"name"}},
-	{"secure links", []string{"pass", "links", "list"}, "link_id", []string{"item_id"}},
+	{"secure links", []string{"pass", "links", "list"}, "id", []string{"item_id"}},
 	{"drive root", []string{"drive", "items", "list", "/"}, "id", []string{"name"}},
 }
 

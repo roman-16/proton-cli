@@ -31,16 +31,8 @@ func TestSplitOccurrence(t *testing.T) {
 	}
 }
 
-func TestEventRefIsWhatAListPrintsAndACommandReadsBack(t *testing.T) {
-	one := calsvc.Event{CalendarID: "cal", ID: "ev"}
-	if got := eventRef(one); got != "cal/ev" {
-		t.Errorf("eventRef = %q", got)
-	}
-	occurrence := calsvc.Event{CalendarID: "cal", ID: "ev", Occurrence: "2026-04-16T09:00"}
-	if got := eventRef(occurrence); got != "cal/ev@2026-04-16T09:00" {
-		t.Errorf("eventRef = %q", got)
-	}
-	base, occ := splitOccurrence(eventRef(occurrence))
+func TestAnEventReferenceSurvivesARoundTrip(t *testing.T) {
+	base, occ := splitOccurrence("cal/ev@2026-04-16T09:00")
 	if base != "cal/ev" || occ != "2026-04-16T09:00" {
 		t.Errorf("a reference did not survive a round trip: %q, %q", base, occ)
 	}
@@ -66,10 +58,10 @@ func TestOccurrenceLabelSaysWhereAnInstanceSits(t *testing.T) {
 }
 
 func TestSeriesLabelOnlyNamesASeriesFromOneOfItsOccurrences(t *testing.T) {
-	if got := seriesLabel(calsvc.Event{CalendarID: "cal", ID: "ev"}); got != "" {
+	if got := seriesLabel(calsvc.Event{CalendarID: "cal", EventID: "ev"}); got != "" {
 		t.Errorf("seriesLabel on a one-off = %q, want empty", got)
 	}
-	got := seriesLabel(calsvc.Event{CalendarID: "cal", ID: "ev", Occurrence: "2026-04-16T09:00"})
+	got := seriesLabel(calsvc.Event{CalendarID: "cal", EventID: "ev", Occurrence: "2026-04-16T09:00"})
 	if got != "cal/ev" {
 		t.Errorf("seriesLabel = %q", got)
 	}
@@ -235,7 +227,7 @@ func TestEventColumnsRenderAnAllDayRow(t *testing.T) {
 	t.Cleanup(func() { time.Local = saved })
 
 	day := calsvc.Event{
-		CalendarID: "cal", ID: "ev", AllDay: true,
+		CalendarID: "cal", EventID: "ev", AllDay: true,
 		Start: time.Date(2026, 4, 16, 0, 0, 0, 0, loc),
 		End:   time.Date(2026, 4, 17, 0, 0, 0, 0, loc),
 	}

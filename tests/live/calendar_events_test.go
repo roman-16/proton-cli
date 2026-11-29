@@ -236,12 +236,7 @@ func occurrenceRefs(t *testing.T, title, from, to string) []string {
 	t.Helper()
 	var out []string
 	for _, row := range occurrencesOf(t, title, from, to) {
-		cal, _ := row["calendar_id"].(string)
-		id, _ := row["id"].(string)
-		ref := cal + "/" + id
-		if occ, _ := row["occurrence"].(string); occ != "" {
-			ref += "@" + occ
-		}
+		ref, _ := row["id"].(string)
 		out = append(out, ref)
 	}
 	return out
@@ -575,7 +570,7 @@ func cleanupSplitRemainder(t *testing.T, title, from, to, colour string) {
 			continue
 		}
 		cal, _ := row["calendar_id"].(string)
-		id, _ := row["id"].(string)
+		id, _ := row["event_id"].(string)
 		cleanupRun(t, fmt.Sprintf("Delete split remainder: proton calendar events delete -- %s/%s", cal, id),
 			"calendar", "events", "delete", "--yes", "--", cal+"/"+id)
 		return
@@ -747,7 +742,7 @@ func TestCalendarOnwardsUpdateSplitsTheSeries(t *testing.T) {
 	for _, row := range after {
 		if got, _ := row["title"].(string); strings.Contains(got, "-later") {
 			cal, _ := row["calendar_id"].(string)
-			id, _ := row["id"].(string)
+			id, _ := row["event_id"].(string)
 			cleanupRun(t, fmt.Sprintf("Delete split remainder: proton calendar events delete -- %s/%s", cal, id),
 				"calendar", "events", "delete", "--yes", "--", cal+"/"+id)
 			break
@@ -1001,9 +996,8 @@ func eventsTitled(t *testing.T, day, title string) []string {
 		if s, _ := m["title"].(string); s != title {
 			continue
 		}
-		id, _ := m["calendar_id"].(string)
-		eid, _ := m["id"].(string)
-		refs = append(refs, id+"/"+eid)
+		ref, _ := m["id"].(string)
+		refs = append(refs, ref)
 	}
 	return refs
 }
@@ -1145,4 +1139,80 @@ func TestCalendarEventsExportAllTakesEveryDay(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(into, "Default.ics")); err != nil {
 		t.Errorf("the file is not named after the calendar: %v", err)
 	}
+}
+
+// What a listing prints as an event's id is what every command takes, and so is
+// the event's own ID on its own: an agent reading JSON pastes one or the other.
+func TestCalendarEventsTakeTheIDTheirListingPrints(t *testing.T) {
+	title := testID() + "-listed-id"
+	start := time.Now().Add(48 * time.Hour)
+	runOK(t, "calendar", "events", "create", "--calendar", "Default", "--title", title,
+		"--start", start.Format("2006-01-02T15:04"), "--duration", "30m")
+	day := start.Format("2006-01-02")
+	var row map[string]interface{}
+	for _, r := range runJSONArray(t, "calendar", "events", "list", "--after", day, "--before", day) {
+		if m, _ := r.(map[string]interface{}); m["title"] == title {
+			row = m
+		}
+	}
+	if row == nil {
+		t.Fatalf("the event %q is not in the listing of %s", title, day)
+	}
+	ref, _ := row["id"].(string)
+	cleanupRun(t, fmt.Sprintf("Delete event: proton calendar events delete -- %s", ref),
+		"calendar", "events", "delete", "--", ref)
+
+	assertContains(t, runOK(t, "calendar", "events", "get", "--", ref), title)
+	bare, _ := row["event_id"].(string)
+	updated := runJSON(t, "calendar", "events", "update", "--location", "Graz", "--", bare)
+	if ids, _ := updated["ids"].([]interface{}); len(ids) != 1 || ids[0] != ref {
+		t.Errorf("update reported %v, want the event's reference %s", updated["ids"], ref)
+	}
+	assertContains(t, runOK(t, "calendar", "events", "get", "--", ref), "Graz")
+}
+
+// A title names the coming event first, and an event that has been when nothing
+// coming matches.
+func TestCalendarEventsFindAPastEventByItsTitle(t *testing.T) {
+	title := testID() + "-past"
+	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create", "--calendar", "Default", "--title", title,
+		"--start", time.Now().AddDate(0, 0, -3).Format("2006-01-02T15:04"), "--duration", "30m"))
+	cleanupRun(t, fmt.Sprintf("Delete event: proton calendar events delete -- %s", ref),
+		"calendar", "events", "delete", "--", ref)
+
+	assertContains(t, runOK(t, "calendar", "events", "get", title), title)
+}
+
+// A title that matches several occurrences of one series offers the series and
+// each occurrence, and every one of them is a reference a command takes.
+func TestCalendarEventsOfferEveryOccurrenceOfARepeatingTitle(t *testing.T) {
+	title := testID() + "-weekly"
+	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create", "--calendar", "Default", "--title", title,
+		"--start", time.Now().Add(48*time.Hour).Format("2006-01-02T15:04"), "--duration", "15m",
+		"--rrule", "FREQ=WEEKLY;COUNT=3"))
+	cleanupRun(t, fmt.Sprintf("Delete series: proton calendar events delete --yes -- %s", ref),
+		"calendar", "events", "delete", "--yes", "--", ref)
+
+	_, stderr, code := run(t, "calendar", "events", "get", title)
+	if code != 4 {
+		t.Fatalf("a title three occurrences share exited %d, want 4", code)
+	}
+	var series, occurrence string
+	for _, line := range strings.Split(stderr, "\n") {
+		fields := strings.Fields(line)
+		switch {
+		case len(fields) == 0:
+		case strings.Contains(line, "every occurrence"):
+			series = fields[0]
+		case strings.Contains(fields[0], "@") && occurrence == "":
+			occurrence = fields[0]
+		}
+	}
+	if series != ref {
+		t.Errorf("the series is offered as %q, want %q", series, ref)
+	}
+	if occurrence == "" {
+		t.Fatalf("no occurrence was offered:\n%s", stderr)
+	}
+	assertContains(t, runOK(t, "calendar", "events", "get", "--", occurrence), title)
 }

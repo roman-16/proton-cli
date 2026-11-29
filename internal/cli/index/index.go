@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
@@ -287,6 +289,9 @@ type change struct {
 
 const pollEvery = 30 * time.Second
 
+// follow keeps each app's index current on a clock of its own, so a slow catch-up
+// in one - a mailbox's bodies arriving after a rebuild - holds none of the others
+// back.
 func follow(c *kit.Invocation, parts []search.Part, emit func(change) error) error {
 	sessions := make([]search.Session, 0, len(parts))
 	for _, part := range parts {
@@ -296,26 +301,55 @@ func follow(c *kit.Invocation, parts []search.Part, emit func(change) error) err
 		}
 		sessions = append(sessions, session)
 	}
+	return followEach(c.Ctx, parts, sessions, pollEvery, emit)
+}
+
+func followEach(ctx context.Context, parts []search.Part, sessions []search.Session, every time.Duration, emit func(change) error) error {
+	var printing sync.Mutex
+	shown := func(ch change) error {
+		printing.Lock()
+		defer printing.Unlock()
+		return emit(ch)
+	}
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	failed := make(chan error, len(parts))
+	var running sync.WaitGroup
+	for i, part := range parts {
+		running.Add(1)
+		go func() {
+			defer running.Done()
+			if err := keepCurrent(ctx, part, sessions[i], every, shown); err != nil {
+				failed <- err
+				stop()
+			}
+		}()
+	}
+	running.Wait()
+	close(failed)
+	return <-failed
+}
+
+func keepCurrent(ctx context.Context, part search.Part, session search.Session, every time.Duration, emit func(change) error) error {
 	for {
 		select {
-		case <-c.Ctx.Done():
+		case <-ctx.Done():
 			return nil
-		case <-time.After(pollEvery):
+		case <-time.After(every):
 		}
-		for i, part := range parts {
-			got, err := run(c.Ctx, sessions[i], progress.Nop{})
-			switch {
-			case c.Ctx.Err() != nil:
-				return nil
-			case err != nil:
-				c.Warn("%s could not be brought up to date: %v", part.App(), err)
-				continue
-			case !got.Did():
-				continue
-			}
-			if err := emit(change{App: part.App(), What: described(got, part.Noun())}); err != nil {
-				return err
-			}
+		got, err := run(ctx, session, progress.Nop{})
+		switch {
+		case ctx.Err() != nil:
+			return nil
+		case err != nil:
+			slog.WarnContext(ctx, fmt.Sprintf("The %s index could not be brought up to date: %v", part.App(), err),
+				"app", string(part.App()), "error", err)
+			continue
+		case !got.Did():
+			continue
+		}
+		if err := emit(change{App: part.App(), What: described(got, part.Noun())}); err != nil {
+			return err
 		}
 	}
 }

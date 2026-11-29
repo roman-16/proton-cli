@@ -179,7 +179,8 @@ func (s *Service) groupsNamed(ctx context.Context, names []string, color string)
 //
 // Proton groups addresses rather than people, so an address names itself: naming
 // jane@acme.com puts that one address in the group, and naming Jane puts in
-// every address she holds. A reference is read as one or the other, never both,
+// every address she holds. The ID a group's member list shows names its one
+// address too. A reference is read as just one of these,
 // which is what lets one command line name two colleagues and one colleague's
 // work address.
 func (s *Service) GroupTargets(ctx context.Context, refs []string) ([]string, error) {
@@ -189,12 +190,18 @@ func (s *Service) GroupTargets(ctx context.Context, refs []string) ([]string, er
 	}
 	byAddress := make(map[string]string, len(all))
 	byContact := make(map[string][]string, len(all))
+	held := make(map[string]bool, len(all))
 	for _, e := range all {
 		byAddress[strings.ToLower(e.Email)] = e.ID
 		byContact[e.ContactID] = append(byContact[e.ContactID], e.ID)
+		held[e.ID] = true
 	}
 	var out []string
 	for _, ref := range refs {
+		if held[ref] {
+			out = append(out, ref)
+			continue
+		}
 		if id, ok := byAddress[strings.ToLower(strings.TrimSpace(ref))]; ok {
 			out = append(out, id)
 			continue

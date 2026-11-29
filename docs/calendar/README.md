@@ -194,6 +194,8 @@ proton calendar events delete "Dentist"
 
 Anything you do not mention is left alone, including the reminders, the recurrence and the occurrences you have cancelled.
 
+A title finds an event in the next 30 days first, and only then looks at every event. A title that matches several occurrences of a repeating event exits `4` and offers the whole series and each occurrence. The event's ID on its own works as well as the reference a list printed.
+
 `--answer` is `accept`, `tentative` or `decline`, and applies to the whole invitation rather than to one occurrence.
 
 ## Recurring events, occurrence by occurrence

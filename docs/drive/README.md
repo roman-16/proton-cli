@@ -14,7 +14,7 @@ proton drive items list /Notes --keyword "parking permit" --recursive
 proton drive items get /Documents/report.pdf  # type, size, checksum, sharing state
 ```
 
-A filtered listing shows each item's full path.
+A filtered listing shows each item's full path. Anywhere a command takes a path, the ID a listing showed works too: [Naming what to act on](../using/naming.md#drive-uses-paths).
 
 A filter such as `--pattern` opens every folder in its scope, which takes a while over a large tree. `proton index create drive` keeps a copy of the tree on this machine and answers from it instead, and `--keyword` then matches what your text files say as well as what they are called: [Local index](../index/README.md).
 

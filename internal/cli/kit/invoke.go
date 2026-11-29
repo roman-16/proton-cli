@@ -2,6 +2,7 @@ package kit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -63,7 +64,7 @@ func (c *Invocation) Incomplete() ui.IncompleteSpec {
 		Count:  c.tally.Count(),
 		Kind:   string(c.tally.Kind()),
 		Hides:  c.tally.Hides(),
-		Remedy: remedy(c.tally.Count(), c.tally.Locked()),
+		Remedy: remedy(c.tally.Count(), c.tally.Locked(), c.tally.Unindexed()),
 	}
 }
 
@@ -72,9 +73,15 @@ func (c *Invocation) Incomplete() ui.IncompleteSpec {
 // A thing sealed to a key a password reset locked is nobody's bug and is opened
 // by reactivating the key, so pointing its reader at a bug report would send
 // them the wrong way; anything else is this build's to answer for. When both
-// happened in one answer, both are said.
-func remedy(count, locked int) string {
+// happened in one answer, both are said. An event the calendar index holds with
+// nothing readable in it is mended by building the index again, which is the
+// only cause Unindexed is raised for.
+func remedy(count, locked, unindexed int) string {
 	bug := "This is a bug or damaged data - `" + Program + " report` has the details."
+	if unindexed > 0 && unindexed == count {
+		return "The index holds nothing readable of them - `" + Program + " index delete calendar`, then `" +
+			Program + " index create calendar`, reads them anew."
+	}
 	reactivate := "`" + Program + " account keys reactivate`"
 	switch {
 	case locked == 0:
@@ -181,11 +188,26 @@ func Run(steps []Step, h Handler) func(*cobra.Command, []string) error {
 		}
 		for _, s := range steps {
 			if err := s(c); err != nil {
-				return errs.Bug(c.incomplete(err))
+				return errs.Bug(c.incomplete(c.offered(err)))
 			}
 		}
-		return errs.Bug(c.incomplete(h(c)))
+		return errs.Bug(c.incomplete(c.offered(h(c))))
 	}
+}
+
+// offered remembers the references a refusal offered instead, so the short form
+// of one pastes back the way one a listing showed does.
+func (c *Invocation) offered(err error) error {
+	var amb *errs.Ambiguous
+	if !errors.As(err, &amb) {
+		return err
+	}
+	seen := make([]idcache.Entry, 0, len(amb.Candidates))
+	for _, candidate := range amb.Candidates {
+		seen = append(seen, idcache.Entry{Collection: Holding(c.Cmd), Ref: candidate.ID})
+	}
+	c.remember(seen)
+	return err
 }
 
 // ── responses ──
@@ -209,6 +231,9 @@ func List[T any](c *Invocation, spec ui.TableSpec[T], items []T) error {
 				continue
 			}
 			row.cell(col.ID, col.Ref, col.Handle, col.Cell(it))
+		}
+		if err := row.agrees(it); err != nil {
+			return err
 		}
 		seen = append(seen, row.entries()...)
 	}
@@ -236,6 +261,9 @@ func Watch[T any](c *Invocation, spec ui.StreamSpec[T], run func(emit func(T) er
 			}
 			row.cell(col.ID, col.Ref, col.Handle, col.Cell(item))
 		}
+		if err := row.agrees(item); err != nil {
+			return err
+		}
 		c.remember(row.entries())
 		return stream.Emit(item)
 	})
@@ -249,7 +277,11 @@ func Watch[T any](c *Invocation, spec ui.StreamSpec[T], run func(emit func(T) er
 // references the next command line can start typing.
 func Show(c *Invocation, spec ui.RecordSpec) error {
 	spec.Skipped = c.Incomplete()
-	c.remember(shown(c, spec.Fields))
+	row := shown(c, spec.Fields)
+	if err := row.agrees(spec.Object); err != nil {
+		return err
+	}
+	c.remember(row.entries())
 	return ui.Record(c.UI(), spec)
 }
 
@@ -261,17 +293,21 @@ func Read(c *Invocation, spec ui.DocumentSpec) error {
 	for _, p := range spec.Parts {
 		fields = append(fields, p.Header...)
 	}
-	c.remember(shown(c, fields))
+	row := shown(c, fields)
+	if err := row.agrees(spec.Object); err != nil {
+		return err
+	}
+	c.remember(row.entries())
 	return ui.Document(c.UI(), spec)
 }
 
 // shown is the references in a block of fields, filed where each belongs.
-func shown(c *Invocation, fields []ui.Field) []idcache.Entry {
-	row := showing{in: Holding(c.Cmd)}
+func shown(c *Invocation, fields []ui.Field) *showing {
+	row := &showing{in: Holding(c.Cmd)}
 	for _, f := range fields {
 		row.cell(f.ID, f.Ref, f.Handle, f.Value)
 	}
-	return row.entries()
+	return row
 }
 
 // showing gathers what one thing's row or record put on the screen.
@@ -284,9 +320,16 @@ type showing struct {
 	in      string
 	refs    []idcache.Entry
 	handles []string
+	// own is the reference the screen gives the thing itself, and whether it
+	// gave one.
+	own    string
+	hasOwn bool
 }
 
 func (s *showing) cell(id bool, elsewhere string, handle bool, value string) {
+	if id && !s.hasOwn {
+		s.own, s.hasOwn = value, true
+	}
 	switch {
 	case id || elsewhere != "":
 		in := s.in
@@ -306,6 +349,48 @@ func (s *showing) entries() []idcache.Entry {
 		s.refs[0].Handles = s.handles
 	}
 	return s.refs
+}
+
+// agrees holds a record to the promise that its JSON id is the reference its
+// screen shows, so a reference read off either is one a command takes. A record
+// that wraps what it is about under a name of its own is held to that thing's
+// id.
+func (s *showing) agrees(object any) error {
+	if !s.hasOwn {
+		return nil
+	}
+	raw, err := json.Marshal(object)
+	if err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil
+	}
+	if idOf(fields) == s.own {
+		return nil
+	}
+	for _, inner := range fields {
+		var wrapped map[string]json.RawMessage
+		if json.Unmarshal(inner, &wrapped) == nil && idOf(wrapped) == s.own {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s: the ID shown is %s, but the JSON id is %s", s.in, s.own, idOf(fields))
+}
+
+// idOf is a JSON object's id as a command line would write it, whether it was
+// encoded as a string or a number.
+func idOf(fields map[string]json.RawMessage) string {
+	raw, ok := fields["id"]
+	if !ok {
+		return ""
+	}
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	return string(raw)
 }
 
 // Mention is a reference as a sentence names it: short where the screen shows
@@ -466,47 +551,65 @@ func Expand(a *app.App, reference string) (string, error) {
 	return "", err
 }
 
-// Pair splits a compound reference into its two halves.
+// ExpandPair turns a reference into the two IDs that address it, or into the
+// handle it is.
 //
-// Proton addresses some things with two IDs - a Pass item lives in a share, an
-// event lives in a calendar - and this CLI writes the two as one token so that
-// every command still takes a single REF. The notation itself is internal/ref's,
-// which is what keeps the reference this splits identical to the one the
-// listings print.
-//
-// A reference with no separator is returned as the second half with an empty
-// first, since that is the shape a human handle takes.
-func Pair(reference string) (first, second string) {
-	parts, occurrence := ref.Split(reference)
-	if len(parts) < 2 {
-		return "", reference
-	}
-	second = ref.Join(parts[1:]...)
-	if occurrence != "" {
-		second += ref.Occurrence + occurrence
-	}
-	return parts[0], second
-}
-
-// ExpandPair splits a compound reference and expands each half, so a short ID
-// works on either side of the slash.
+// A slash separates two IDs only when both halves are IDs - complete, or short
+// ones the cache has seen - so a name with a slash in it stays a name. An ID on
+// its own that a listing showed as the second half of a pair gets its first half
+// back from the cache. Anything else comes back as the second half with an empty
+// first, for the service to resolve.
 //
 // StepExpand cannot do this. A slash is not part of an ID, so a compound
 // reference never looks short to it - and a Drive path is full of slashes too,
 // so a step that applies to every argument would take paths apart as well. Only
 // a command that knows it is holding two IDs can safely separate them.
 func ExpandPair(a *app.App, reference string) (first, second string, err error) {
-	first, second = Pair(reference)
-	if first == "" {
-		return "", second, nil
+	parts, occurrence := ref.Split(reference)
+	suffix := ""
+	if occurrence != "" {
+		suffix = ref.Occurrence + occurrence
 	}
-	if first, err = Expand(a, first); err != nil {
-		return "", "", err
+	if len(parts) == 2 {
+		first, firstKnown, err := known(a, parts[0])
+		if err != nil {
+			return "", "", err
+		}
+		second, secondKnown, err := known(a, parts[1])
+		if err != nil {
+			return "", "", err
+		}
+		if firstKnown && secondKnown {
+			return first, second + suffix, nil
+		}
+		return "", reference, nil
 	}
-	if second, err = Expand(a, second); err != nil {
-		return "", "", err
+	if len(parts) != 1 {
+		return "", reference, nil
 	}
-	return first, second, nil
+	id, isID, err := known(a, parts[0])
+	if err != nil || !isID {
+		return "", reference, err
+	}
+	if a != nil && a.IDCache != nil {
+		if container, ok := a.IDCache.Container(id); ok {
+			return container, id + suffix, nil
+		}
+	}
+	return "", id + suffix, nil
+}
+
+// known expands half of a reference and reports whether it is an ID: a complete
+// one, or a short one the cache has seen.
+func known(a *app.App, half string) (string, bool, error) {
+	if ref.Full(half) {
+		return half, true, nil
+	}
+	full, err := Expand(a, half)
+	if err != nil {
+		return "", false, err
+	}
+	return full, full != half, nil
 }
 
 // JoinPair renders a compound reference as the single token a user pastes back.

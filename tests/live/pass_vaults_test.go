@@ -127,7 +127,7 @@ func vaultHidden(t *testing.T, shareID string) bool {
 	t.Helper()
 	for _, row := range runJSONArray(t, "pass", "vaults", "list") {
 		v, _ := row.(map[string]interface{})
-		if v["share_id"] == shareID {
+		if v["id"] == shareID {
 			hidden, _ := v["hidden"].(bool)
 			return hidden
 		}

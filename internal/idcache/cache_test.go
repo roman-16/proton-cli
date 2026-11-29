@@ -340,3 +340,24 @@ func equalSlice(a, b []string) bool {
 	}
 	return true
 }
+
+func TestContainerGivesAnIDOnItsOwnItsFirstHalfBack(t *testing.T) {
+	c := newTestCache(t)
+	if err := c.Save(
+		Entry{Collection: "calendar events", Ref: "cal/ev@2026-04-16"},
+		Entry{Collection: "calendar events", Ref: "cal/ev@2026-04-23"},
+		Entry{Collection: "pass items", Ref: "one/twice"},
+		Entry{Collection: "pass items", Ref: "two/twice"},
+	); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := c.Container("ev"); !ok || got != "cal" {
+		t.Errorf("Container(ev) = %q, %v; want cal", got, ok)
+	}
+	if got, ok := c.Container("twice"); ok {
+		t.Errorf("an ID two pairs hold gave %q, want nothing", got)
+	}
+	if got, ok := c.Container("cal"); ok {
+		t.Errorf("a first half gave %q, want nothing", got)
+	}
+}

@@ -27,7 +27,11 @@ const (
 
 // SenderRule is a standing decision about who may reach you.
 type SenderRule struct {
-	ID string `json:"id"`
+	// Sender is who the rule is about, written the way a command takes it: the
+	// address, or the domain with an @ in front.
+	Sender string `json:"id"`
+	// RuleID is Proton's own name for the rule.
+	RuleID string `json:"rule_id"`
 	// Email and Domain are alternatives: a rule names one address or one whole
 	// domain, never both.
 	Email  string `json:"email,omitempty"`
@@ -35,6 +39,13 @@ type SenderRule struct {
 	// Goes is where their mail lands: inbox, spam or blocked.
 	Goes string `json:"goes"`
 	Time int64  `json:"create_time,omitempty"`
+}
+
+func senderOf(email, domain string) string {
+	if domain != "" {
+		return "@" + domain
+	}
+	return email
 }
 
 func senderDestination(location int) string {
@@ -78,7 +89,7 @@ func (s *Service) SendersList(ctx context.Context) ([]SenderRule, error) {
 		out := make([]SenderRule, 0, len(r.IncomingDefaults))
 		for _, d := range r.IncomingDefaults {
 			out = append(out, SenderRule{
-				ID: d.ID, Email: d.Email, Domain: d.Domain,
+				Sender: senderOf(d.Email, d.Domain), RuleID: d.ID, Email: d.Email, Domain: d.Domain,
 				Goes: senderDestination(d.Location), Time: d.Time,
 			})
 		}
@@ -118,7 +129,7 @@ func (s *Service) SenderForget(ctx context.Context, targets []string) error {
 		for _, r := range rules {
 			if strings.EqualFold(r.Email, want) ||
 				(r.Domain != "" && strings.EqualFold("@"+r.Domain, want)) {
-				ids = append(ids, r.ID)
+				ids = append(ids, r.RuleID)
 				found = true
 				break
 			}

@@ -39,10 +39,18 @@ func New() *cobra.Command {
 func context(c *kit.Invocation) (*drivesvc.Context, error) {
 	dc, err := c.App.Drive.Resolve(c.Ctx)
 	var none *drivesvc.NoVolume
-	if !errors.As(err, &none) || c.App.DryRun {
-		return dc, err
+	if errors.As(err, &none) && !c.App.DryRun {
+		dc, err = c.App.Drive.CreateVolume(c.Ctx)
 	}
-	return c.App.Drive.CreateVolume(c.Ctx)
+	return remembering(c, dc), err
+}
+
+// remembering lets a tree read a short ID back the way a listing showed it.
+func remembering(c *kit.Invocation, dc *drivesvc.Context) *drivesvc.Context {
+	if dc != nil {
+		dc.Expand = func(short string) (string, error) { return kit.Expand(c.App, short) }
+	}
+	return dc
 }
 
 // photosContext opens the photo volume, which Proton keeps separate from the

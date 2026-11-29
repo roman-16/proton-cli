@@ -3,13 +3,14 @@ package calendar
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 	"github.com/roman-16/proton-cli/internal/ical"
+	"github.com/roman-16/proton-cli/internal/ref"
 	calsvc "github.com/roman-16/proton-cli/internal/service/calendar"
 	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/roman-16/proton-cli/internal/units"
@@ -23,33 +24,24 @@ func eventsCmd() *cobra.Command {
 	return c
 }
 
-var occurrenceShape = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})?)?$`)
-
-func splitOccurrence(ref string) (base, occurrence string) {
-	at := strings.LastIndexByte(ref, '@')
+func splitOccurrence(reference string) (base, occurrence string) {
+	at := strings.LastIndexByte(reference, '@')
 	if at < 0 {
-		return ref, ""
+		return reference, ""
 	}
-	if suffix := ref[at+1:]; occurrenceShape.MatchString(suffix) {
-		return ref[:at], suffix
+	if suffix := reference[at+1:]; ref.IsOccurrence(suffix) {
+		return reference[:at], suffix
 	}
-	return ref, ""
-}
-
-func eventRef(e calsvc.Event) string {
-	ref := kit.JoinPair(e.CalendarID, e.ID)
-	if e.Occurrence == "" {
-		return ref
-	}
-	return ref + "@" + e.Occurrence
+	return reference, ""
 }
 
 func resolveEvent(c *kit.Invocation, ref string) (calendarID, eventID, occurrence string, err error) {
 	base, occurrence := splitOccurrence(ref)
-	if first, second, err := kit.ExpandPair(c.App, base); err != nil || first != "" {
+	first, second, err := kit.ExpandPair(c.App, base)
+	if err != nil || first != "" {
 		return first, second, occurrence, err
 	}
-	calendarID, eventID, resolved, err := c.App.Calendar.ResolveEvent(c.Ctx, base)
+	calendarID, eventID, resolved, err := c.App.Calendar.ResolveEvent(c.Ctx, second)
 	if err != nil {
 		return "", "", "", err
 	}
@@ -61,7 +53,7 @@ func resolveEvent(c *kit.Invocation, ref string) (calendarID, eventID, occurrenc
 
 func eventColumns() []ui.Column[calsvc.Event] {
 	return []ui.Column[calsvc.Event]{
-		{Header: "ID", ID: true, Cell: eventRef},
+		{Header: "ID", ID: true, Cell: func(e calsvc.Event) string { return e.ID }},
 		{Header: "DATE", Cell: func(e calsvc.Event) string { return e.Start.Format("2006-01-02") }},
 		{Header: "TIME", Cell: func(e calsvc.Event) string {
 			if e.AllDay {
@@ -185,7 +177,7 @@ func eventsGetCmd() *cobra.Command {
 					kit.ColorField(ev.Color),
 					{Label: "Calendar", Value: name},
 					kit.SignatureField(string(ev.Signature)),
-					{Label: "ID", Value: eventRef(ev.Event), ID: true},
+					{Label: "ID", Value: ev.ID, ID: true},
 				},
 			})
 		}),
@@ -222,7 +214,7 @@ func seriesLabel(e calsvc.Event) string {
 	if e.Occurrence == "" {
 		return ""
 	}
-	return kit.JoinPair(e.CalendarID, e.ID)
+	return calsvc.Reference(e.CalendarID, e.EventID, "")
 }
 
 const colorParagraph = "--color gives an event a color of its own; without one it is drawn in its\n" +
@@ -330,7 +322,7 @@ func eventsCreateCmd() *cobra.Command {
 				if err != nil {
 					return "", err
 				}
-				return kit.JoinPair(calID, res.ID), nil
+				return calsvc.Reference(calID, res.ID, ""), nil
 			}); err != nil {
 				return err
 			}
@@ -392,7 +384,7 @@ func eventsUpdateCmd() *cobra.Command {
 			var res *calsvc.EventResult
 			if err := kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Updated, Kind: "events", Count: 1, Name: reached.name(d.title),
-				IDs: []string{c.Args[0]}, Preview: reached.preview(), Extra: reached.extra(),
+				IDs: []string{calsvc.Reference(calID, eventID, occurrence)}, Preview: reached.preview(), Extra: reached.extra(),
 				Detail: clauses(reached.clause(occurrence, onwards), reached.moved(patch), length, meetClause(patch.Meet)),
 			}, func() error {
 				var err error
@@ -769,7 +761,7 @@ func eventsRespondCmd() *cobra.Command {
 			var res *calsvc.RespondResult
 			if err := kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Responded, Kind: "events", Count: 1,
-				Detail: reply, IDs: []string{kit.JoinPair(calID, eventID)},
+				Detail: reply, IDs: []string{calsvc.Reference(calID, eventID, "")},
 			}, func() error {
 				var err error
 				res, err = c.App.Calendar.EventRespond(c.Ctx, calID, eventID, reply)
@@ -779,7 +771,7 @@ func eventsRespondCmd() *cobra.Command {
 			}
 			if res != nil && res.Reply != nil {
 				if err := sendICS(c, res.Reply.Recipients, res.Reply.Subject, res.Reply.Body, res.Reply.ICS, "REPLY"); err != nil {
-					c.Warn("You responded, but telling the organizer by email failed: %v", err)
+					slog.WarnContext(c.Ctx, fmt.Sprintf("You responded, but telling the organizer by email failed: %v", err), "error", err)
 				}
 			}
 			return nil
@@ -801,7 +793,6 @@ func eventsDeleteCmd() *cobra.Command {
 			"of the reference to delete the whole series.",
 		RunE: kit.Run([]kit.Step{kit.StepExpand}, func(c *kit.Invocation) error {
 			type target struct {
-				ref                        string
 				calID, eventID, occurrence string
 			}
 			targets := make([]target, 0, len(c.Args))
@@ -824,7 +815,7 @@ func eventsDeleteCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				targets = append(targets, target{ref: ref, calID: calID, eventID: eventID, occurrence: occurrence})
+				targets = append(targets, target{calID: calID, eventID: eventID, occurrence: occurrence})
 				rows = append(rows, reached.rows...)
 				if reached.total == nil {
 					endless = true
@@ -835,7 +826,7 @@ func eventsDeleteCmd() *cobra.Command {
 
 			refs := make([]string, 0, len(targets))
 			for _, t := range targets {
-				refs = append(refs, t.ref)
+				refs = append(refs, calsvc.Reference(t.calID, t.eventID, t.occurrence))
 			}
 			whole := &reach{rows: rows, total: &counted, series: reached.series}
 			if endless {
@@ -878,8 +869,8 @@ func tellAttendees(c *kit.Invocation, res *calsvc.EventResult) error {
 	}
 	m := res.Mail
 	if err := sendICS(c, m.Recipients, m.Subject, m.Body, m.ICS, m.Method); err != nil {
-		c.Warn("The change was saved, but the email to %s failed: %v",
-			ui.Quantity(len(m.Recipients), "attendees"), err)
+		slog.WarnContext(c.Ctx, fmt.Sprintf("The change was saved, but the email to %s failed: %v",
+			ui.Quantity(len(m.Recipients), "attendees"), err), "error", err)
 	}
 	return nil
 }

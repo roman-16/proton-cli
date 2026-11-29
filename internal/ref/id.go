@@ -1,6 +1,9 @@
 package ref
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // What a reference looks like, declared once, so that the grammar a listing
 // prints and the grammar the next command reads are one thing rather than two
@@ -43,7 +46,8 @@ const (
 
 // Shorten writes a reference the way interactive output shows it: ShortLen
 // characters of each ID it joins, with what follows an "@" carried over whole
-// because that names an occurrence rather than a thing.
+// because that names an occurrence rather than a thing. A reference that is not
+// IDs at all, such as an address, is kept whole.
 //
 // Leading dashes are skipped, so a short ID never begins with one and never has
 // to be marked as data on the command line. '-' is one of base64url's sixty-four
@@ -55,6 +59,9 @@ func Shorten(reference string) string {
 		return reference
 	}
 	parts, occurrence := Split(reference)
+	if occurrence != "" && !IsOccurrence(occurrence) {
+		return reference
+	}
 	for i, p := range parts {
 		parts[i] = shortenID(p)
 	}
@@ -117,6 +124,12 @@ func Split(reference string) (parts []string, occurrence string) {
 	body, occurrence, _ := strings.Cut(reference, Occurrence)
 	return strings.Split(body, Compound), occurrence
 }
+
+// IsOccurrence reports whether what follows an "@" is the start of one
+// occurrence, a day or a day and a time, rather than the rest of an address.
+func IsOccurrence(s string) bool { return occurrenceShape.MatchString(s) }
+
+var occurrenceShape = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})?)?$`)
 
 // Join writes the IDs back as the single token a user pastes.
 func Join(parts ...string) string { return strings.Join(parts, Compound) }

@@ -45,9 +45,11 @@ func TestContactsGroups(t *testing.T) {
 	if n := groupSize(t, group); n != 1 {
 		t.Errorf("after adding one address the group holds %d, want 1", n)
 	}
-	runOKPaid(t, "contacts", "groups", "remove", group, work)
+	members, _ := runJSONPaid(t, "contacts", "groups", "get", group)["members"].([]interface{})
+	member, _ := members[0].(map[string]interface{})["id"].(string)
+	runOKPaid(t, "contacts", "groups", "remove", "--", group, member)
 	if n := groupSize(t, group); n != 0 {
-		t.Errorf("after removing that address the group holds %d, want 0", n)
+		t.Errorf("after removing that address by the ID the group showed, it holds %d, want 0", n)
 	}
 
 	// Renaming is the last thing a group does that nothing had tried.

@@ -102,8 +102,8 @@ func TestExpandTurnsASeriesIntoItsOccurrences(t *testing.T) {
 		t.Fatalf("got %d rows, want one per occurrence", len(rows))
 	}
 	for i, r := range rows {
-		if r.ID != "master" {
-			t.Errorf("row %d is addressed by %q, want the series", i, r.ID)
+		if r.EventID != "master" {
+			t.Errorf("row %d is addressed by %q, want the series", i, r.EventID)
 		}
 		if r.Occurrence == "" || r.Number != i+1 {
 			t.Errorf("row %d = %+v", i, r)
@@ -148,8 +148,8 @@ func TestExpandLetsAnEditedOccurrenceReplaceTheGeneratedOne(t *testing.T) {
 	if edited == nil {
 		t.Fatal("the edited occurrence is missing from the window")
 	}
-	if edited.ID != "master" || edited.StoredID != "override" {
-		t.Errorf("the edited occurrence is addressed by %q/%q, want the series and its own record", edited.ID, edited.StoredID)
+	if edited.EventID != "master" || edited.StoredID != "override" {
+		t.Errorf("the edited occurrence is addressed by %q/%q, want the series and its own record", edited.EventID, edited.StoredID)
 	}
 	if edited.Occurrence != "2026-04-13T09:00" {
 		t.Errorf("the edited occurrence is named %q, want its original start", edited.Occurrence)
@@ -169,7 +169,7 @@ func TestExpandStillReportsAnEventItCannotRead(t *testing.T) {
 	at := atVienna(t, 4, 16, 9)
 	e := unreadableStored(at)
 	rows := expand([]stored{e}, daysAtVienna(t, 4, 16, 4, 16))
-	if len(rows) != 1 || rows[0].ID != "broken" || rows[0].Title != "" {
+	if len(rows) != 1 || rows[0].EventID != "broken" || rows[0].Title != "" {
 		t.Errorf("expand = %+v", rows)
 	}
 	// And it is placed by the times Proton keeps in the clear, so it is left out of a

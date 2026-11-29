@@ -219,3 +219,20 @@ func TestNoneIsTakenWhereTheCommandSaysSo(t *testing.T) {
 		t.Errorf("offered %v, want %v", problem.Hints(), want)
 	}
 }
+
+func TestAnEmptyReferenceNamesNothing(t *testing.T) {
+	check := Placeholders["REF"].Check
+	for _, empty := range []string{"", "  "} {
+		if check(empty) == nil {
+			t.Errorf("%q passed as a reference", empty)
+		}
+	}
+	if problem := check("Invoice"); problem != nil {
+		t.Errorf("a name was refused: %v", problem)
+	}
+	for name, placeholder := range Placeholders {
+		if strings.HasSuffix(name, "REF") && placeholder.Check == nil {
+			t.Errorf("%s takes an empty reference", name)
+		}
+	}
+}

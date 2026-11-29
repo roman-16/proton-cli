@@ -42,7 +42,11 @@ proton mail messages list --output json | jq '.count'
 proton drive items list /Backup --output json | jq -r '.items[].name'
 ```
 
-Keys are `snake_case`, IDs are always complete, and enumerated values are names rather than numbers: `"type": "file"`, not `"type": 2`.
+Keys are `snake_case`, IDs are always complete, and enumerated values are names rather than numbers: `"type": "file"`, not `"type": 2`. A record's `id` is what you pass to the next command:
+
+```bash
+proton calendar events list --keyword Dentist --output json | jq -r '.events[0].id' | xargs proton calendar events get
+```
 
 ## Use exit codes as control flow
 

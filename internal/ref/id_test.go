@@ -241,3 +241,11 @@ func TestUnambiguousRejectsAnythingAFlagCouldBe(t *testing.T) {
 		}
 	}
 }
+
+func TestShortenKeepsWhatIsNotAnIDWhole(t *testing.T) {
+	for _, whole := range []string{"@spam.example", "jane@example.com", "notifications@github.com"} {
+		if got := Shorten(whole); got != whole {
+			t.Errorf("Shorten(%q) = %q, want it whole", whole, got)
+		}
+	}
+}

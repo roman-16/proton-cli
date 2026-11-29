@@ -35,7 +35,7 @@ func TestDriveItemsListJSONFieldNames(t *testing.T) {
 		t.Fatal("the fixture pins a folder at the root and the listing is empty")
 	}
 	item := data[0].(map[string]interface{})
-	for _, field := range []string{"link_id", "name", "type", "size"} {
+	for _, field := range []string{"id", "name", "path", "type", "size"} {
 		if _, ok := item[field]; !ok {
 			t.Errorf("expected json field %q, got keys: %v", field, keysOf(item))
 		}
@@ -936,5 +936,39 @@ func TestDriveItemsDownloadingAFolderAgainContinues(t *testing.T) {
 	runOK(t, "drive", "items", "download", "--recursive", "--force", "--dest-dir", into, folder+"/tree")
 	if got, err := os.ReadFile(landed); err != nil || string(got) != "A" {
 		t.Errorf("--force left %q, %v", got, err)
+	}
+}
+
+// Every row carries its path, and the ID a listing prints names the item
+// wherever a command takes a path.
+func TestDriveItemsTakeTheIDTheirListingPrints(t *testing.T) {
+	folder := "/" + testID() + "-by-id"
+	runOK(t, "drive", "items", "create", folder+"/inner")
+	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
+		"drive", "items", "delete", folder)
+
+	var id string
+	for _, r := range runJSONArray(t, "drive", "items", "list", folder) {
+		m := r.(map[string]interface{})
+		if m["name"] != "inner" {
+			continue
+		}
+		id, _ = m["id"].(string)
+		if m["path"] != folder+"/inner" {
+			t.Errorf("a plain listing gives the row the path %v, want %s", m["path"], folder+"/inner")
+		}
+	}
+	if id == "" {
+		t.Fatal("the folder made is not in the listing")
+	}
+	got := runJSON(t, "drive", "items", "get", "--", id)
+	if got["path"] != folder+"/inner" || got["location"] != folder {
+		t.Errorf("items get by ID says path %v in %v, want %s in %s", got["path"], got["location"], folder+"/inner", folder)
+	}
+	runOK(t, "drive", "items", "create", folder+"/outer")
+	runOK(t, "drive", "items", "move", "--into", folder+"/outer", "--", id)
+	moved := runJSON(t, "drive", "items", "get", folder+"/outer/inner")
+	if moved["id"] != id {
+		t.Errorf("the folder moved by its ID is not at %s/outer/inner", folder)
 	}
 }

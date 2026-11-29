@@ -46,9 +46,9 @@ const (
 func holds(t int) bool { return t == protonFolder || t == protonAlbum }
 
 type Child struct {
-	LinkID     string `json:"link_id"`
+	LinkID     string `json:"id"`
 	Name       string `json:"name"`
-	Path       string `json:"path,omitempty"`
+	Path       string `json:"path"`
 	Type       string `json:"type"`
 	Size       int64  `json:"size"`
 	CreateTime int64  `json:"create_time,omitempty"`
@@ -73,7 +73,7 @@ func (s *Service) List(ctx context.Context, dc *Context, path string) ([]Child, 
 		if err != nil {
 			name = "(decrypt failed)"
 		}
-		out = append(out, Child{LinkID: r.LinkID, Name: name, Type: linkType(r.Type), Size: r.Size, CreateTime: r.CreateTime, ModifyTime: r.ModifyTime})
+		out = append(out, Child{LinkID: r.LinkID, Name: name, Path: join(res.Path, name), Type: linkType(r.Type), Size: r.Size, CreateTime: r.CreateTime, ModifyTime: r.ModifyTime})
 	}
 	return out, nil
 }
@@ -596,35 +596,37 @@ func (s *Service) Move(ctx context.Context, dc *Context, sourcePath string, dst 
 // Copy duplicates a file into an already-resolved folder. The node passphrase
 // and name are re-encrypted to that folder's node key (the content is copied
 // server-side); the source is left in place.
-func (s *Service) Copy(ctx context.Context, dc *Context, sourcePath string, dst *Resolved) error {
+func (s *Service) Copy(ctx context.Context, dc *Context, sourcePath string, dst *Resolved) (string, error) {
 	src, err := s.ResolvePath(ctx, dc, sourcePath)
 	if err != nil {
-		return err
+		return "", err
 	}
 	hk, err := hashKeyOf(dst.Link, dst.NodeKR)
 	if err != nil {
-		return err
+		return "", err
 	}
 	newHash, err := lookupHash(src.Name, hk)
 	if err != nil {
-		return err
+		return "", err
 	}
 	encName, err := reEncryptName(src.Link.Name, src.Name, src.ParentKR, dst.NodeKR, dc.Addr.Write)
 	if err != nil {
-		return err
+		return "", err
 	}
 	newPass, _, err := reEncryptNodePassphrase(src.Link, src.ParentKR, dst.NodeKR, dc.Addr.Write)
 	if err != nil {
-		return fmt.Errorf("re-encrypt passphrase: %w", err)
+		return "", fmt.Errorf("re-encrypt passphrase: %w", err)
 	}
-	return s.C.Decode(ctx, proton.Request{
+	var r struct{ LinkID string }
+	err = s.C.Decode(ctx, proton.Request{
 		Method: "POST", Path: fmt.Sprintf("/drive/volumes/%s/links/%s/copy", dc.VolumeID, src.LinkID),
 		Body: map[string]any{
 			"Name": encName, "Hash": newHash, "NodePassphrase": newPass,
 			"TargetVolumeID": dc.VolumeID, "TargetParentLinkID": dst.LinkID,
 			"NameSignatureEmail": dc.AddrEmail,
 		},
-	}, nil)
+	}, &r)
+	return r.LinkID, err
 }
 
 // Trash moves items to the trash, from where they can be restored.

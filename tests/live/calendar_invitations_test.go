@@ -91,7 +91,7 @@ func TestCalendarEventsRespondRoundTrip(t *testing.T) {
 			"--after", time.Now().Format("2006-01-02"),
 			"--before", time.Now().Add(120*time.Hour).Format("2006-01-02"))
 		for _, e := range evs {
-			id := e.(map[string]interface{})["id"].(string)
+			id := e.(map[string]interface{})["event_id"].(string)
 			ev := eventIfStillThere(t, primaryCal, id)
 			if ev == nil {
 				continue

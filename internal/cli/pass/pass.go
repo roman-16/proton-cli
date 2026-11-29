@@ -12,8 +12,8 @@ import (
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 	"github.com/roman-16/proton-cli/internal/errs"
+	"github.com/roman-16/proton-cli/internal/ref"
 	"github.com/roman-16/proton-cli/internal/secret"
-	passsvc "github.com/roman-16/proton-cli/internal/service/pass"
 	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/spf13/cobra"
 )
@@ -29,20 +29,18 @@ func New() *cobra.Command {
 	return c
 }
 
-// itemRef is the single token that addresses an item.
-func itemRef(it passsvc.Item) string { return kit.JoinPair(it.ShareID, it.ItemID) }
-
 // resolveItem turns a reference into the share and item IDs the service needs.
 //
 // A name is looked for in the vaults that are not hidden, so a name that finds
 // nothing says so when there are hidden ones it did not look in.
-func resolveItem(c *kit.Invocation, ref string) (shareID, itemID string, err error) {
-	if first, second, err := kit.ExpandPair(c.App, ref); err != nil || first != "" {
+func resolveItem(c *kit.Invocation, reference string) (shareID, itemID string, err error) {
+	first, second, err := kit.ExpandPair(c.App, reference)
+	if err != nil || first != "" {
 		return first, second, err
 	}
-	shareID, itemID, err = c.App.Pass.ResolveItem(c.Ctx, []string{ref})
+	shareID, itemID, err = c.App.Pass.ResolveItem(c.Ctx, []string{second})
 	var missing *errs.NotFound
-	if !errors.As(err, &missing) {
+	if !errors.As(err, &missing) || ref.Full(second) {
 		return shareID, itemID, err
 	}
 	vaults, listErr := c.App.Pass.VaultsList(c.Ctx)

@@ -129,6 +129,17 @@ func address(value string) *errs.Problem {
 	return Fail("%q is not an email address.", value)
 }
 
+// present is the check every reference is held to: an empty one names nothing,
+// and searching for it would match everything there is.
+func present(name string) func(string) *errs.Problem {
+	return func(value string) *errs.Problem {
+		if strings.TrimSpace(value) != "" {
+			return nil
+		}
+		return Fail("%s is empty.", name)
+	}
+}
+
 // sender is the check a SENDER argument is held to: an address, or a whole
 // domain written with the @ in front, whose name has to be one an address could
 // end in.

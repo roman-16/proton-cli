@@ -424,7 +424,7 @@ func TestAccountLogoutAllEndsEverySessionOnThisMachine(t *testing.T) {
 
 	listed := map[string]bool{}
 	for _, s := range runJSONArray(t, "account", "sessions", "list") {
-		listed[s.(map[string]interface{})["uid"].(string)] = true
+		listed[s.(map[string]interface{})["id"].(string)] = true
 	}
 	for _, uid := range uids {
 		if listed[uid] {

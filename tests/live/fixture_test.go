@@ -219,10 +219,9 @@ func declaredPin(profile, what, name string) (fixture.Collection, fixture.Pin, b
 func alias(t *testing.T) (ref, address string) {
 	t.Helper()
 	row := pinned(t, account.Primary, "pass item", fixture.AliasName)
-	share, _ := row["share_id"].(string)
-	id, _ := row["item_id"].(string)
-	addr, _ := row["alias"].(string)
-	return share + "/" + id, addr
+	ref, _ = row["id"].(string)
+	address, _ = row["alias"].(string)
+	return ref, address
 }
 
 // paidAlias is the alias on the paid account, which somebody created once by
@@ -231,10 +230,9 @@ func alias(t *testing.T) (ref, address string) {
 func paidAlias(t *testing.T) (ref, address string) {
 	t.Helper()
 	row := pinned(t, account.Paid, "Pass alias", fixture.PaidAlias)
-	share, _ := row["share_id"].(string)
-	id, _ := row["item_id"].(string)
-	addr, _ := row["alias"].(string)
-	return share + "/" + id, addr
+	ref, _ = row["id"].(string)
+	address, _ = row["alias"].(string)
+	return ref, address
 }
 
 // paidForwarder is the address on the paid account that forwardings are set up

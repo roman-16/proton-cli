@@ -167,7 +167,7 @@ func TestTrashOfANamedReferenceNeedsNoConsent(t *testing.T) {
 	// Taken before the trash, because a trashed item has no path any more - and
 	// its name arrives encrypted, so the ID is the only way back to this exact
 	// folder rather than to whatever else the suite has left in there.
-	linkID, _ := runJSON(t, "drive", "items", "get", path)["link_id"].(string)
+	linkID, _ := runJSON(t, "drive", "items", "get", path)["id"].(string)
 	if linkID == "" {
 		t.Fatal("drive items get should report the folder's link ID")
 	}

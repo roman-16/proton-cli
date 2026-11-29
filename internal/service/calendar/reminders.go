@@ -191,6 +191,7 @@ func reminderFromAlarm(al calendarAlarm, event *Event, now time.Time) *Reminder 
 	row := *event
 	row.Start, row.End = start, end
 	row.Occurrence = start.Format("2006-01-02T15:04")
+	row.addressed()
 	return &Reminder{
 		Event:  row,
 		Fires:  time.Unix(al.Occurrence, 0),
@@ -281,7 +282,7 @@ func stillRaised(due []Reminder, raised map[string]bool) map[string]bool {
 }
 
 func remindKey(r Reminder) string {
-	return r.CalendarID + "/" + r.ID + "/" + r.Fires.UTC().Format(time.RFC3339) + "/" + r.Remind
+	return r.CalendarID + "/" + r.EventID + "/" + r.Fires.UTC().Format(time.RFC3339) + "/" + r.Remind
 }
 
 // says is what a notification would read, in Proton's own words: its calendar

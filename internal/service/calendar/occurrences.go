@@ -200,11 +200,12 @@ func (t occurrenceTarget) row() Event {
 	master := t.chain.master
 	if t.override != nil {
 		ev := t.override.row()
-		ev.ID = master.raw.ID
+		ev.EventID = master.raw.ID
 		ev.StoredID = t.override.raw.ID
 		ev.Occurrence = t.at.String()
 		ev.RRule = master.model.RRule
 		ev.Number = t.instance.Number
+		ev.addressed()
 		return ev
 	}
 	return master.occurrenceRow(t.instance)

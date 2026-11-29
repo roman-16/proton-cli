@@ -21,7 +21,7 @@ func TestAccountSessionsListMarksTheCurrentOne(t *testing.T) {
 	current := 0
 	for _, s := range sessions {
 		row := s.(map[string]interface{})
-		for _, key := range []string{"uid", "client_id", "create_time", "current"} {
+		for _, key := range []string{"id", "client_id", "create_time", "current"} {
 			if _, ok := row[key]; !ok {
 				t.Errorf("missing %q in %v", key, keysOf(row))
 			}
@@ -51,7 +51,7 @@ func TestAccountSessionsSignAnotherDeviceIn(t *testing.T) {
 
 	sessions := runJSONArray(t, "account", "sessions", "list")
 	for _, s := range sessions {
-		if s.(map[string]interface{})["uid"] == saved.UID {
+		if s.(map[string]interface{})["id"] == saved.UID {
 			return
 		}
 	}
