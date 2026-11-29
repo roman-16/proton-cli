@@ -6,6 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.7.0] - 2026-11-29
+
+### Highlights
+
+- **Pass the `id` back** - in `--output json`, every record's `id` is what its commands take, the same as the ID column, so `.id` from one command goes straight into the next. Several fields were renamed to `id` for it.
+- **Pass items field by field** - `--secret-file` fills a login's note, username and email from a file or stdin, exactly as written, and `pass items update --clear-note` and its siblings take any field off.
+
+### Added
+
+- `pass items update --clear-note`, `--clear-totp-uri` and a `--clear-` flag for every other field, and `--clear-field NAME` for a custom field.
+- `pass trash list`, `trash restore` and `trash empty --vault`, which reach a hidden vault's trash too.
+- A Drive `PATH` or `--into` takes the ID a listing printed, inside `--computer` and `--shared` too.
+- `calendar events` commands take an event's ID without its calendar, and `pass items` commands an item's ID without its vault, its trash included.
+- `id` in the JSON of Pass items (`SHARE/ITEM`), Pass folders (`SHARE/FOLDER`) and `drive links list`, and `path` on every `drive items list` and `items get` record.
+- `account keys delete` deletes a forwarding key once its forwarding is gone.
+
+### Changed
+
+- **Breaking.** The JSON field holding a record's reference is `id`: a vault's `share_id`, the `link_id` of a Drive item, photo, album, trashed item and Pass secure link, a Drive invitation's `invitation_id`, a passkey's `key_id`, a watched address's `address_id` and a session's `uid`. Read `.id` where scripts read the old names.
+- **Breaking.** A calendar event's `id` is `CALENDAR/EVENT`, with `@` and the start for one occurrence, and the event's own ID moved to `event_id`.
+- **Breaking.** A `mail senders` rule's `id` is the sender, and Proton's ID moved to `rule_id`.
+- **Breaking.** `--vault` with a name no vault has exits `3` instead of listing nothing, and `--vault` or `--calendar` with a name two share exits `4` instead of using both vaults or the first calendar. Pass the ID instead.
+- **Breaking.** A password, passphrase or `--secret-file` value read from a file or stdin keeps every character but one trailing line break, where it lost the spaces and line breaks around it. Remove any stray ones from such a file.
+- `--secret-file note=`, `username=` and `email=` set the item's own note, username and email instead of a hidden custom field.
+- A calendar event's title finds events beyond the next 30 days too, and a repeating event's title offers the whole series beside each occurrence.
+- `drive links list` shows the ID of the item each link opens, which `links get` and `links revoke` take.
+- `drive items copy` reports the IDs of the copies instead of the originals.
+- `pass items update --note ""` and other empty values are refused instead of changing nothing.
+- An empty reference such as `""` is refused before anything is sent.
+- `index watch` keeps each app's index current on its own, so one slow to catch up holds back none of the others.
+
+### Fixed
+
+- `pass items create` and `items update` ignored a field the item's type does not have, such as a password on a note, and reported success. They refuse it now.
+- `pass items list`, `aliases list`, `folders list`, the trash commands, `pass export` and `account export` left out a vault they could not read without a word. They warn that the answer is short now, and fail when Proton does not answer.
+- An event or Pass item title with a `/` in it, such as `"Q3/Q4 review"`, was taken for a pair of IDs and not found.
+- `drive photos list --album` and `photos download --album` refused an album's name.
+- `calendar events list --keyword` with a calendar index built by 4.2.0 to 5.3.x missed events changed since, without a word. It warns now, naming the commands that rebuild the index.
+- `account export` carried on after the session expired and marked everything left unreadable. It stops now.
+
 ## [5.6.0] - 2026-11-23
 
 ### Changed

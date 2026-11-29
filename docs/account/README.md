@@ -311,7 +311,7 @@ $ proton account keys delete 7Hn2Lw0R
 Would delete key "8023711ec0c59bca3710f43ece03ac772bc5c84e". This cannot be undone. Continue? [y/N]
 ```
 
-An address's primary key and the account's own keys cannot be deleted.
+An address's primary key and the account's own keys cannot be deleted, nor can a forwarding key while its forwarding lasts.
 
 ## After a password reset
 

@@ -294,6 +294,43 @@ func TestDeleteTakesTheKeyOutOfTheList(t *testing.T) {
 	}
 }
 
+func TestDeleteTakesAForwardingKeyAndKeepsTheList(t *testing.T) {
+	m := newManaged(t)
+	served := m.u.Addresses[0].SignedKeyList.Data
+	m.u.Addresses[0].Keys = append(m.u.Addresses[0].Keys, Key{
+		ID: "forwarding-key", PrivateKey: locked(t, forwardingKeyOf(t, m.primary), m.token.passphrase),
+		Token: m.token.sealed, Signature: m.token.signature, Active: 1, Flags: mailKeyFlags,
+	})
+	h := m.held(t, "forwarding-key")
+	if h.Status != StatusForwarding || h.ServesForwarding() || h.ServesGroup() {
+		t.Fatalf("the key reads as %s, serving a forwarding %v, a group %v", h.Status, h.ServesForwarding(), h.ServesGroup())
+	}
+	if err := m.u.Delete(context.Background(), m.api, h); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	_, data, signature := listOf(t, m.api.sent(t, "POST", "/core/v4/keys/address/forwarding-key/delete"))
+	if data != served {
+		t.Errorf("the list reads %s, want the one Proton served", data)
+	}
+	assertKeyListSignature(t, m.primary, data, signature)
+	if len(m.u.Addresses[0].Keys) != 2 {
+		t.Errorf("afterwards the address holds %d keys, want 2", len(m.u.Addresses[0].Keys))
+	}
+}
+
+func TestAForwardingKeySaysWhatItServes(t *testing.T) {
+	m := newManaged(t)
+	m.u.Addresses[0].Keys = append(m.u.Addresses[0].Keys,
+		Key{ID: "forwarding", AddressForwardingID: "a-forwarding"},
+		Key{ID: "group", GroupMemberID: "a-membership"})
+	if h := m.held(t, "forwarding"); !h.ServesForwarding() || h.ServesGroup() {
+		t.Errorf("a key filed against a forwarding serves a forwarding %v, a group %v", h.ServesForwarding(), h.ServesGroup())
+	}
+	if h := m.held(t, "group"); h.ServesForwarding() || !h.ServesGroup() {
+		t.Errorf("a key filed against a membership serves a forwarding %v, a group %v", h.ServesForwarding(), h.ServesGroup())
+	}
+}
+
 // A list that does not describe the keys the account holds is not one to sign
 // again with a change in it, and nothing is sent.
 func TestAChangeRefusesAListThatDoesNotDescribeTheAddress(t *testing.T) {

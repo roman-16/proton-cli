@@ -202,14 +202,16 @@ func (a Address) CanSend() bool {
 }
 
 type Key struct {
-	ID             string
-	PrivateKey     string
-	Token          string
-	Signature      string
-	Primary        int
-	Active         int
-	Flags          int
-	RecoverySecret string
+	ID                  string
+	PrivateKey          string
+	Token               string
+	Signature           string
+	Primary             int
+	Active              int
+	Flags               int
+	RecoverySecret      string
+	AddressForwardingID string
+	GroupMemberID       string
 }
 
 type salt struct {

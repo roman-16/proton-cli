@@ -97,6 +97,10 @@ func (h Held) Locked() bool { return h.record.Active == 0 }
 // forwarding to this one.
 func (h Held) Forwarding() bool { return h.Status == StatusForwarding }
 
+func (h Held) ServesForwarding() bool { return h.record.AddressForwardingID != "" }
+
+func (h Held) ServesGroup() bool { return h.record.GroupMemberID != "" }
+
 // AddressDisabled reports whether the key's address is disabled.
 func (h Held) AddressDisabled() bool { return h.disabled }
 

@@ -64,7 +64,6 @@ GET /calendar/v1/{id}/invitations
 GET /calendar/v1/{id}/members/all
 GET /calendar/v1/{id}/modelevents/latest
 GET /calendar/v1/{id}/modelevents/{id}
-GET /calendar/v1/{id}/settings
 GET /calendar/v1/{id}/urls
 GET /calendar/v2/{id}/bootstrap
 GET /contacts/v4/contacts/emails
@@ -107,7 +106,6 @@ GET /drive/shares/{id}/urls
 GET /drive/unauth/v2/volumes/{id}/files/{id}/revisions/{id}
 GET /drive/unauth/v2/volumes/{id}/folders/{id}/children
 GET /drive/unauth/v2/volumes/{id}/links/{id}/revisions/{id}/verification
-GET /drive/urls/{id}
 GET /drive/urls/{id}/info
 GET /drive/v2/shared-bookmarks
 GET /drive/v2/shares/invitations

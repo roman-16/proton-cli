@@ -34,7 +34,7 @@ proton account keys create alice@proton.me --dry-run
 
 Delete keys of an address.
 
-Nothing sealed to a deleted key opens again, and what it signed is no longer verified. `proton account keys export REF --private` keeps a copy first. The primary key of an address and the account's own keys cannot be deleted.
+Nothing sealed to a deleted key opens again, and what it signed is no longer verified. `proton account keys export REF --private` keeps a copy first. The primary key of an address and the account's own keys cannot be deleted, nor can a forwarding key while its forwarding lasts.
 
 Asks for your password even when you are signed in. With no terminal to ask, pass --password-file, which takes - for stdin.
 

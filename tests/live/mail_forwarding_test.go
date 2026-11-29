@@ -1,6 +1,7 @@
 package live
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -61,8 +62,26 @@ func TestMailForwardingRoundTrip(t *testing.T) {
 	runOKPaid(t, "mail", "settings", "forwarding", "resend", "--", id)
 	assertForwardingState(t, id, "pending")
 
+	held := forwardingKeys(t)
 	runOK(t, "mail", "settings", "forwarding", "accept", "--", awaitIncoming(t, from))
+	key := forwardingKeyAdded(t, held)
+	cleanup(t, "Delete the forwarding, then its key: proton mail settings forwarding delete "+id+
+		", then proton account keys delete --yes "+key, func() error {
+		if _, stderr, code := runPaid(t, consenting([]string{"mail", "settings", "forwarding", "delete", "--", id})...); code != 0 && code != 3 {
+			return fmt.Errorf("delete the forwarding: exit %d: %s", code, strings.TrimSpace(stderr))
+		}
+		if _, stderr, code := run(t, consenting([]string{"account", "keys", "delete", key})...); code != 0 && code != 3 {
+			return fmt.Errorf("delete the key: exit %d: %s", code, strings.TrimSpace(stderr))
+		}
+		return nil
+	})
 	assertForwardingState(t, id, "active")
+
+	if _, stderr, code := run(t, "account", "keys", "delete", "--yes", key); code != 1 {
+		t.Errorf("deleting the key of an active forwarding exited %d: %s", code, truncateOutput(stderr))
+	} else {
+		assertContains(t, stderr, "so the forwarding is deleted first")
+	}
 
 	runOKPaid(t, "mail", "settings", "forwarding", "disable", "--", id)
 	assertForwardingState(t, id, "paused")
@@ -79,6 +98,43 @@ func TestMailForwardingRoundTrip(t *testing.T) {
 			t.Errorf("the forwarding is still listed after being taken down: %v", f)
 		}
 	}
+
+	var stderr string
+	if !waitFor(30*time.Second, 3*time.Second, func() bool {
+		var code int
+		_, stderr, code = run(t, "account", "keys", "delete", "--yes", key)
+		return code == 0
+	}) {
+		t.Fatalf("the key of a forwarding taken down was not deleted: %s", truncateOutput(stderr))
+	}
+	if _, ok := keyByID(t, key); ok {
+		t.Error("the deleted forwarding key is still in the listing")
+	}
+}
+
+func forwardingKeys(t *testing.T) map[string]bool {
+	t.Helper()
+	held := map[string]bool{}
+	for _, k := range accountKeys(t) {
+		if k.address == selfEmail() && k.status == "forwarding" {
+			held[k.id] = true
+		}
+	}
+	return held
+}
+
+func forwardingKeyAdded(t *testing.T, before map[string]bool) string {
+	t.Helper()
+	var added []string
+	for id := range forwardingKeys(t) {
+		if !before[id] {
+			added = append(added, id)
+		}
+	}
+	if len(added) != 1 {
+		t.Fatalf("accepting the forwarding added %d forwarding keys to %s, want 1", len(added), selfEmail())
+	}
+	return added[0]
 }
 
 // Forwarding to an address outside Proton is the one kind that cannot stay

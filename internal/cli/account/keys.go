@@ -527,17 +527,34 @@ func keysUpdateCmd() *cobra.Command {
 	return c
 }
 
-// changeable refuses the keys this command does not change: the account's own,
-// and a forwarding's, which goes with the forwarding.
 func changeable(k keys.Held) error {
 	switch {
 	case k.Account():
-		return kit.Fail("Key %s is an account key. Only address keys are made primary, marked or deleted.", k.Fingerprint)
+		return accountKeyRefusal(k)
 	case k.Forwarding():
-		return kit.Fail("Key %s decrypts what a forwarding to %s carries, and goes with that forwarding.", k.Fingerprint, k.Email).
-			Hint(kit.Program + " mail settings forwarding list")
+		return kit.Fail("Key %s decrypts what a forwarding to %s carries, so it is never made primary or marked.", k.Fingerprint, k.Email)
 	}
 	return nil
+}
+
+func deletable(k keys.Held) error {
+	switch {
+	case k.Account():
+		return accountKeyRefusal(k)
+	case k.ServesForwarding():
+		return kit.Fail("Key %s decrypts what a forwarding to %s carries, so the forwarding is deleted first.", k.Fingerprint, k.Email).
+			Hint(kit.Program + " mail settings forwarding list")
+	case k.ServesGroup():
+		return kit.Fail("Key %s decrypts what a group sends to %s, so it stays while that membership lasts.", k.Fingerprint, k.Email)
+	case k.Primary:
+		return kit.Fail("Key %s is the primary key of %s, which cannot be deleted.", k.Fingerprint, k.Email).
+			Hint(kit.Program+" account keys create "+k.Email, "or update another of its keys with --primary")
+	}
+	return nil
+}
+
+func accountKeyRefusal(k keys.Held) error {
+	return kit.Fail("Key %s is an account key. Only address keys are made primary, marked or deleted.", k.Fingerprint)
 }
 
 func makePrimary(c *kit.Invocation, u *keys.Unlocked, k keys.Held) error {
@@ -655,7 +672,8 @@ func keysDeleteCmd() *cobra.Command {
 		Long: "Delete keys of an address.\n\n" +
 			"Nothing sealed to a deleted key opens again, and what it signed is no longer\n" +
 			"verified. `" + kit.Program + " account keys export REF --private` keeps a copy first.\n" +
-			"The primary key of an address and the account's own keys cannot be deleted.\n\n" +
+			"The primary key of an address and the account's own keys cannot be deleted, nor\n" +
+			"can a forwarding key while its forwarding lasts.\n\n" +
 			"Asks for your password even when you are signed in. With no terminal to ask,\n" +
 			"pass --password-file, which takes - for stdin.",
 		RunE: kit.Run([]kit.Step{kit.StepExpand}, func(c *kit.Invocation) error {
@@ -674,12 +692,8 @@ func keysDeleteCmd() *cobra.Command {
 				return err
 			}
 			for _, k := range sel.Rows {
-				if err := changeable(k); err != nil {
+				if err := deletable(k); err != nil {
 					return err
-				}
-				if k.Primary {
-					return kit.Fail("Key %s is the primary key of %s, which cannot be deleted.", k.Fingerprint, k.Email).
-						Hint(kit.Program+" account keys create "+k.Email, "or update another of its keys with --primary")
 				}
 			}
 			if sel.Len() == 1 {
