@@ -125,6 +125,9 @@ var untested = map[string]string{
 
 	"POST /core/v4/addresses/setup": "the short domain is turned on once in an account's life, and every test account is past that moment",
 
+	"POST /pass/v1/user/alias/custom_domain":                           "Proton refuses every new alias domain on the paid account with 2011 Cannot register that domain",
+	"POST /pass/v1/user/alias/custom_domain/{n}":                       "the same: only a domain the run made could be read",
+	"DELETE /pass/v1/user/alias/custom_domain/{n}":                     "the same: only a domain the run made may be deleted",
 	"GET /pass/v1/user/alias/custom_domain/{n}/settings":               "needs a custom alias domain somebody verified by hand, and no run can put an entry in a real zone",
 	"PUT /pass/v1/user/alias/custom_domain/{n}/settings/catch_all":     "the same: only a verified domain has a catch-all to switch",
 	"PUT /pass/v1/user/alias/custom_domain/{n}/settings/mailboxes":     "the same: only a verified domain has mailboxes to point stray mail at",

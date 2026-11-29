@@ -3,7 +3,6 @@ package live
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -12,36 +11,6 @@ import (
 
 // The domains an alias can be made on: Proton's own, and a domain of the
 // account's own, which a plan gates.
-//
-// Everything that writes acts on a domain the run made and nothing else: a
-// subdomain of the paid account's own, carrying the suite's prefix, which is
-// what tests/paid keeps a delete pointed at. It is never verified - that needs
-// entries in somebody real's DNS - so what a run sees of the DNS checks is the
-// state every domain starts in.
-
-// aPassDomainTheRunMade adds a subdomain of the account's own for aliases and
-// hands back its name, having registered its removal.
-func aPassDomainTheRunMade(t *testing.T) string {
-	t.Helper()
-	name := testID() + "." + paidDomainSuffix(t)
-	// Proton can refuse a domain and keep it all the same, so the cleanup is
-	// registered before the create rather than after one that succeeded.
-	cleanupRunPaid(t, "Delete alias domain: proton pass settings domains delete "+name,
-		"pass", "settings", "domains", "delete", name)
-	stdout, stderr := runOKStderrPaid(t, "pass", "settings", "domains", "create", name)
-	assertBareRef(t, stdout, "domains create", looksLikeNumber)
-	// What comes back with the domain is the one entry that proves it is yours.
-	assertContains(t, stderr, "TXT")
-	assertContains(t, stderr, "pass settings domains get "+name)
-	return name
-}
-
-// looksLikeNumber matches the reference Proton files an alias domain under,
-// which is a number rather than an ID.
-func looksLikeNumber(s string) bool {
-	_, err := strconv.Atoi(s)
-	return err == nil
-}
 
 // Every domain is listed whatever state it is in: Proton's own with no state to
 // be in, and a custom one with the next thing its owner has to do.
@@ -69,67 +38,6 @@ func TestPassSettingsDomainsListReportsEveryState(t *testing.T) {
 	}
 	if protons == 0 {
 		t.Fatal("no domain of Proton's was offered, so no alias could be made")
-	}
-}
-
-// A domain nobody has verified is the state every domain starts in: every check
-// is failing, the entry that proves it is yours is there to copy, and there are
-// no settings to change yet.
-func TestPassSettingsDomainsCreateGetAndDelete(t *testing.T) {
-	name := aPassDomainTheRunMade(t)
-
-	stdout := runOKPaid(t, "pass", "settings", "domains", "get", name)
-	assertField(t, stdout, "Domain:", name)
-	assertField(t, stdout, "Status:", "unverified")
-	for _, check := range []string{"Ownership:", "MX:", "SPF:", "DKIM:", "DMARC:"} {
-		assertContains(t, stdout, check)
-	}
-	for _, entry := range []string{
-		"mx1.alias.proton.me", "mx2.alias.proton.me",
-		"v=spf1 include:alias.proton.me ~all",
-		"dkim._domainkey.alias.proton.me", "v=DMARC1; p=quarantine",
-	} {
-		assertContains(t, stdout, entry)
-	}
-
-	d := runJSONPaid(t, "pass", "settings", "domains", "get", name)
-	if d["custom"] != true || d["status"] != "unverified" {
-		t.Errorf("a domain nobody has verified came back as %v", d)
-	}
-	if n, _ := d["aliases"].(float64); n != 0 {
-		t.Errorf("a domain nobody has verified has %v aliases on it", n)
-	}
-	if d["settings"] != nil {
-		t.Errorf("a domain nobody has verified came back with settings: %v", d["settings"])
-	}
-	checks, _ := d["dns"].([]interface{})
-	if len(checks) != 5 {
-		t.Fatalf("a domain reported %d checks, want 5: %v", len(checks), keysOf(d))
-	}
-	first, _ := checks[0].(map[string]interface{})
-	if first["name"] != "ownership" || first["status"] == "ok" || first["status"] == nil {
-		t.Errorf("the first check on a fresh domain = %v", first)
-	}
-	entries, _ := first["records"].([]interface{})
-	entry, _ := entries[0].(map[string]interface{})
-	if value, _ := entry["value"].(string); entry["type"] != "TXT" || entry["host"] != "@" || value == "" {
-		t.Errorf("the entry that proves the domain is yours = %v", entry)
-	}
-
-	// Its settings wait for the domain, and the refusal says so before anything
-	// is sent.
-	_, stderr, code := runPaid(t, "--yes", "pass", "settings", "domains", "update", name,
-		"--catch-all", "none")
-	if code != 1 {
-		t.Errorf("changing the settings of an unverified domain exits %d, want 1", code)
-	}
-	if !strings.Contains(stderr, "not verified yet") {
-		t.Errorf("the refusal does not say the domain is unverified: %s", truncateOutput(stderr))
-	}
-
-	runOKPaid(t, "pass", "settings", "domains", "delete", name)
-	if _, _, code := runPaid(t, "--yes", "pass", "settings", "domains", "get", name); code != 3 {
-		t.Errorf("a deleted domain answers with exit %d, want 3", code)
 	}
 }
 

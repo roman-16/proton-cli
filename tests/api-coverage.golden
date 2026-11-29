@@ -39,7 +39,6 @@ DELETE /pass/v1/share/{id}/invite/{id}
 DELETE /pass/v1/share/{id}/item
 DELETE /pass/v1/share/{id}/item/{id}/pin
 DELETE /pass/v1/share/{id}/user/{id}
-DELETE /pass/v1/user/alias/custom_domain/{n}
 DELETE /pass/v1/user/alias/mailbox/{n}
 DELETE /pass/v1/user/srp
 DELETE /pass/v1/vault/{id}
@@ -255,8 +254,6 @@ POST /pass/v1/share/{id}/item/{id}/file/{id}/restore
 POST /pass/v1/share/{id}/item/{id}/link_files
 POST /pass/v1/share/{id}/item/{id}/pin
 POST /pass/v1/share/{id}/item/{id}/public_link
-POST /pass/v1/user/alias/custom_domain
-POST /pass/v1/user/alias/custom_domain/{n}
 POST /pass/v1/user/alias/mailbox
 POST /pass/v1/user/srp
 POST /pass/v1/user/srp/auth
