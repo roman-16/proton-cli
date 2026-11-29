@@ -23,69 +23,38 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// Item is what a listing knows about one item: what it is, where it lives, and
-// the handles somebody addresses it by.
-//
-// It holds nothing that was locked away. A password, a card number, a private
-// key and every hidden field are FullItem's, which is what `items get` reads and
-// what says so in its own help - so a listing cannot spill a secret nobody asked
-// for, whatever format it is printed in.
 type Item struct {
-	// ID is the reference a command takes: the share and the item as one token.
-	ID         string `json:"id"`
-	ShareID    string `json:"share_id"`
-	ItemID     string `json:"item_id"`
-	Revision   int    `json:"revision"`
-	State      int    `json:"state"`
-	Type       string `json:"type"`
-	CreateTime int64  `json:"create_time,omitempty"`
-	ModifyTime int64  `json:"modify_time,omitempty"`
-	// LastUseTime is when a Pass app last filled the item in somewhere, and zero
-	// for one never used.
-	LastUseTime int64  `json:"last_use_time,omitempty"`
-	Name        string `json:"name,omitempty"`
-	Username    string `json:"username,omitempty"`
-	Email       string `json:"email,omitempty"`
-	// URLs are a login's addresses, each written the way --url takes it: with
-	// the rule it fills under in front, unless that is the default.
-	URLs []string `json:"urls"`
-	// FolderID is the folder the item is in, and Folder that folder's path from
-	// its vault. Both are empty for an item at the top of its vault.
-	FolderID string `json:"folder_id,omitempty"`
-	Folder   string `json:"folder,omitempty"`
+	ID          string   `json:"id"`
+	ShareID     string   `json:"share_id"`
+	ItemID      string   `json:"item_id"`
+	Revision    int      `json:"revision"`
+	State       int      `json:"state"`
+	Type        string   `json:"type"`
+	CreateTime  int64    `json:"create_time,omitempty"`
+	ModifyTime  int64    `json:"modify_time,omitempty"`
+	LastUseTime int64    `json:"last_use_time,omitempty"`
+	Name        string   `json:"name,omitempty"`
+	Username    string   `json:"username,omitempty"`
+	Email       string   `json:"email,omitempty"`
+	URLs        []string `json:"urls"`
+	FolderID    string   `json:"folder_id,omitempty"`
+	Folder      string   `json:"folder,omitempty"`
 
-	// Shares is how many people hold this item on its own, which is what makes it
-	// one of the things you have shared.
-	Shares int `json:"shares,omitempty"`
-	// Access is what this account may do with an item somebody shared with it,
-	// and is empty for an item in a vault of your own.
+	Shares int    `json:"shares,omitempty"`
 	Access string `json:"access,omitempty"`
 
-	// alias: the address and whether it is receiving. The route behind it takes a
-	// request of its own, so it is read with the item rather than listed.
 	Alias       string `json:"alias,omitempty"`
 	AliasStatus string `json:"alias_status,omitempty"`
 
-	// Risk is what a password-health check found wrong with this login, and is
-	// set only on the rows a listing that asked for one hands back.
-	Risk Risk `json:"risk,omitempty"`
-	// ReuseGroup ties together the logins that share one password, so two pairs
-	// never read as one group of four. It is set only by the reuse check.
-	ReuseGroup int `json:"reuse_group,omitempty"`
+	Risk       Risk `json:"risk,omitempty"`
+	ReuseGroup int  `json:"reuse_group,omitempty"`
 
-	// Excluded is the item being left out of Pass Monitor's checks, which for an
-	// alias is also its address not being watched for breaches.
 	Excluded bool `json:"excluded,omitempty"`
 
-	// breached is whether an alias's address has turned up in a leak. Like
-	// Excluded it is an item flag, so it is known without a request of its own.
 	breached bool
-	// rules are the login's addresses as Pass stores them, which is what says
-	// whether one names a site.
-	rules []passfile.URLRule
+	rules    []passfile.URLRule
 }
 
-// FullItem is one item decrypted whole, secrets included.
 type FullItem struct {
 	Item
 	Note       string `json:"note,omitempty"`
@@ -100,41 +69,23 @@ type FullItem struct {
 	PublicKey  string `json:"public_key,omitempty"`
 	PrivateKey string `json:"private_key,omitempty"`
 
-	// Identity is what an identity item holds, keyed by the flag that sets it.
-	// It is a map rather than thirty fields because Pass stores thirty and the
-	// set is IdentityFields' to declare, not this struct's to repeat.
 	Identity map[string]string `json:"identity"`
 
-	// the route behind an alias: where its mail arrives, what it sends as, and
-	// what it has carried.
 	AliasMailboxes   []string       `json:"alias_mailboxes"`
 	AliasDisplayName string         `json:"alias_display_name,omitempty"`
 	AliasNote        string         `json:"alias_note,omitempty"`
 	AliasActivity    *AliasActivity `json:"alias_activity,omitempty"`
 
-	// extra custom fields (any item type)
 	Fields []ItemField `json:"fields"`
 
-	// Passkeys are the credentials a site registered against a login, which is
-	// how one can be signed into with no password at all.
 	Passkeys []Passkey `json:"passkeys"`
 
-	// Attachments are the files the item carries, which a listing leaves out for
-	// the reason it leaves the secrets out: reading them costs requests of their
-	// own.
 	Attachments []Attachment `json:"attachments"`
 
-	raw *pb.Item
-	// hasAttachments is the item saying it carries files, which is what lets a
-	// backup read only the items that have any.
+	raw            *pb.Item
 	hasAttachments bool
 }
 
-// Passkey is one credential a site registered against a login.
-//
-// It carries what names the passkey and nothing that signs with it. The key
-// material is Pass's to use in a ceremony no terminal takes part in, so the only
-// thing that reads it here is `pass export`, which writes the item whole.
 type Passkey struct {
 	KeyID       string `json:"id"`
 	Domain      string `json:"domain,omitempty"`
@@ -143,10 +94,8 @@ type Passkey struct {
 	DisplayName string `json:"display_name,omitempty"`
 	Created     int64  `json:"created,omitempty"`
 	Note        string `json:"note,omitempty"`
-	// Device is where the passkey was made and AppVersion which build of Pass made
-	// it. Both are empty for one written before Pass recorded them.
-	Device     string `json:"device,omitempty"`
-	AppVersion string `json:"app_version,omitempty"`
+	Device      string `json:"device,omitempty"`
+	AppVersion  string `json:"app_version,omitempty"`
 }
 
 func passkeyFromProto(p *pb.Passkey) Passkey {
@@ -174,13 +123,9 @@ func passkeyFromProto(p *pb.Passkey) Passkey {
 const (
 	skipHealthCheck = 1 << 0
 	emailBreached   = 1 << 1
-	// aliasDisabled says an alias has been switched off, so whether an alias is
-	// receiving is known from the item itself rather than from a request per
-	// address.
-	aliasDisabled = 1 << 2
+	aliasDisabled   = 1 << 2
 )
 
-// aliasStatus is the word for an alias's switch. Only an alias has one.
 func aliasStatus(kind string, flags int) string {
 	switch {
 	case kind != "alias":
@@ -192,21 +137,15 @@ func aliasStatus(kind string, flags int) string {
 	}
 }
 
-// ItemField is a custom extra field attached to an item.
 type ItemField struct {
-	Name string `json:"name"`
-	// Section is the heading the field sits under, or "" for one that sits on
-	// its own. Only the types whose editor offers headings can carry them.
+	Name    string `json:"name"`
 	Section string `json:"section,omitempty"`
 	Value   string `json:"value,omitempty"`
 	Type    string `json:"type"`
 }
 
-// Ref renders the field the way --field accepts it.
 func (f ItemField) Ref() string { return FieldRef(f.Section, f.Name) }
 
-// ItemsList reads what is in the vault named, or in every vault that is not
-// hidden.
 func (s *Service) ItemsList(ctx context.Context, vaultFilter string) ([]Item, error) {
 	full, err := s.itemsFull(ctx, vaultFilter, browsed, false)
 	if err != nil {
@@ -219,13 +158,8 @@ func (s *Service) ItemsList(ctx context.Context, vaultFilter string) ([]Item, er
 	return out, nil
 }
 
-// ItemsTrashed is what the account holds in its trash, across every vault.
-//
-// Proton answers for a vault with its trash left out unless asked otherwise, so
-// this is the only listing that sees one - which is what a restore and an
-// emptying are for.
-func (s *Service) ItemsTrashed(ctx context.Context) ([]Item, error) {
-	full, err := s.itemsFull(ctx, "", browsed, true)
+func (s *Service) ItemsTrashed(ctx context.Context, vaultFilter string) ([]Item, error) {
+	full, err := s.itemsFull(ctx, vaultFilter, browsed, true)
 	if err != nil {
 		return nil, err
 	}
@@ -238,84 +172,20 @@ func (s *Service) ItemsTrashed(ctx context.Context) ([]Item, error) {
 	return out, nil
 }
 
-// reach is which vaults a read across them covers when none is named.
-type reach int
-
-const (
-	// browsed is what a person looks through: every vault they have not hidden.
-	browsed reach = iota
-	// everything is every vault the account holds, hidden or not, which a backup
-	// and the check for which alias addresses are still held both need.
-	everything
-)
-
-// itemsFull reads every item whole.
-//
-// The vaults are read at the same time and their items joined in the order the
-// vaults came in, so the answer does not depend on which vault replied first. A
-// vault that cannot be read is left out.
-//
-// A vault named by vaultFilter is read whether it is hidden or not; with none
-// named, r decides whether the hidden ones are.
-//
-// withTrashed says whether what is in the trash counts. A backup takes it, so
-// that a restored one puts the trash back as it was, and so does the check for
-// which alias addresses this account still holds - trashing an alias does not
-// give its address up.
 func (s *Service) itemsFull(ctx context.Context, vaultFilter string, r reach, withTrashed bool) ([]FullItem, error) {
-	vaults, err := s.VaultsList(ctx)
+	vaults, err := s.vaultsToRead(ctx, vaultFilter, r)
 	if err != nil {
 		return nil, err
 	}
-	wanted := make([]Vault, 0, len(vaults))
-	hidden := 0
-	for _, v := range vaults {
-		if vaultFilter != "" && v.ShareID != vaultFilter && v.Name != vaultFilter {
-			continue
+	return eachVault(ctx, vaults, func(ctx context.Context, v Vault) ([]FullItem, error) {
+		sk, err := s.decryptShareKeys(ctx, v.ShareID)
+		if err != nil {
+			return nil, err
 		}
-		if vaultFilter == "" && r == browsed && v.Hidden {
-			hidden++
-			continue
-		}
-		wanted = append(wanted, v)
-	}
-	if hidden > 0 {
-		// Recorded and not counted. Leaving a hidden vault out is what hiding it
-		// asks for, so nothing is missing from the answer; the line is here so a
-		// report says why a listing holds less than the account does.
-		slog.DebugContext(ctx, "pass: hidden vaults left out of a read across vaults", "hidden", hidden)
-	}
-
-	perVault := make([][]FullItem, len(wanted))
-	fetches := make([]func(context.Context) error, len(wanted))
-	for i, v := range wanted {
-		fetches[i] = func(ctx context.Context) error {
-			sk, err := s.decryptShareKeys(ctx, v.ShareID)
-			if err != nil {
-				return nil
-			}
-			items, err := s.fetchItems(ctx, v.ShareID, sk, withTrashed)
-			if err != nil {
-				return nil
-			}
-			perVault[i] = items
-			return nil
-		}
-	}
-	_ = fetch.Together(ctx, fetches...)
-
-	var out []FullItem
-	for _, items := range perVault {
-		out = append(out, items...)
-	}
-	return out, nil
+		return s.fetchItems(ctx, v.ShareID, sk, withTrashed)
+	})
 }
 
-// SharedWithMe reads the items somebody shared with this account on their own.
-//
-// They are not in a vault of yours - the share points at the item and nothing
-// else - so they are listed apart from `items list` and addressed by the ID this
-// prints.
 func (s *Service) SharedWithMe(ctx context.Context) ([]Item, error) {
 	shares, err := s.shares(ctx)
 	if err != nil {
@@ -334,8 +204,6 @@ func (s *Service) SharedWithMe(ctx context.Context) ([]Item, error) {
 		fetches[i] = func(ctx context.Context) error {
 			it, err := s.ItemGet(ctx, sh.ShareID, sh.TargetID)
 			if err != nil {
-				// An item whose content will not open is still an item you have
-				// been given, and saying so is what lets somebody act on it.
 				out[i] = Item{Access: sh.Access}
 				out[i].addressed(sh.ShareID, sh.TargetID)
 				return nil
@@ -368,16 +236,13 @@ func (s *Service) SharedByMe(ctx context.Context) ([]Item, error) {
 	return out, nil
 }
 
-// moveBatch is how many items go in one request, which is what the app sends.
 const moveBatch = 10
 
-// MoveRefusal is one item that did not move, and why.
 type MoveRefusal struct {
 	Name   string
 	Reason string
 }
 
-// String names the item and what became of it.
 func (r MoveRefusal) String() string {
 	return fmt.Sprintf("%q did not move: %s.", r.Name, r.Reason)
 }
@@ -443,11 +308,6 @@ func (s *Service) ItemsMove(ctx context.Context, items []Item, to Place) ([]stri
 	return moved, refused, nil
 }
 
-// moveBatch moves one batch of items out of one vault.
-//
-// Every key the item has had is sealed under the destination's, each keeping
-// the rotation it was made at, so a revision written before the last rotation
-// still opens where it lands.
 func (s *Service) moveBatch(ctx context.Context, from string, batch []Item, to Place, wrap []byte) ([]string, error) {
 	entries := make([]map[string]any, 0, len(batch))
 	for _, it := range batch {
@@ -498,8 +358,6 @@ func (s *Service) moveBatch(ctx context.Context, from string, batch []Item, to P
 	return out, nil
 }
 
-// folderOrNull is a folder ID as a request names it: null for the top of a
-// vault.
 func folderOrNull(folderID string) any {
 	if folderID == "" {
 		return nil
@@ -551,8 +409,6 @@ func (s *Service) ItemGet(ctx context.Context, shareID, itemID string) (*FullIte
 	out.Excluded = r.Item.Flags&skipHealthCheck != 0
 	out.breached = r.Item.Flags&emailBreached != 0
 	if r.Item.Flags&hasFiles != 0 {
-		// The item says whether it carries files, so an item with none costs no
-		// request to find that out.
 		files, err := s.Attachments(ctx, shareID, itemID)
 		if err != nil {
 			return nil, err
@@ -562,9 +418,6 @@ func (s *Service) ItemGet(ctx context.Context, shareID, itemID string) (*FullIte
 	if out.Type != "alias" {
 		return out, nil
 	}
-	// An address with nothing behind it is half an answer, so reading an alias
-	// reads its route too: where its mail arrives, what it sends as, and what it
-	// has carried. Pass asks the same question when it opens one.
 	detail, err := s.AliasDetails(ctx, shareID, itemID)
 	if err != nil {
 		return nil, err
@@ -587,16 +440,11 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 	if err != nil {
 		return "", "", err
 	}
-	// An item somebody shared on its own is in no vault of yours, and a name is
-	// the only handle it has: it is reachable here or not at all.
 	shared, err := s.SharedWithMe(ctx)
 	if err != nil {
 		return "", "", err
 	}
 	items = append(items, shared...)
-	// An exact item ID wins outright, wherever the item is: an ID names one thing,
-	// so the trash and the hidden vaults a name is not looked for in are no reason
-	// to miss it.
 	for _, it := range items {
 		if it.ItemID == args[0] {
 			return it.ShareID, it.ItemID, nil
@@ -640,28 +488,21 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 }
 
 type NewItem struct {
-	Type                                  string
-	Name, Username, Password, Email, Note string
-	// URLs are a login's addresses, each with the rule it fills under.
-	URLs []passfile.URLRule
-	// Folder is the folder to put the item in, and "" for the top of the vault.
-	Folder                           string
-	TOTP                             string
-	Holder, Number, Expiry, CVV, PIN string
-	SSID, WifiSecurity               string
-	PrivateKey, PublicKey            string
-	// identity
+	Type                                       string
+	Name, Username, Password, Email, Note      string
+	URLs                                       []passfile.URLRule
+	Folder                                     string
+	TOTP                                       string
+	Holder, Number, Expiry, CVV, PIN           string
+	SSID, WifiSecurity                         string
+	PrivateKey, PublicKey                      string
 	FullName, FirstName, LastName, PhoneNumber string
 	Organization, JobTitle                     string
 	StreetAddress, City, PostalCode, Country   string
 	Birthdate, Website                         string
-	// extra custom fields, each "NAME=VALUE"
-	// ExtraFields are the custom fields the item carries beyond its type's own.
-	ExtraFields ExtraFields
-	// Identity is an identity item's fields, keyed by the flag that sets it.
-	Identity map[string]string
-	// Attach are local files to put on the item once it exists.
-	Attach []Upload
+	ExtraFields                                ExtraFields
+	Identity                                   map[string]string
+	Attach                                     []Upload
 }
 
 func extraFieldToItem(section string, f *pb.ExtraField) ItemField {
@@ -677,8 +518,6 @@ func extraFieldToItem(section string, f *pb.ExtraField) ItemField {
 	return out
 }
 
-// wifiSecurity maps a CLI security string to the protobuf enum; an unknown or
-// empty value falls back to unspecified.
 func wifiSecurity(s string) pb.WifiSecurity {
 	switch strings.ToUpper(s) {
 	case "WPA":
@@ -740,8 +579,6 @@ func (s *Service) ItemCreate(ctx context.Context, shareID string, nc NewItem) (s
 		return "", fmt.Errorf("a %s item has no sections to put a field under", nc.Type)
 	}
 
-	// The files go up before the item exists, so a refused upload leaves no item
-	// behind to go and clean up.
 	pending := make([]pendingFile, 0, len(nc.Attach))
 	for _, up := range nc.Attach {
 		file, err := s.uploadPending(ctx, up)
@@ -769,13 +606,8 @@ const (
 	trashedState = 2
 )
 
-// contentFormatVersion is the version of the item protobuf this writes. It
-// travels with every item, so a reader knows how to take the content apart, and
-// an export says the same thing about the items it carries.
 const contentFormatVersion = 7
 
-// putItem seals one item under a fresh key of its own and stores it, at the top
-// of the vault or in the folder named.
 func (s *Service) putItem(ctx context.Context, shareID string, wrap []byte, rotation int, folderID string, item *pb.Item) (string, error) {
 	sealed, err := sealItem(wrap, rotation, folderID, item)
 	if err != nil {
@@ -792,25 +624,16 @@ func (s *Service) putItem(ctx context.Context, shareID string, wrap []byte, rota
 
 type Patch struct {
 	Scalars
-	// Identity is an identity item's fields, keyed by the flag that sets it.
-	Identity map[string]string
-	// ExtraFields are custom fields to set, each NAME=VALUE or
-	// SECTION/NAME=VALUE. One that names an existing field replaces its value;
-	// the rest of them are left alone.
-	ExtraFields ExtraFields
-	// Attach are local files to put on the item, and Detach the files to take
-	// off it, named by ID.
-	Attach []Upload
-	Detach []string
-	// RemovePasskeys are the passkeys to take off a login, by key ID.
+	Identity       map[string]string
+	ExtraFields    ExtraFields
+	Attach         []Upload
+	Detach         []string
 	RemovePasskeys []string
-	// URLs replace every address a login carries, rules and all. Nil leaves
-	// them as they are.
-	URLs []passfile.URLRule
+	URLs           []passfile.URLRule
+	Clear          []string
+	RemoveFields   []string
 }
 
-// Scalars are the single-valued fields a patch can carry. They are their own
-// struct so that Empty can compare them, which a struct holding a map cannot do.
 type Scalars struct {
 	Name, Username, Password, Email, Note string
 	TOTP                                  string
@@ -819,17 +642,13 @@ type Scalars struct {
 	PrivateKey, PublicKey                 string
 }
 
-// Empty reports whether the patch changes nothing about the item, which is what
-// an edit that only moved an alias's forwarding leaves behind.
 func (p Patch) Empty() bool {
 	return p.onlyFiles() && len(p.Attach) == 0 && len(p.Detach) == 0
 }
 
-// onlyFiles reports whether the patch leaves the item's own fields alone, which
-// is what an edit that adds or removes a file and nothing else is.
 func (p Patch) onlyFiles() bool {
 	return p.Scalars == Scalars{} && len(p.Identity) == 0 && p.ExtraFields.Empty() &&
-		len(p.RemovePasskeys) == 0 && p.URLs == nil
+		len(p.RemovePasskeys) == 0 && p.URLs == nil && len(p.Clear) == 0 && len(p.RemoveFields) == 0
 }
 
 func (s *Service) ItemEdit(ctx context.Context, shareID, itemID string, patch Patch) error {
@@ -864,89 +683,14 @@ func (s *Service) ItemEdit(ctx context.Context, shareID, itemID string, patch Pa
 		return err
 	}
 	it := read.raw
-	if it.Metadata == nil {
-		it.Metadata = &pb.Metadata{}
-	}
-	if patch.Name != "" {
-		it.Metadata.Name = patch.Name
-	}
-	if patch.Note != "" {
-		it.Metadata.Note = patch.Note
-	}
-	if err := patchExtraFields(it, patch); err != nil {
+	if err := applyPatch(it, patch); err != nil {
 		return err
-	}
-	if it.Content != nil {
-		switch content := it.Content.Content.(type) {
-		case *pb.Content_Login:
-			l := content.Login
-			if patch.Username != "" {
-				l.ItemUsername = patch.Username
-			}
-			if patch.Password != "" {
-				l.Password = patch.Password
-			}
-			if patch.Email != "" {
-				l.ItemEmail = patch.Email
-			}
-			if patch.URLs != nil {
-				passfile.SetLoginURLs(l, patch.URLs)
-			}
-			if patch.TOTP != "" {
-				l.TotpUri = patch.TOTP
-			}
-			if len(patch.RemovePasskeys) > 0 {
-				l.Passkeys = keptPasskeys(l.GetPasskeys(), patch.RemovePasskeys)
-			}
-		case *pb.Content_CreditCard:
-			cc := content.CreditCard
-			if patch.Holder != "" {
-				cc.CardholderName = patch.Holder
-			}
-			if patch.Number != "" {
-				cc.Number = patch.Number
-			}
-			if patch.Expiry != "" {
-				cc.ExpirationDate = patch.Expiry
-			}
-			if patch.CVV != "" {
-				cc.VerificationNumber = patch.CVV
-			}
-			if patch.PIN != "" {
-				cc.Pin = patch.PIN
-			}
-		case *pb.Content_Wifi:
-			w := content.Wifi
-			if patch.SSID != "" {
-				w.Ssid = patch.SSID
-			}
-			if patch.Password != "" {
-				w.Password = patch.Password
-			}
-			if patch.WifiSecurity != "" {
-				w.Security = wifiSecurity(patch.WifiSecurity)
-			}
-		case *pb.Content_SshKey:
-			k := content.SshKey
-			if patch.PrivateKey != "" {
-				k.PrivateKey = patch.PrivateKey
-			}
-			if patch.PublicKey != "" {
-				k.PublicKey = patch.PublicKey
-			}
-		case *pb.Content_Identity:
-			patchIdentity(content.Identity, patch.Identity)
-		}
 	}
 	pbBytes, err := proto.Marshal(it)
 	if err != nil {
 		return err
 	}
 
-	// The rotation sent has to be the rotation of the key the content was encrypted
-	// with. Encrypting with one key and naming another labels the ciphertext with a
-	// key that cannot open it, which is what happens when a rotation lands between
-	// reading the item and writing it back.
 	writeKey, rotation, err := s.latestItemKey(ctx, sk, shareID, itemID)
 	if err != nil {
 		return err
@@ -970,8 +714,71 @@ func (s *Service) ItemEdit(ctx context.Context, shareID, itemID string, patch Pa
 	return s.applyFiles(ctx, shareID, itemID, written.Item.Revision, patch)
 }
 
-// editFiles is the edit that only adds or removes files, which leaves the item's
-// own fields untouched and so writes no content.
+func applyPatch(it *pb.Item, patch Patch) error {
+	if it.Metadata == nil {
+		it.Metadata = &pb.Metadata{}
+	}
+	cleared := make(map[string]bool, len(patch.Clear))
+	for _, field := range patch.Clear {
+		cleared[field] = true
+	}
+	put := func(dst *string, field, value string) {
+		switch {
+		case cleared[field]:
+			*dst = ""
+		case value != "":
+			*dst = value
+		}
+	}
+	put(&it.Metadata.Name, "name", patch.Name)
+	put(&it.Metadata.Note, "note", patch.Note)
+	if err := patchExtraFields(it, patch); err != nil {
+		return err
+	}
+	if it.Content != nil {
+		switch content := it.Content.Content.(type) {
+		case *pb.Content_Login:
+			l := content.Login
+			put(&l.ItemUsername, "username", patch.Username)
+			put(&l.Password, "password", patch.Password)
+			put(&l.ItemEmail, "email", patch.Email)
+			put(&l.TotpUri, "totp-uri", patch.TOTP)
+			switch {
+			case cleared["url"]:
+				passfile.SetLoginURLs(l, nil)
+			case patch.URLs != nil:
+				passfile.SetLoginURLs(l, patch.URLs)
+			}
+			if len(patch.RemovePasskeys) > 0 {
+				l.Passkeys = keptPasskeys(l.GetPasskeys(), patch.RemovePasskeys)
+			}
+		case *pb.Content_CreditCard:
+			cc := content.CreditCard
+			put(&cc.CardholderName, "holder", patch.Holder)
+			put(&cc.Number, "number", patch.Number)
+			put(&cc.ExpirationDate, "expiry", patch.Expiry)
+			put(&cc.VerificationNumber, "cvv", patch.CVV)
+			put(&cc.Pin, "pin", patch.PIN)
+		case *pb.Content_Wifi:
+			w := content.Wifi
+			put(&w.Ssid, "ssid", patch.SSID)
+			put(&w.Password, "password", patch.Password)
+			if patch.WifiSecurity != "" {
+				w.Security = wifiSecurity(patch.WifiSecurity)
+			}
+		case *pb.Content_SshKey:
+			k := content.SshKey
+			put(&k.PrivateKey, "private-key", patch.PrivateKey)
+			put(&k.PublicKey, "public-key", patch.PublicKey)
+		case *pb.Content_Identity:
+			for _, f := range IdentityFields {
+				put(f.At(content.Identity), f.Flag, patch.Identity[f.Flag])
+			}
+		}
+	}
+	return nil
+}
+
 func (s *Service) editFiles(ctx context.Context, shareID, itemID string, patch Patch) error {
 	head, err := s.itemHead(ctx, shareID, itemID)
 	if err != nil {
@@ -980,7 +787,6 @@ func (s *Service) editFiles(ctx context.Context, shareID, itemID string, patch P
 	return s.applyFiles(ctx, shareID, itemID, head.Revision, patch)
 }
 
-// applyFiles puts the patch's files on the item and takes its removals off.
 func (s *Service) applyFiles(ctx context.Context, shareID, itemID string, revision int, patch Patch) error {
 	if len(patch.Attach) == 0 && len(patch.Detach) == 0 {
 		return nil
@@ -997,9 +803,6 @@ func (s *Service) applyFiles(ctx context.Context, shareID, itemID string, revisi
 	return err
 }
 
-// latestItemKey opens the item's newest key and returns it with its rotation, so a
-// write re-encrypts under the key that is current rather than the one the revision
-// happened to be stored with.
 func (s *Service) latestItemKey(ctx context.Context, sk *shareKeys, shareID, itemID string) ([]byte, int, error) {
 	folderID, err := s.itemFolder(ctx, shareID, itemID)
 	if err != nil {
@@ -1053,8 +856,6 @@ func (s *Service) ItemRestore(ctx context.Context, shareID, itemID string) error
 	}, nil)
 }
 
-// ItemDelete must trash an active item first; the API rejects deleting one
-// that isn't already in the trash.
 func (s *Service) ItemDelete(ctx context.Context, shareID, itemID string) error {
 	head, err := s.itemHead(ctx, shareID, itemID)
 	if err != nil {
@@ -1245,8 +1046,6 @@ func (it *Item) addressed(shareID, itemID string) {
 	it.ID = ref.Join(shareID, itemID)
 }
 
-// inFolder records the folder an item is in, which is nil for one at the top of
-// its vault.
 func (it *Item) inFolder(f *Folder) {
 	if f == nil {
 		return
@@ -1254,10 +1053,6 @@ func (it *Item) inFolder(f *Folder) {
 	it.FolderID, it.Folder = f.FolderID, f.Path
 }
 
-// keptPasskeys is the login's passkeys with the named ones gone.
-//
-// A key ID nothing matches cannot reach here: the command resolves every
-// reference against the listing before it asks for the edit.
 func keptPasskeys(have []*pb.Passkey, remove []string) []*pb.Passkey {
 	out := make([]*pb.Passkey, 0, len(have))
 	for _, p := range have {
@@ -1293,12 +1088,6 @@ func itemTypeName(it *pb.Item) string {
 	return "unknown"
 }
 
-// ── pinning ──
-
-// ItemPin puts an item at the top of the list, and ItemUnpin takes it back down.
-//
-// Pinning carries no content, so nothing is encrypted or re-encrypted: it is the
-// vault recording that one of its items is wanted often.
 func (s *Service) ItemPin(ctx context.Context, shareID, itemID string, pinned bool) error {
 	method := "POST"
 	if !pinned {
@@ -1310,23 +1099,13 @@ func (s *Service) ItemPin(ctx context.Context, shareID, itemID string, pinned bo
 	}, nil)
 }
 
-// ── history ──
-
-// Revision is one earlier state of an item.
-//
-// Pass keeps every edit, so a password changed by mistake is recoverable by
-// reading what it was. The content is decrypted the same way the current item is,
-// because a revision is the item as it stood.
 type Revision struct {
 	Revision   int   `json:"revision"`
 	CreateTime int64 `json:"create_time,omitempty"`
 	ModifyTime int64 `json:"modify_time,omitempty"`
-	// Item is what the revision was, without what it kept: reading one of those
-	// back is `revisions get`, one revision at a time.
-	Item *Item `json:"item"`
+	Item       *Item `json:"item"`
 }
 
-// ItemHistory reads what an item used to be, newest first.
 func (s *Service) ItemHistory(ctx context.Context, shareID, itemID string) ([]Revision, error) {
 	full, err := s.itemHistory(ctx, shareID, itemID)
 	if err != nil {
@@ -1343,11 +1122,6 @@ func (s *Service) ItemHistory(ctx context.Context, shareID, itemID string) ([]Re
 	return out, nil
 }
 
-// RevisionGet reads one earlier state whole.
-//
-// It is the command for reading a password an item used to have, so it decrypts
-// that revision and nothing else: the history beside it stays a list of what
-// changed and when.
 func (s *Service) RevisionGet(ctx context.Context, shareID, itemID string, revision int) (*FullItem, error) {
 	history, err := s.itemHistory(ctx, shareID, itemID)
 	if err != nil {
@@ -1407,8 +1181,6 @@ func (s *Service) RevisionRestore(ctx context.Context, shareID, itemID string, r
 	if err != nil {
 		return err
 	}
-	// The revision to write against is the item's own, which runs ahead of the
-	// newest one this history lists whenever a file has been attached since.
 	current, err := s.itemHead(ctx, shareID, itemID)
 	if err != nil {
 		return err
@@ -1424,7 +1196,6 @@ func (s *Service) RevisionRestore(ctx context.Context, shareID, itemID string, r
 	}, nil)
 }
 
-// fullRevision is one earlier state with its content still in it.
 type fullRevision struct {
 	Revision   int
 	CreateTime int64
@@ -1432,7 +1203,6 @@ type fullRevision struct {
 	Item       *FullItem
 }
 
-// revisionsPageSize is how many earlier states one request asks for.
 const revisionsPageSize = 50
 
 func (s *Service) itemHistory(ctx context.Context, shareID, itemID string) ([]fullRevision, error) {
@@ -1481,9 +1251,6 @@ func (s *Service) itemHistory(ctx context.Context, shareID, itemID string) ([]fu
 			}
 			item, err := decodeItem(wrap, rev.Content, rev.ItemKey)
 			if err != nil {
-				// A revision written under a key this account no longer holds is
-				// still part of the history, so it is reported by its number rather
-				// than dropped.
 				page = append(page, fullRevision{
 					Revision: rev.Revision, CreateTime: rev.CreateTime,
 					ModifyTime: rev.ModifyTime,
@@ -1513,9 +1280,6 @@ func (s *Service) itemHistory(ctx context.Context, shareID, itemID string) ([]fu
 	return out, nil
 }
 
-// decodeItem unwraps one item's content with the key its own key is sealed
-// under. The current item and every revision of it are stored the same way, so
-// both read through here.
 func decodeItem(wrap []byte, content, itemKey string) (*FullItem, error) {
 	ikBytes, err := base64.StdEncoding.DecodeString(itemKey)
 	if err != nil {

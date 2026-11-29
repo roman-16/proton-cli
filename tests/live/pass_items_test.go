@@ -17,18 +17,6 @@ import (
 	"github.com/roman-16/proton-cli/tests/account"
 )
 
-// Items: every type Pass holds, the fields each carries, and the history behind
-// one.
-//
-// A secret never reaches argv, so every test that stores one writes it to a file
-// first - which is what a person does, and so the only path the suite exercises.
-
-// secretFile writes one secret where a command can read it and answers with the
-// NAME=FILE token that names it.
-//
-// argv may not carry a secret, so every test that stores one puts it in a file
-// of its own first - which is the same thing a person does, and the only way the
-// suite exercises the path they use.
 func secretFile(t *testing.T, field, value string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), strings.ReplaceAll(field, "/", "-"))
@@ -51,21 +39,17 @@ func TestPassItemsCRUDLogin(t *testing.T) {
 	cleanupRun(t, fmt.Sprintf("Delete item: proton pass items delete %s", name),
 		"pass", "items", "delete", name)
 
-	// Get by URL REF
 	got := runOK(t, "pass", "items", "get", name+".example.invalid")
 	assertField(t, got, "Name:", name)
 	assertField(t, got, "Username:", "tester")
 	assertField(t, got, "Password:", "s3cret!")
 
-	// Edit password, this time over the stream rather than out of a file.
 	runWithStdin(t, strings.NewReader("new-pass-v2"),
 		"--yes", "pass", "items", "update", "--secret-file", "password=-", name)
 	got2 := runOK(t, "pass", "items", "get", name)
 	assertField(t, got2, "Password:", "new-pass-v2")
 }
 
-// A password the CLI makes never travels: it is stored, and reported beside the
-// new item's ID rather than in it.
 func TestPassItemsCreateGeneratedPassword(t *testing.T) {
 	name := testID() + "-generated"
 	ref, stderr := createItemReported(t, "--name", name,
@@ -95,6 +79,42 @@ func TestPassItemsCreateNote(t *testing.T) {
 	assertField(t, got, "Note:", "secret note content")
 }
 
+func TestPassItemsTakeANoteFromStdinAndClearFields(t *testing.T) {
+	name := testID() + "-cleared"
+	ref := createItem(t, "--type", "login", "--name", name, "--username", "tester",
+		"--field", "Hint=first pet",
+		"--secret-file", secretFile(t, "totp-uri", "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP"))
+	cleanupRun(t, fmt.Sprintf("Delete item: proton pass items delete -- %s", ref),
+		"pass", "items", "delete", "--", ref)
+
+	_, stderr, code := runWithStdin(t, strings.NewReader(" line 1\nline 2\n\n"),
+		"--yes", "pass", "items", "update", "--secret-file", "note=-", "--", ref)
+	if code != 0 {
+		t.Fatalf("update --secret-file note=- exit %d: %s", code, truncateOutput(stderr))
+	}
+	if got := runJSON(t, "pass", "items", "get", "--", ref)["note"]; got != " line 1\nline 2\n" {
+		t.Errorf("note = %q, want what arrived on stdin less one line break", got)
+	}
+
+	runOK(t, "pass", "items", "update", "--clear-note", "--clear-totp-uri", "--clear-field", "Hint", "--", ref)
+	got := runJSON(t, "pass", "items", "get", "--", ref)
+	if got["note"] != nil || got["totp"] != nil {
+		t.Errorf("note %v, totp %v: want both gone", got["note"], got["totp"])
+	}
+	if fields, _ := got["fields"].([]interface{}); len(fields) != 0 {
+		t.Errorf("fields = %v, want the one custom field gone", fields)
+	}
+	if got["username"] != "tester" {
+		t.Errorf("username = %v, want it left alone", got["username"])
+	}
+
+	_, stderr, code = run(t, "pass", "items", "update", "--ssid", "home", "--", ref)
+	if code != 1 {
+		t.Errorf("a network name on a login was not refused (exit %d)", code)
+	}
+	assertContains(t, stderr, "is a login item, which has no network name.")
+}
+
 func TestPassItemsCreateCardShowsPIN(t *testing.T) {
 	name := testID() + "-card"
 	createItem(t,
@@ -116,9 +136,6 @@ func TestPassItemsCreateCardShowsPIN(t *testing.T) {
 	assertField(t, got, "PIN:", "7890")
 }
 
-// One word for one type, wherever it appears: what --type accepts at create
-// time is what a record shows and what the --type filter matches. Two spellings
-// of the same type make `trash --type credit-card` match nothing, silently.
 func TestPassCreditCardTypeConsistent(t *testing.T) {
 	name := testID() + "-cc"
 	ref := createItem(t, "--type", "credit-card",
@@ -127,8 +144,6 @@ func TestPassCreditCardTypeConsistent(t *testing.T) {
 	cleanupRun(t, fmt.Sprintf("Delete card: proton pass items delete %s", name),
 		"pass", "items", "delete", name)
 
-	// Display/JSON type uses the same kebab spelling as the create flag.
-	// --output json before -- so the flag parses and ref stays positional.
 	var item map[string]interface{}
 	if err := json.Unmarshal([]byte(runOK(t, "pass", "items", "get", "--output", "json", "--", ref)), &item); err != nil {
 		t.Fatalf("parse item JSON: %v", err)
@@ -136,7 +151,6 @@ func TestPassCreditCardTypeConsistent(t *testing.T) {
 	if got := item["type"]; got != "credit-card" {
 		t.Errorf("type = %v, want credit-card", got)
 	}
-	// The --type filter word == the create word, so it matches the item.
 	_, stderr := runOKStderr(t, "--dry-run", "pass", "items", "trash", "--type", "credit-card")
 	if !strings.Contains(stderr, ref) {
 		t.Errorf("trash --type credit-card should match the credit-card item %s; stderr:\n%s", ref, stderr)
@@ -145,17 +159,12 @@ func TestPassCreditCardTypeConsistent(t *testing.T) {
 
 func TestPassItemsTrashRestoreDelete(t *testing.T) {
 	name := testID() + "-trash"
-	// Creating answers with SHARE_ID/ITEM_ID, which is the reference every item
-	// verb takes. A trashed item is reached by an ID, the item's own included,
-	// since searching by name does not find one.
 	ref := createItem(t,
 		"--type", "login", "--name", name,
 		"--username", "u", "--secret-file", secretFile(t, "password", "p"))
 	cleanupRun(t, fmt.Sprintf("Delete item: proton pass items delete -- %s", ref),
 		"pass", "items", "delete", "--", ref)
 
-	// The listing is what makes restoring possible without knowing the reference
-	// in advance, so what is in the trash has to reach it - and leave it again.
 	trashHolds := func() bool {
 		for _, row := range listAll(t, "pass", "trash", "list") {
 			m, _ := row.(map[string]interface{})
@@ -178,7 +187,6 @@ func TestPassItemsTrashRestoreDelete(t *testing.T) {
 		t.Error("the trash still lists an item that was restored")
 	}
 
-	// It should be searchable again
 	got := runOK(t, "pass", "items", "get", name)
 	assertField(t, got, "Name:", name)
 }
@@ -188,15 +196,7 @@ func TestPassItemsListVaultFilter(t *testing.T) {
 	runOK(t, "pass", "items", "list", "--vault", vault)
 }
 
-// Pass Monitor's password health: every check over the account's real logins.
-//
-// What each one finds is whatever is in the vaults, so the assertion is on the
-// shape - a row is a login, and it says which check it failed - rather than on
-// how many there are. Two logins are made first so the reuse check has a pair to
-// find whatever else is there.
 func TestPassItemsListByRisk(t *testing.T) {
-	// A secret never arrives as a flag value, so the password the pair shares is
-	// written where the binary reads one from.
 	shared := filepath.Join(t.TempDir(), "shared-password")
 	if err := os.WriteFile(shared, []byte("proton-cli-test-Shared-8!"), 0o600); err != nil {
 		t.Fatal(err)
@@ -218,15 +218,12 @@ func TestPassItemsListByRisk(t *testing.T) {
 			if got, _ := m["risk"].(string); got != risk {
 				t.Errorf("--risk %s returned a row marked %q", risk, got)
 			}
-			// A listing never prints a secret, whatever it was selected by.
 			if _, printed := m["password"]; printed {
 				t.Fatalf("--risk %s put a password in the listing", risk)
 			}
 		}
 	}
 
-	// The two made above share a password and point at a site that offers a code,
-	// so both checks have something they must find.
 	for _, risk := range []string{"reused", "missing-2fa"} {
 		var found int
 		for _, row := range runJSONArray(t, "pass", "items", "list", "--risk", risk) {
@@ -240,8 +237,6 @@ func TestPassItemsListByRisk(t *testing.T) {
 		}
 	}
 
-	// Grouping is what makes a reuse listing readable, so the pair has to carry
-	// one number between them.
 	groups := map[float64]int{}
 	for _, row := range runJSONArray(t, "pass", "items", "list", "--risk", "reused") {
 		m, _ := row.(map[string]interface{})
@@ -269,12 +264,10 @@ func TestPassBatchTrashDryRunOlderThanYear(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("dry-run should succeed, got exit %d: %s", code, stderr)
 	}
-	// Either a "would trash" line or nothing to trash; at minimum doesn't crash
 	_ = stderr
 }
 
 func TestPassBatchTrashDurationUnitMonths(t *testing.T) {
-	// "6mo" must parse without error.
 	_, _, code := run(t, "--dry-run", "pass", "items", "trash",
 		"--older-than", "6mo", "--type", "login")
 	if code != 0 {
@@ -283,7 +276,6 @@ func TestPassBatchTrashDurationUnitMonths(t *testing.T) {
 }
 
 func TestPassItemTypesAndFields(t *testing.T) {
-	// Identity with core fields plus custom text/hidden fields.
 	idName := testID() + "-identity"
 	idRef := createItem(t, "--type", "identity",
 		"--name", idName, "--full-name", "Jane Roe", "--email", "jane@example.com",
@@ -296,7 +288,6 @@ func TestPassItemTypesAndFields(t *testing.T) {
 	assertContains(t, gotID, "Acme")
 	assertContains(t, gotID, "hello-field")
 
-	// Wi-Fi.
 	wifiRef := createItem(t, "--type", "wifi",
 		"--name", testID()+"-wifi", "--ssid", "MyTestNet", "--security", "WPA2",
 		"--secret-file", secretFile(t, "password", "pw"))
@@ -304,7 +295,6 @@ func TestPassItemTypesAndFields(t *testing.T) {
 		"pass", "items", "delete", "--", wifiRef)
 	assertContains(t, runOK(t, "pass", "items", "get", "--", wifiRef), "MyTestNet")
 
-	// SSH key.
 	sshRef := createItem(t, "--type", "ssh-key",
 		"--name", testID()+"-ssh", "--public-key", "ssh-ed25519 AAAATESTKEY",
 		"--secret-file", secretFile(t, "private-key", "PRIVATE-TEST"))
@@ -325,7 +315,6 @@ func TestPassLoginTOTPRoundTrips(t *testing.T) {
 	assertContains(t, runOK(t, "pass", "items", "get", "--", ref), secret)
 }
 
-// Pass keeps every edit, so a password changed by mistake can be read back.
 func TestPassItemRevisionsShowWhatItUsedToBe(t *testing.T) {
 	name := testID() + "-history"
 	ref := createItem(t,
@@ -341,14 +330,10 @@ func TestPassItemRevisionsShowWhatItUsedToBe(t *testing.T) {
 	if len(revs) < 2 {
 		t.Fatalf("after one edit there should be at least two revisions, got %d", len(revs))
 	}
-	// Newest first, which is the order somebody asking "what did it used to be"
-	// reads in.
 	newest, _ := revs[0].(map[string]interface{})
 	if n, _ := newest["revision"].(float64); int(n) < 2 {
 		t.Errorf("the first row is revision %v; the newest should lead", n)
 	}
-	// A listing says what changed and when, and carries nothing that was locked
-	// away: reading one revision back is a command of its own.
 	var earlier int
 	for _, row := range revs {
 		m, _ := row.(map[string]interface{})
@@ -372,8 +357,6 @@ func TestPassItemRevisionsShowWhatItUsedToBe(t *testing.T) {
 	assertField(t, got, "Password:", "first-secret")
 }
 
-// Restoring puts the fields back as they were and is written as the newest
-// version, so the history keeps the restore too.
 func TestPassItemRevisionsRestoreWhatItUsedToBe(t *testing.T) {
 	name := testID() + "-restore"
 	ref := createItem(t,
@@ -398,16 +381,12 @@ func TestPassItemRevisionsRestoreWhatItUsedToBe(t *testing.T) {
 	assertField(t, got, "Username:", "first")
 	assertField(t, got, "Password:", "first-secret")
 
-	// Nothing in the history is lost: the restore is another version on top.
 	after := runJSONArray(t, "pass", "items", "revisions", "list", "--", ref)
 	if len(after) <= len(before) {
 		t.Errorf("restoring wrote no new version: %d before, %d after", len(before), len(after))
 	}
 }
 
-// An item is sealed under the key of the vault it is in, so moving it means
-// sealing it again under another's. It keeps what it holds and is given a new
-// ID, because an item in Pass is only unique together with its vault.
 func TestPassItemsMoveBetweenVaults(t *testing.T) {
 	name := testID() + "-move"
 	ref := createItem(t, "--name", name,
@@ -423,7 +402,6 @@ func TestPassItemsMoveBetweenVaults(t *testing.T) {
 	cleanupRun(t, fmt.Sprintf("Delete vault: proton pass vaults delete -- %s", shareID),
 		"pass", "vaults", "delete", "--", shareID)
 
-	// Both go in one command, and each comes out with a new ID, one to a line.
 	stdout := runOK(t, "pass", "items", "move", "--into", vault, "--", ref, other)
 	moved := strings.Fields(stdout)
 	if len(moved) != 2 {
@@ -443,8 +421,6 @@ func TestPassItemsMoveBetweenVaults(t *testing.T) {
 	assertField(t, got, "Password:", "travels-with-it")
 }
 
-// Pinning carries no content, so nothing is encrypted: it is the vault recording
-// that one of its items is wanted often.
 func TestPassItemPinAndUnpin(t *testing.T) {
 	name := testID() + "-pin"
 	ref := createItem(t,
@@ -458,8 +434,6 @@ func TestPassItemPinAndUnpin(t *testing.T) {
 	runOK(t, "pass", "items", "unpin", "--", ref)
 }
 
-// Excluding a login takes it out of every Pass Monitor check and into the list
-// of what is excluded, and including it puts it back.
 func TestPassItemsExcludeAndInclude(t *testing.T) {
 	name := testID() + "-exclude"
 	ref := createItem(t, "--name", name, "--username", "tester",
@@ -493,8 +467,6 @@ func TestPassItemsExcludeAndInclude(t *testing.T) {
 	}
 }
 
-// Pass Monitor checks logins, and an alias's address is watched from breaches,
-// so both are refused - the alias with the command that does it.
 func TestPassItemsExcludeRefusesWhatIsNotALogin(t *testing.T) {
 	name := testID() + "-exclude-note"
 	note := createItem(t, "--type", "note", "--name", name, "--note", "nothing to check")
@@ -515,8 +487,6 @@ func TestPassItemsExcludeRefusesWhatIsNotALogin(t *testing.T) {
 	assertContains(t, stderr, "breaches disable "+address)
 }
 
-// When an item was last used is Pass's to record, as it fills one in. The test
-// records one the only way a run can, and reads it back.
 func TestPassItemsShowWhenTheyWereLastUsed(t *testing.T) {
 	name := testID() + "-used"
 	ref := createItem(t, "--name", name, "--username", "tester")
@@ -562,9 +532,6 @@ func TestPassItemTOTPCode(t *testing.T) {
 	cleanupRun(t, fmt.Sprintf("Delete item: proton pass items delete %s", ref),
 		"pass", "items", "delete", "--", ref)
 
-	// Under a full run's load Pass does not always have a just-created item ready
-	// to read - it answers 2501 for a moment - so the code is asked for until the
-	// item is there rather than on the first try.
 	waitFor(30*time.Second, 2*time.Second, func() bool {
 		_, _, code := run(t, "pass", "items", "totp", "--", ref)
 		return code == 0
@@ -586,7 +553,6 @@ func TestPassItemTOTPCode(t *testing.T) {
 	}
 }
 
-// An item with no second factor says so rather than printing a code for nothing.
 func TestPassItemTOTPWithoutASecret(t *testing.T) {
 	name := testID() + "-nototp"
 	ref := createItem(t,
@@ -603,8 +569,6 @@ func TestPassItemTOTPWithoutASecret(t *testing.T) {
 	}
 }
 
-// A field can name the heading it sits under, and what a record shows is what
-// --field accepts.
 func TestPassItemFieldsCarryTheirSection(t *testing.T) {
 	name := testID() + "-sections"
 	ref := createItem(t, "--type", "custom", "--name", name,
@@ -641,8 +605,6 @@ func TestPassItemFieldsCarryTheirSection(t *testing.T) {
 		t.Errorf("a hidden field in a section came back as %q", kinds["Network/Key"])
 	}
 
-	// A patch names one field and leaves the rest alone, and two sections may
-	// hold a field of the same name. A field can hold a two-factor secret too.
 	runOK(t, "pass", "items", "update",
 		"--secret-file", secretFile(t, "Network/Key", "hunter3"),
 		"--field", "Admin/URL=http://10.0.0.1",
@@ -654,8 +616,6 @@ func TestPassItemFieldsCarryTheirSection(t *testing.T) {
 	assertContains(t, after, "home")
 	assertNotContains(t, after, "hunter2")
 
-	// A two-factor field is where a second factor for the same login lands, and
-	// `totp` reads one wherever it sits.
 	shown := runOK(t, "pass", "items", "totp", "--", ref)
 	if !regexp.MustCompile(`\b\d{6}\b`).MatchString(shown) {
 		t.Errorf("no six-digit code came out of the custom field:\n%s", shown)
@@ -683,16 +643,11 @@ func TestPassExportAndImportRoundTrip(t *testing.T) {
 	archive := filepath.Join(dir, "backup.zip")
 	runOK(t, "pass", "export", "--dest", archive)
 
-	// Without a passphrase the document is readable, which is what the warning
-	// says and what makes this assertion possible at all.
 	document := archivedEntry(t, archive, "Proton Pass/data.json")
-	// Every item says what it carries, so an item with nothing attached says so
-	// rather than leaving the app to guess.
 	if !strings.Contains(string(document), `"files":[]`) {
 		t.Errorf("the items in the archive do not say what they carry")
 	}
 
-	// A dry run says what it would do and does none of it.
 	_, stderr := runOKStderr(t, "--dry-run", "pass", "import", archive)
 	assertContains(t, stderr, "Dry run")
 
@@ -723,8 +678,6 @@ func TestPassExportAndImportRoundTrip(t *testing.T) {
 		t.Fatalf("the read-back added nothing: %d items before, %d after", len(before), len(after))
 	}
 
-	// Reading it back adds the items again rather than matching them, so there
-	// are now two of everything - including two of the one this test made.
 	restored := ""
 	for _, row := range listAll(t, "pass", "items", "list") {
 		m, _ := row.(map[string]interface{})
@@ -740,15 +693,12 @@ func TestPassExportAndImportRoundTrip(t *testing.T) {
 	if restored == "" {
 		t.Fatalf("the backup did not bring %s back", name)
 	}
-	// What the item held has to come back with it.
 	shown := runOK(t, "pass", "items", "get", "--", restored)
 	for _, want := range []string{"hunter2", "jane", "https://example.com", "Recovery codes", "abc-def"} {
 		assertContains(t, shown, want)
 	}
 }
 
-// archivedEntry reads one file out of an archive, which is the only way to see
-// what it holds: the names are in the clear and the contents are not.
 func archivedEntry(t *testing.T, archive, name string) []byte {
 	t.Helper()
 	z, err := zip.OpenReader(archive)
@@ -775,17 +725,6 @@ func archivedEntry(t *testing.T, archive, name string) []byte {
 	return nil
 }
 
-// passItemRefs is every item the account holds, as the references a command
-// takes - the trash included.
-//
-// A backup carries what was in the trash and puts it back there, so a listing of
-// the vaults cannot see what a restore added. The cleanup that reads this would
-// then leave those items behind for good, and the next run would back up twice
-// as many of them.
-//
-// It pages, because a listing stops at fifty. Reading only the first page makes
-// a vault that outgrew it look unchanged however much was added to it - and
-// leaves whatever is past the cap out of the cleanup that reads this too.
 func passItemRefs(t *testing.T) map[string]bool {
 	t.Helper()
 	const pageSize = 100
@@ -808,7 +747,6 @@ func passItemRefs(t *testing.T) map[string]bool {
 	return out
 }
 
-// A passphrase locks the archive, and without it nothing can be read back.
 func TestPassExportWithAPassphrase(t *testing.T) {
 	dir := t.TempDir()
 	secret := filepath.Join(dir, "passphrase")
@@ -829,8 +767,6 @@ func TestPassExportWithAPassphrase(t *testing.T) {
 		t.Error("the document is readable inside a locked archive")
 	}
 
-	// The passphrase is what opens it, and a dry run proves it was opened without
-	// writing anything.
 	_, stderr := runOKStderr(t, "--dry-run", "pass", "import", archive, "--passphrase-file", secret)
 	assertContains(t, stderr, "Dry run")
 
@@ -845,13 +781,6 @@ func TestPassExportWithAPassphrase(t *testing.T) {
 	assertContains(t, stderr, "passphrase")
 }
 
-// ── moving items in from a file ──
-
-// A backup keeps what the account knows about an item beyond its content: when
-// it was made, when it last changed, and whether it was in the trash.
-//
-// Everything lands in a vault of this test's own, so deleting that vault is the
-// whole cleanup however much the account holds.
 func TestPassImportKeepsDatesAndTrash(t *testing.T) {
 	name := testID() + "-dated"
 	ref := createItem(t, "--name", name,
@@ -867,8 +796,6 @@ func TestPassImportKeepsDatesAndTrash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	// The document is the one the archive holds, so it says what each item
-	// carries and how a login fills.
 	for _, want := range []string{`"vaults"`, `"files":[]`, `"autofillUrls"`} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("the document leaves out %s", want)
@@ -882,9 +809,6 @@ func TestPassImportKeepsDatesAndTrash(t *testing.T) {
 	into := importVault(t)
 	runOK(t, "pass", "import", document, "--vault", into)
 
-	// An item that was in the trash goes back to the trash, so a listing cannot
-	// see it. What the account now holds is read the same way it was written:
-	// exporting again says where the item landed and what state it is in.
 	second := filepath.Join(t.TempDir(), "after.json")
 	runOK(t, "pass", "export", "--format", "json", "--dest", second)
 	after, err := os.ReadFile(second)
@@ -902,8 +826,6 @@ func TestPassImportKeepsDatesAndTrash(t *testing.T) {
 	}
 }
 
-// exportedItem is what a document says about one item: the one of that name in
-// the vault named, or in any vault when that is empty.
 func exportedItem(t *testing.T, body []byte, vault, name string) map[string]interface{} {
 	t.Helper()
 	var document struct {
@@ -942,8 +864,6 @@ func TestPassExportCSVRoundTrip(t *testing.T) {
 
 	sheet := filepath.Join(t.TempDir(), "pass.csv")
 	_, stderr := runOKStderr(t, "pass", "export", "--format", "csv", "--dest", sheet)
-	// A file nobody locked holds every password, and a CSV cannot hold
-	// everything an item does. Both are said as it is written.
 	assertContains(t, stderr, "not encrypted")
 	assertContains(t, stderr, "custom fields")
 
@@ -955,8 +875,6 @@ func TestPassExportCSVRoundTrip(t *testing.T) {
 	assertContains(t, header, "type,name,url,autofillUrls,email,username,password,note,totp,createTime,modifyTime,vault")
 	assertContains(t, string(body), name)
 
-	// A passphrase cannot lock a CSV, and that is refused before anything is
-	// written.
 	secret := filepath.Join(t.TempDir(), "passphrase")
 	if err := os.WriteFile(secret, []byte("correct horse"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
@@ -981,9 +899,6 @@ func TestPassExportCSVRoundTrip(t *testing.T) {
 	}
 }
 
-// A file another password manager wrote comes in whole: on a plan without
-// folders its folders become vaults, and the kinds Pass has an item for become
-// that item.
 func TestPassImportFromBitwarden(t *testing.T) {
 	name := testID() + "-bitwarden"
 	export := filepath.Join(t.TempDir(), "bitwarden.json")
@@ -1006,9 +921,6 @@ func TestPassImportFromBitwarden(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 
-	// A dry run says what would land, and does none of it. The free plan has no
-	// folders, so the folder in the file is a vault of its own, and the run says
-	// so.
 	stdout, stderr := runOKStderr(t, "--dry-run", "pass", "import", export, "--manager", "bitwarden")
 	assertContains(t, stderr, "Dry run")
 	assertContains(t, stderr, "Your plan has no Pass folders, so each folder in the file becomes a vault.")
@@ -1016,8 +928,6 @@ func TestPassImportFromBitwarden(t *testing.T) {
 		assertContains(t, stdout+stderr, want)
 	}
 
-	// That vault is named after the folder, and is what the cleanup takes away
-	// again.
 	cleanup(t, fmt.Sprintf("Delete the vault an import made: proton pass vaults delete -- %s", name),
 		func() error {
 			_, stderr, code, err := runArgs(nil, "--yes", "pass", "vaults", "delete", "--", name)
@@ -1082,8 +992,6 @@ func TestPassImportChromeIntoVault(t *testing.T) {
 	assertContains(t, stderr, "--manager")
 }
 
-// importVault is a vault made for one import to land in, and taken away
-// afterwards with everything the import put in it.
 func importVault(t *testing.T) string {
 	t.Helper()
 	name := testID() + "-import"
@@ -1130,8 +1038,6 @@ func createItem(t *testing.T, args ...string) string {
 	return ref
 }
 
-// createItemReported is createItem for a test whose subject is what creating one
-// says on the commentary stream - the password it made up, most of all.
 func createItemReported(t *testing.T, args ...string) (ref, stderr string) {
 	t.Helper()
 	stdout, stderr := runOKStderr(t, append([]string{"pass", "items", "create"}, args...)...)
@@ -1145,8 +1051,6 @@ func createItemReported(t *testing.T, args ...string) (ref, stderr string) {
 	return ref, stderr
 }
 
-// An item moved into a folder of another vault is sealed for that folder, and
-// answers to a new ID there.
 func TestPassItemsMoveIntoAnotherVaultsFolder(t *testing.T) {
 	_, from := aVaultTheRunMade(t, "move-from")
 	toShare, to := aVaultTheRunMade(t, "move-to")
@@ -1171,7 +1075,6 @@ func TestPassItemsMoveIntoAnotherVaultsFolder(t *testing.T) {
 	assertField(t, got, "Password:", "crossed-over")
 }
 
-// A login's URLs keep the rule each fills under, and an update replaces them all.
 func TestPassLoginURLRules(t *testing.T) {
 	name := testID() + "-rules"
 	site := "https://" + name + ".example.invalid"

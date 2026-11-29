@@ -149,7 +149,7 @@ On an account with no extra password, the flag is reported as unnecessary and th
 
 ### Sign in without a terminal
 
-A password is read from a file, never from a flag value. A path of `-` reads standard input.
+A password is read from a file, never from a flag value. A path of `-` reads standard input. The password is everything in it except one trailing line break.
 
 ```bash
 # from a file

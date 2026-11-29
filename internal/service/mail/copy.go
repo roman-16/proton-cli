@@ -17,6 +17,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/export"
 	"github.com/roman-16/proton-cli/internal/localfile"
 	"github.com/roman-16/proton-cli/internal/progress"
+	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/skip"
 )
 
@@ -131,7 +132,7 @@ func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (
 					res.Unreadable++
 				}
 				sink.Add(1)
-			case export.Stops(ctx, err):
+			case proton.RequestFailed(ctx, err):
 				if failure == nil {
 					failure = err
 				}

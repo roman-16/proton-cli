@@ -2,8 +2,6 @@ package kit
 
 import (
 	"io"
-	"os"
-	"strings"
 
 	"github.com/roman-16/proton-cli/internal/app"
 	"github.com/roman-16/proton-cli/internal/errs"
@@ -26,12 +24,10 @@ import (
 // declared with the bounds its own web client enforces and refuses anything
 // outside them before a request goes anywhere.
 type Password struct {
-	name  string
-	label string
-	min   int
-	max   int
-	// clearUsage is empty for a secret that cannot be taken off again, which is
-	// what decides whether the clear flag exists at all.
+	name       string
+	label      string
+	min        int
+	max        int
 	clearUsage string
 	fileUsage  string
 
@@ -40,7 +36,6 @@ type Password struct {
 	reader io.Reader
 }
 
-// The one thing each of these says, wherever it appears.
 const (
 	LinkPasswordFileUsage  = "Read the public link's password from a file, or - for stdin"
 	ClearLinkPasswordUsage = "Remove the public link's password"
@@ -62,9 +57,6 @@ func LinkPassword() *Password {
 	}
 }
 
-// LinkPasswordToOpen is the same password, for a command opening a link
-// somebody sent. There is nothing to clear: the password belongs to whoever made
-// the link.
 func LinkPasswordToOpen() *Password {
 	return &Password{
 		name: "link-password", label: "A link password", max: 50,
@@ -112,7 +104,6 @@ func EOPasswordToOpen() *Password {
 	}
 }
 
-// Declare adds the flags to a command. Call Supply from its steps.
 func (p *Password) Declare(c *cobra.Command) {
 	f := c.Flags()
 	f.StringVar(&p.file, p.name+"-file", "", p.fileUsage)
@@ -123,8 +114,6 @@ func (p *Password) Declare(c *cobra.Command) {
 	Exclusive(c, p.name+"-file", "clear-"+p.name)
 }
 
-// Supply claims standard input if the path says so, before anything else can
-// drain it.
 func (p *Password) Supply(c *Invocation) error {
 	if p.file != app.Stdin {
 		return nil
@@ -137,38 +126,23 @@ func (p *Password) Supply(c *Invocation) error {
 	return nil
 }
 
-// Wanted reports whether the password was spoken about at all, which is what
-// decides whether the thing being written gets one.
 func (p *Password) Wanted() bool { return p.file != "" || p.clear }
 
-// Cleared reports whether the password is being taken off rather than set.
 func (p *Password) Cleared() bool { return p.clear }
 
-// Value reads the password from wherever it was told to look.
-//
-// A file that is not there or holds nothing is an error rather than an empty
-// password: somebody meant to put one in it, and writing an empty password over
-// a real one is the mistake worth refusing.
 func (p *Password) Value() (string, error) {
 	var v string
+	var err error
 	switch {
 	case p.clear:
 		return "", nil
 	case p.reader != nil:
-		b, err := io.ReadAll(p.reader)
-		if err != nil {
-			return "", errs.Problemf("Could not read from stdin: %v", err)
-		}
-		if v = strings.TrimSpace(string(b)); v == "" {
-			return "", errs.Problemf("Nothing arrived on stdin.")
+		if v, err = app.ReadSecretStdin(p.reader); err != nil {
+			return "", err
 		}
 	case p.file != "":
-		b, err := os.ReadFile(p.file)
-		if err != nil {
-			return "", errs.Problemf("Could not read %s: %v", p.file, err)
-		}
-		if v = strings.TrimSpace(string(b)); v == "" {
-			return "", errs.Problemf("%s is empty.", p.file)
+		if v, err = app.ReadSecretFile(p.file); err != nil {
+			return "", err
 		}
 	default:
 		return "", errs.Problemf("%s is required.", p.label).

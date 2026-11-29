@@ -9,9 +9,9 @@ import (
 
 	"github.com/roman-16/proton-cli/internal/crypto/aead"
 	"github.com/roman-16/proton-cli/internal/proton"
+	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// keyDoer answers the item-key endpoint from a fixture and records what was asked.
 type keyDoer struct {
 	body  []byte
 	err   error
@@ -44,9 +44,6 @@ func latestKeyJSON(t *testing.T, shareKey, itemKey []byte, rotation int) []byte 
 	return b
 }
 
-// The rotation a write sends has to name the key the content was encrypted with.
-// Fetching the newest rotation but encrypting with an older key labels the
-// ciphertext with a key that cannot open it.
 func TestLatestItemKeyReturnsTheKeyItOpenedAndItsOwnRotation(t *testing.T) {
 	shareKey := vaultKey()
 	itemKey := make([]byte, 32)
@@ -66,8 +63,6 @@ func TestLatestItemKeyReturnsTheKeyItOpenedAndItsOwnRotation(t *testing.T) {
 	if string(got) != string(itemKey) {
 		t.Error("the key returned is not the key that was wrapped")
 	}
-	// Whatever the key opens has to open again with the same key, which is the
-	// property the rotation is a claim about.
 	ct, err := aead.Encrypt(got, []byte("content"), []byte(aead.TagItemContent))
 	if err != nil {
 		t.Fatal(err)
@@ -108,8 +103,6 @@ func TestLatestItemKeyRefusesWhatItCannotOpen(t *testing.T) {
 	})
 
 	t.Run("a request that failed", func(t *testing.T) {
-		// Discarding the error would leave the rotation at zero, which labels the
-		// ciphertext with a key that cannot open it.
 		d := &keyDoer{err: context.DeadlineExceeded}
 		sk := &shareKeys{keys: map[int][]byte{1: shareKey}}
 		if _, _, err := New(d, testKeys(nil)).latestItemKey(context.Background(), sk, "share", "item"); err == nil {
@@ -118,9 +111,6 @@ func TestLatestItemKeyRefusesWhatItCannotOpen(t *testing.T) {
 	})
 }
 
-// The identity fields are declared once and walked by the create path, the
-// update path, the read path and the flag registration. If any of them stopped
-// agreeing, an item would be writable in a field nothing could read back.
 func TestIdentityFieldsRoundTripThroughTheDeclaration(t *testing.T) {
 	values := make(map[string]string, len(IdentityFields))
 	for i, f := range IdentityFields {
@@ -139,8 +129,6 @@ func TestIdentityFieldsRoundTripThroughTheDeclaration(t *testing.T) {
 	}
 }
 
-// No two fields may share a flag, and none may point at the same place on the
-// stored item - either would make one field silently overwrite another.
 func TestIdentityFieldsAreDistinct(t *testing.T) {
 	seenFlag := map[string]bool{}
 	for _, f := range IdentityFields {
@@ -152,8 +140,6 @@ func TestIdentityFieldsAreDistinct(t *testing.T) {
 			t.Errorf("--%s has no label", f.Flag)
 		}
 	}
-	// Two fields aliasing one storage slot: set each in turn and check nothing
-	// else moved.
 	for _, f := range IdentityFields {
 		idn := buildIdentity(map[string]string{f.Flag: "only-this"})
 		for _, other := range IdentityFields {
@@ -168,17 +154,42 @@ func TestIdentityFieldsAreDistinct(t *testing.T) {
 	}
 }
 
-// A patch changes only what it names, so editing a job title leaves the address
-// exactly as it was.
-func TestPatchIdentityLeavesTheRestAlone(t *testing.T) {
-	idn := buildIdentity(map[string]string{"first-name": "Jane", "city": "Vienna"})
-	patchIdentity(idn, map[string]string{"city": "Graz"})
-
-	got := readIdentity(idn)
-	if got["city"] != "Graz" {
-		t.Errorf("city = %q, want Graz", got["city"])
+func TestAPatchChangesOnlyWhatItNames(t *testing.T) {
+	it := &pb.Item{Content: &pb.Content{Content: &pb.Content_Identity{
+		Identity: buildIdentity(map[string]string{"first-name": "Jane", "city": "Vienna", "phone": "+43 1"}),
+	}}}
+	if err := applyPatch(it, Patch{Identity: map[string]string{"city": "Graz"}, Clear: []string{"phone"}}); err != nil {
+		t.Fatal(err)
 	}
-	if got["first-name"] != "Jane" {
-		t.Errorf("changing the city dropped the first name: %q", got["first-name"])
+	got := readIdentity(it.GetContent().GetIdentity())
+	if got["city"] != "Graz" || got["first-name"] != "Jane" || got["phone"] != "" {
+		t.Errorf("identity = %v, want the city changed, the phone gone and the first name kept", got)
+	}
+}
+
+func TestAClearedFieldIsEmptied(t *testing.T) {
+	it := &pb.Item{
+		Metadata: &pb.Metadata{Name: "Bank", Note: "codes"},
+		Content: &pb.Content{Content: &pb.Content_Login{Login: &pb.ItemLogin{
+			ItemUsername: "roman", Password: "s3cret", TotpUri: "otpauth://totp/x?secret=JBSWY3DP", Urls: []string{"bank.at"},
+		}}},
+		ExtraFields: []*pb.ExtraField{{FieldName: "Security question"}, {FieldName: "PIN hint"}},
+	}
+	patch := Patch{Clear: []string{"note", "totp-uri", "url"}, RemoveFields: []string{"Security question"}}
+	if err := applyPatch(it, patch); err != nil {
+		t.Fatal(err)
+	}
+	l := it.GetContent().GetLogin()
+	if it.GetMetadata().GetNote() != "" || l.GetTotpUri() != "" || len(l.GetUrls()) != 0 {
+		t.Errorf("note %q, totp %q, urls %v: want all three gone", it.GetMetadata().GetNote(), l.GetTotpUri(), l.GetUrls())
+	}
+	if l.GetItemUsername() != "roman" || l.GetPassword() != "s3cret" || it.GetMetadata().GetName() != "Bank" {
+		t.Error("clearing three fields changed one that was not named")
+	}
+	if len(it.GetExtraFields()) != 1 || it.GetExtraFields()[0].GetFieldName() != "PIN hint" {
+		t.Errorf("fields = %v, want only PIN hint left", it.GetExtraFields())
+	}
+	if err := applyPatch(it, Patch{RemoveFields: []string{"Security question"}}); err == nil {
+		t.Error("removing a field the item does not have went through")
 	}
 }

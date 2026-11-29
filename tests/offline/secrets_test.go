@@ -7,11 +7,6 @@ import (
 	"testing"
 )
 
-// What a stored secret arrives as is judgeable from the command line, so it is
-// judged there: a token that is not NAME=FILE, a file that is not there, and a
-// file with nothing in it - writing an empty password over a real one being the
-// mistake worth refusing rather than performing.
-
 func TestASecretFileIsJudgedBeforeTheNetwork(t *testing.T) {
 	dir := t.TempDir()
 	empty := filepath.Join(dir, "empty")
@@ -27,8 +22,6 @@ func TestASecretFileIsJudgedBeforeTheNetwork(t *testing.T) {
 		"--secret-file", "password=" + empty}, "is empty")
 }
 
-// A password may be made or given, and asking for both leaves it unsaid which
-// one would have been stored.
 func TestAPasswordIsEitherMadeOrGiven(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "pw")
@@ -39,8 +32,31 @@ func TestAPasswordIsEitherMadeOrGiven(t *testing.T) {
 		"--generate-password", "--secret-file", "password=" + file}, "both set the password")
 }
 
-// A secret is never a flag value, so the flags that used to carry one are words
-// this CLI does not know - and it says so the way it does for any other.
+func TestAnItemsFieldsAreJudgedBeforeTheNetwork(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(file, []byte("hunter2\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	create := []string{"pass", "items", "create", "--name", "Recovery codes"}
+	refuses(t, 1, append(create, "--type", "note", "--secret-file", "password="+file),
+		"A note item has no password.", "--type login and --type wifi have one")
+	refuses(t, 1, append(create, "--type", "note", "--username", "roman", "--generate-password"),
+		"A note item has no password or username.")
+	refuses(t, 1, append(create, "--ssid", "home"), "A login item has no network name.", "--type wifi has one")
+	refuses(t, 1, append(create, "--note", "hi", "--secret-file", "note="+file),
+		"--note and --secret-file note both set the note.")
+
+	update := []string{"pass", "items", "update", "Recovery codes"}
+	refuses(t, 1, append(update, "--note", ""), "--note needs some text.", "--clear-note takes it off")
+	refuses(t, 1, append(update, "--name", " "), "--name needs some text.")
+	refuses(t, 1, append(update, "--note", "hi", "--clear-note"), "--note and --clear-note contradict each other.")
+	refuses(t, 1, append(update, "--clear-password", "--secret-file", "password="+file),
+		"--clear-password and --secret-file password contradict each other.")
+	refuses(t, 1, append(update, "--clear-password", "--generate-password"), "contradict each other")
+	refuses(t, 1, append(update, "--clear-field", "Hint", "--field", "Hint=x"),
+		"--clear-field Hint and --field Hint contradict each other.")
+}
+
 func TestASecretIsNotAFlagValue(t *testing.T) {
 	for _, flag := range []string{"--password", "--cvv", "--pin", "--number", "--private-key",
 		"--totp-uri", "--hidden", "--totp-field"} {
@@ -80,8 +96,6 @@ func TestAPasswordSetOnSomethingIsJudgedBeforeTheNetwork(t *testing.T) {
 	refuses(t, 1, append(link, "--link-password-file", tooLong), "at most 50 characters")
 	refuses(t, 1, append(link, "--clear-link-password", "--link-password-file", tooLong),
 		"--link-password-file and --clear-link-password contradict each other.")
-	// A duration of nothing is what an arithmetic mistake produces, so it is
-	// refused rather than read as the word for no expiry.
 	refuses(t, 1, append(link, "--expires", "0s"), "longer than nothing", "--expires never")
 	refuses(t, 1, append(link, "--expires", "soon"), "--expires", "--expires never")
 
@@ -90,17 +104,12 @@ func TestAPasswordSetOnSomethingIsJudgedBeforeTheNetwork(t *testing.T) {
 	refuses(t, 1, append(send, "--eo-password-file", tooShort), "at least 8 characters")
 	refuses(t, 1, append(send, "--eo-password-file", empty), "is empty")
 
-	// The extra password protecting Pass is the same rule about the account's own
-	// secret: a password nobody can read back is the one worth refusing early, and
-	// the account it would go on is not consulted to know that.
 	enable := []string{"pass", "settings", "extra-password", "enable"}
 	refuses(t, 1, append(enable, "--extra-password-file", filepath.Join(dir, "nope")), "Could not read")
 	refuses(t, 1, append(enable, "--extra-password-file", empty), "is empty")
 	refuses(t, 1, append(enable, "--extra-password-file", tooShort), "at least eight characters")
 }
 
-// Standard input has one reader, and the way out of a collision is the file the
-// same secret can be read from - which is a different flag for each of them.
 func TestAStdinCollisionNamesTheFlagThatMovesOffTheStream(t *testing.T) {
 	_, stderr, code := runWithStdin(t, "long enough to be a password",
 		"mail", "messages", "send", "--to", "jane@example.com",
@@ -115,8 +124,6 @@ func TestAStdinCollisionNamesTheFlagThatMovesOffTheStream(t *testing.T) {
 	}
 }
 
-// A password made here never has to travel, and the flags that shape it are the
-// ones `pass generate` takes.
 func TestAGeneratedPasswordIsShapedLikeAnyOther(t *testing.T) {
 	stdout, _, code := run(t, "pass", "generate", "--words", "4", "--separator", "space", "--no-digits")
 	if code != 0 {

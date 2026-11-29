@@ -14,57 +14,38 @@ import (
 
 	"github.com/roman-16/proton-cli/internal/crypto/aead"
 	"github.com/roman-16/proton-cli/internal/errs"
-	"github.com/roman-16/proton-cli/internal/fetch"
 	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/ref"
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 	"github.com/roman-16/proton-cli/internal/skip"
 )
 
-// Folders inside a vault.
-//
-// A folder's key is sealed under the key of what holds it - the vault for a
-// folder at the top, the parent folder for one inside another - and an item in
-// a folder has its own key sealed under the folder's. So opening anything inside
-// a folder means opening the chain of folders above it first.
-
-// Folder is one folder inside a vault.
 type Folder struct {
-	// ID is the reference a command takes: the vault and the folder as one token.
 	ID       string `json:"id"`
 	ShareID  string `json:"share_id"`
 	FolderID string `json:"folder_id"`
 	ParentID string `json:"parent_id,omitempty"`
 	Vault    string `json:"vault"`
 	Name     string `json:"name"`
-	// Path is the folder written from its vault: Personal/Banking/Cards.
-	Path string `json:"path"`
+	Path     string `json:"path"`
 
 	key      []byte
 	rotation int
 	depth    int
 }
 
-// folderContentVersion is the version of the folder protobuf this writes.
 const folderContentVersion = 1
 
-// errFolderShut is an item inside a folder that would not open. The folder is
-// counted once, and takes what is inside it with it.
 var errFolderShut = errors.New("the folder holding it could not be opened")
 
-// errNoKey is a key that never arrived: a rotation the vault does not hold, or
-// a folder the vault does not list.
 var errNoKey = errors.New("no key")
 
-// folderTree is one vault's folders, opened.
 type folderTree struct {
 	vault string
 	byID  map[string]*Folder
-	// shut are the folders that would not open, and those inside them.
-	shut map[string]bool
+	shut  map[string]bool
 }
 
-// list is every folder that opened, in path order.
 func (t *folderTree) list() []Folder {
 	out := make([]Folder, 0, len(t.byID))
 	for _, f := range t.byID {
@@ -74,7 +55,6 @@ func (t *folderTree) list() []Folder {
 	return out
 }
 
-// children are the folders directly inside parentID, or at the top for "".
 func (t *folderTree) children(parentID string) []*Folder {
 	var out []*Folder
 	for _, f := range t.byID {
@@ -85,7 +65,6 @@ func (t *folderTree) children(parentID string) []*Folder {
 	return out
 }
 
-// below is folderID and every folder inside it.
 func (t *folderTree) below(folderID string) map[string]bool {
 	out := map[string]bool{folderID: true}
 	for grew := true; grew; {
@@ -99,7 +78,6 @@ func (t *folderTree) below(folderID string) map[string]bool {
 	return out
 }
 
-// folder is one folder of the tree, or why it cannot be had.
 func (t *folderTree) folder(folderID string) (*Folder, error) {
 	if f, ok := t.byID[folderID]; ok {
 		return f, nil
@@ -110,7 +88,6 @@ func (t *folderTree) folder(folderID string) (*Folder, error) {
 	return nil, fmt.Errorf("the vault lists no such folder: %w", errNoKey)
 }
 
-// folders opens one vault's folders, once per run.
 func (s *Service) folders(ctx context.Context, shareID string) (*folderTree, error) {
 	return s.trees.Do(shareID, func() (*folderTree, error) { return s.openFolders(ctx, shareID) })
 }
@@ -194,7 +171,6 @@ func (s *Service) openFolders(ctx context.Context, shareID string) (*folderTree,
 	return tree, nil
 }
 
-// path writes a folder from its vault.
 func (t *folderTree) path(f *Folder) string {
 	parts := []string{f.Name}
 	for at := t.byID[f.ParentID]; at != nil; at = t.byID[at.ParentID] {
@@ -203,7 +179,6 @@ func (t *folderTree) path(f *Folder) string {
 	return t.vault + "/" + strings.Join(parts, "/")
 }
 
-// openFolder unseals one folder under the key of what holds it.
 func openFolder(wrap []byte, f sealedFolder) (*Folder, skip.Reason, error) {
 	sealedKey, err := base64.StdEncoding.DecodeString(f.FolderKey)
 	if err != nil {
@@ -231,7 +206,6 @@ func openFolder(wrap []byte, f sealedFolder) (*Folder, skip.Reason, error) {
 	}, "", nil
 }
 
-// listFolders reads every folder a vault holds, still sealed.
 func (s *Service) listFolders(ctx context.Context, shareID string) ([]sealedFolder, error) {
 	var since string
 	return proton.All(ctx, func(ctx context.Context, _ int) ([]sealedFolder, bool, error) {
@@ -264,7 +238,6 @@ func (s *Service) listFolders(ctx context.Context, shareID string) ([]sealedFold
 	})
 }
 
-// vaultName is what a vault is called, read from its own record.
 func (s *Service) vaultName(ctx context.Context, shareID string) (string, error) {
 	shares, err := s.shares(ctx)
 	if err != nil {
@@ -283,9 +256,6 @@ func (s *Service) vaultName(ctx context.Context, shareID string) (string, error)
 	return "", &errs.NotFound{Kind: "vault", Ref: shareID}
 }
 
-// wrapping is the key an item's own key is sealed under where the item sits: the
-// vault's, at the rotation named, at the top of a vault, and the folder's inside
-// one. The folder is returned beside it, for an item that is in one.
 func (s *Service) wrapping(ctx context.Context, shareID string, sk *shareKeys, folderID string, rotation int) ([]byte, *Folder, error) {
 	if folderID != "" {
 		vault, err := s.holdsFolders(ctx, shareID)
@@ -314,9 +284,6 @@ func (s *Service) wrapping(ctx context.Context, shareID string, sk *shareKeys, f
 	return folder.key, folder, nil
 }
 
-// holdsFolders reports whether a share is a vault's, which is the only kind with
-// folders: an item shared on its own opens with its share's key wherever its
-// owner filed it.
 func (s *Service) holdsFolders(ctx context.Context, shareID string) (bool, error) {
 	shares, err := s.shares(ctx)
 	if err != nil {
@@ -330,7 +297,6 @@ func (s *Service) holdsFolders(ctx context.Context, shareID string) (bool, error
 	return true, nil
 }
 
-// skipReason is why an item whose key could not be found is missing.
 func skipReason(err error) skip.Reason {
 	if errors.Is(err, errNoKey) {
 		return skip.NoKey
@@ -338,9 +304,6 @@ func skipReason(err error) skip.Reason {
 	return skip.Unreadable
 }
 
-// keyAt is the key whatever is put somewhere new is sealed under, and the
-// rotation it is written with: the vault's newest at the top of a vault, the
-// folder's inside one. An item's key and a folder's are sealed the same way.
 func (s *Service) keyAt(ctx context.Context, shareID, folderID string) ([]byte, int, error) {
 	sk, err := s.decryptShareKeys(ctx, shareID)
 	if err != nil {
@@ -361,15 +324,10 @@ func (s *Service) keyAt(ctx context.Context, shareID, folderID string) ([]byte, 
 	return folder.key, folder.rotation, nil
 }
 
-// ── where an item sits ──
-
-// place records which folder an item is in, so the key that opens it is found
-// later in the run without asking again.
 func (s *Service) place(shareID, itemID, folderID string) {
 	s.placed.Store(shareID+"/"+itemID, folderID)
 }
 
-// itemFolder is the folder an item is in, or "" for one at the top of its vault.
 func (s *Service) itemFolder(ctx context.Context, shareID, itemID string) (string, error) {
 	if folderID, ok := s.placed.Load(shareID + "/" + itemID); ok {
 		return folderID.(string), nil
@@ -381,51 +339,25 @@ func (s *Service) itemFolder(ctx context.Context, shareID, itemID string) (strin
 	return head.FolderID, nil
 }
 
-// ── reading ──
-
-// FoldersList is the folders of the vault named, or of every vault that is not
-// hidden, in path order.
 func (s *Service) FoldersList(ctx context.Context, vaultFilter string) ([]Folder, error) {
-	vaults, err := s.VaultsList(ctx)
+	vaults, err := s.vaultsToRead(ctx, vaultFilter, browsed)
 	if err != nil {
 		return nil, err
 	}
-	var wanted []Vault
-	for _, v := range vaults {
-		if vaultFilter != "" && v.ShareID != vaultFilter && v.Name != vaultFilter {
-			continue
+	out, err := eachVault(ctx, vaults, func(ctx context.Context, v Vault) ([]Folder, error) {
+		tree, err := s.folders(ctx, v.ShareID)
+		if err != nil {
+			return nil, err
 		}
-		if vaultFilter == "" && v.Hidden {
-			continue
-		}
-		wanted = append(wanted, v)
-	}
-	if vaultFilter != "" && len(wanted) == 0 {
-		return nil, &errs.NotFound{Kind: "vault", Ref: vaultFilter}
-	}
-	perVault := make([][]Folder, len(wanted))
-	reads := make([]func(context.Context) error, len(wanted))
-	for i, v := range wanted {
-		reads[i] = func(ctx context.Context) error {
-			tree, err := s.folders(ctx, v.ShareID)
-			if err != nil {
-				skip.Record(ctx, skip.KindVault, v.ShareID, skip.Unreadable, err)
-				return nil
-			}
-			perVault[i] = tree.list()
-			return nil
-		}
-	}
-	_ = fetch.Together(ctx, reads...)
-	var out []Folder
-	for _, folders := range perVault {
-		out = append(out, folders...)
+		return tree.list(), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	slices.SortFunc(out, func(a, b Folder) int { return strings.Compare(a.Path, b.Path) })
 	return out, nil
 }
 
-// ResolveFolder finds one folder by its two IDs or by its path from its vault.
 func (s *Service) ResolveFolder(ctx context.Context, reference string) (Folder, error) {
 	if shareID, folderID, ok := folderIDs(reference); ok {
 		tree, err := s.folders(ctx, shareID)
@@ -447,7 +379,6 @@ func (s *Service) ResolveFolder(ctx context.Context, reference string) (Folder, 
 		func(f Folder) string { return f.Path })
 }
 
-// folderIDs takes apart a reference that is a vault's ID and a folder's.
 func folderIDs(reference string) (shareID, folderID string, ok bool) {
 	parts, occurrence := ref.Split(reference)
 	if len(parts) != 2 || occurrence != "" || !ref.Full(parts[0]) || !ref.Full(parts[1]) {
@@ -456,7 +387,6 @@ func folderIDs(reference string) (shareID, folderID string, ok bool) {
 	return parts[0], parts[1], true
 }
 
-// foldersAt are the folders whose path from their vault is the one given.
 func (s *Service) foldersAt(ctx context.Context, path string) ([]Folder, error) {
 	vaults, err := s.VaultsList(ctx)
 	if err != nil {
@@ -480,17 +410,12 @@ func (s *Service) foldersAt(ctx context.Context, path string) ([]Folder, error) 
 	return out, nil
 }
 
-// Place is where an item can be put: the top of a vault, or a folder in one.
 type Place struct {
 	ShareID  string
 	FolderID string
-	// Label is the place as a person names it: the vault's name, or the
-	// folder's path from it.
-	Label string
+	Label    string
 }
 
-// ResolvePlace finds a vault or a folder: by its IDs, by the vault's name, or
-// by the folder's path from its vault.
 func (s *Service) ResolvePlace(ctx context.Context, reference string) (Place, error) {
 	if shareID, folderID, ok := folderIDs(reference); ok {
 		folder, err := s.ResolveFolder(ctx, shareID+ref.Compound+folderID)
@@ -525,8 +450,6 @@ func (f Folder) place() Place {
 	return Place{ShareID: f.ShareID, FolderID: f.FolderID, Label: f.Path}
 }
 
-// Ref writes a place the way a reference names it: the vault alone, or the
-// vault and the folder.
 func (p Place) Ref() string {
 	if p.FolderID == "" {
 		return p.ShareID
@@ -534,8 +457,6 @@ func (p Place) Ref() string {
 	return p.ShareID + ref.Compound + p.FolderID
 }
 
-// FolderContents is how many items and folders are inside a folder, at any
-// depth, the trash included.
 func (s *Service) FolderContents(ctx context.Context, folder Folder) (items, folders int, err error) {
 	tree, err := s.folders(ctx, folder.ShareID)
 	if err != nil {
@@ -554,7 +475,6 @@ func (s *Service) FolderContents(ctx context.Context, folder Folder) (items, fol
 	return items, len(inside) - 1, nil
 }
 
-// Below is a folder and every folder inside it.
 func (s *Service) Below(ctx context.Context, folder Folder) (map[string]bool, error) {
 	tree, err := s.folders(ctx, folder.ShareID)
 	if err != nil {
@@ -563,10 +483,6 @@ func (s *Service) Below(ctx context.Context, folder Folder) (map[string]bool, er
 	return tree.below(folder.FolderID), nil
 }
 
-// ── judging one before it is made ──
-
-// CheckFiling refuses a plan that cannot put things in folders. Any plan can
-// read and delete the folders there are.
 func (s *Service) CheckFiling(ctx context.Context) error {
 	limits, err := s.Limits(ctx)
 	if err != nil {
@@ -575,7 +491,6 @@ func (s *Service) CheckFiling(ctx context.Context) error {
 	return limits.Folders.filing()
 }
 
-// filing refuses a plan that cannot put things in folders.
 func (l FolderLimits) filing() error {
 	if !l.Allowed {
 		return errs.Problemf("Folders need a paid Pass plan.")
@@ -583,9 +498,6 @@ func (l FolderLimits) filing() error {
 	return nil
 }
 
-// CheckFolder refuses a folder the plan or the vault has no room for, or whose
-// name its siblings already use. exceptID is the folder being renamed, which
-// may keep its own name.
 func (s *Service) CheckFolder(ctx context.Context, shareID, parentID, name, exceptID string) error {
 	limits, err := s.Limits(ctx)
 	if err != nil {
@@ -630,10 +542,7 @@ func (s *Service) CheckFolder(ctx context.Context, shareID, parentID, name, exce
 	return nil
 }
 
-// FolderLimits are what the plan allows of folders.
 type FolderLimits struct {
-	// Allowed is whether the plan lets folders be made, renamed and filled. Any
-	// plan can read and delete the ones there are.
 	Allowed     bool
 	MaxCount    int
 	MaxChildren int
@@ -647,9 +556,6 @@ const (
 	defaultFolderDepth    = 5
 )
 
-// ── changing them ──
-
-// FolderCreate makes a folder at the top of a vault, or inside another folder.
 func (s *Service) FolderCreate(ctx context.Context, shareID, parentID, name string) (Folder, error) {
 	wrap, rotation, err := s.keyAt(ctx, shareID, parentID)
 	if err != nil {
@@ -672,9 +578,6 @@ func (s *Service) FolderCreate(ctx context.Context, shareID, parentID, name stri
 	return created, nil
 }
 
-// createFolder seals a new folder under wrap, the key of what will hold it, and
-// stores it. The folder that comes back carries its own key, so what goes inside
-// it next can be sealed without reading the vault's folders again.
 func (s *Service) createFolder(ctx context.Context, shareID, parentID string, wrap []byte, rotation int, name string) (Folder, error) {
 	key, err := aead.NewKey()
 	if err != nil {
@@ -707,7 +610,6 @@ func (s *Service) createFolder(ctx context.Context, shareID, parentID string, wr
 	}, nil
 }
 
-// FolderRename gives a folder a new name.
 func (s *Service) FolderRename(ctx context.Context, folder Folder, name string) error {
 	tree, err := s.folders(ctx, folder.ShareID)
 	if err != nil {
@@ -731,7 +633,6 @@ func (s *Service) FolderRename(ctx context.Context, folder Folder, name string) 
 	}, nil)
 }
 
-// FolderDelete deletes folders of one vault, with everything inside them.
 func (s *Service) FolderDelete(ctx context.Context, shareID string, folderIDs []string) error {
 	return s.C.Decode(ctx, proton.Request{
 		Method: "DELETE", Path: "/pass/v1/share/" + shareID + "/folder",
@@ -739,7 +640,6 @@ func (s *Service) FolderDelete(ctx context.Context, shareID string, folderIDs []
 	}, nil)
 }
 
-// sealFolderName seals what a folder holds of its own - its name - under its key.
 func sealFolderName(key []byte, name string) (string, error) {
 	plain, err := proto.Marshal(&pb.Folder{Name: name})
 	if err != nil {

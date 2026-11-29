@@ -1,6 +1,7 @@
 package proton
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -72,9 +73,6 @@ const invalidLoginCode = 8002
 // packages/shared/lib/api/settings.ts).
 const wrongTOTPCode = 12060
 
-// wrongLinkPasswordCode is what a public link answers when the password proved
-// against it is not the one it was made with (ERROR_CODE_INVALID_SRP_PARAMS,
-// packages/drive-store/store/_api/usePublicSession.tsx).
 const wrongLinkPasswordCode = 2026
 
 // jailedCode is Proton shutting an account out of something for a while, after
@@ -117,6 +115,17 @@ const (
 func NoSuchAddress(err error) bool {
 	var apiErr *APIError
 	return errors.As(err, &apiErr) && apiErr.Code == noSuchAddressCode
+}
+
+func RequestFailed(ctx context.Context, err error) bool {
+	if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var network *NetworkError
+	var api *APIError
+	var verify *HumanVerificationError
+	return errors.As(err, &network) || (errors.As(err, &api) && !DoesNotExist(err)) ||
+		errors.As(err, &verify) || errors.Is(err, ErrUnauthorized)
 }
 
 func DoesNotExist(err error) bool {

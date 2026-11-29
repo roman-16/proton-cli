@@ -2,7 +2,6 @@ package export
 
 import (
 	"context"
-	"errors"
 
 	"github.com/roman-16/proton-cli/internal/progress"
 	"github.com/roman-16/proton-cli/internal/proton"
@@ -50,17 +49,6 @@ type Held struct {
 }
 
 const Uncounted = -1
-
-func Stops(ctx context.Context, err error) bool {
-	if ctx.Err() != nil {
-		return true
-	}
-	var network *proton.NetworkError
-	var api *proton.APIError
-	var verify *proton.HumanVerificationError
-	return errors.As(err, &network) || (errors.As(err, &api) && !proton.DoesNotExist(err)) ||
-		errors.As(err, &verify) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
-}
 
 type Result struct {
 	Exported     int

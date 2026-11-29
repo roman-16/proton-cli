@@ -54,7 +54,14 @@ pass-store show github | proton pass items update github.com --secret-file passw
 
 Types are `login` (the default), `note`, `credit-card`, `wifi`, `ssh-key`, `identity`, `alias` and `custom`. Identity stores thirty-one fields, which the [reference](items.md) lists.
 
-`update` takes the same flags as `create` and leaves anything you do not pass alone.
+`update` takes the same flags as `create` and leaves anything you do not pass alone. A field the item's type does not have is refused, by `create` and by `update`.
+
+To take a field off, `update` has a `--clear-` flag beside each one, and `--clear-field` for a custom field:
+
+```bash
+proton pass items update github.com --clear-note --clear-totp-uri
+proton pass items update github.com --clear-field "Security question"
+```
 
 ### Choose where a login fills in
 
@@ -81,9 +88,10 @@ proton pass items update GitHub --url github.com --url exact-url:https://github.
 **A secret is never a flag value.** The secret parts of an item come from a file or from stdin, the way the account password does.
 
 - `--secret-file NAME=FILE` can be given as often as you like.
-- `--secret-file NAME=-` reads that one from standard input. Only one thing per run may read it.
+- `--secret-file NAME=-` reads that one from standard input. Only one thing per run may read it. Read a second one from a file, or from `<(command)` in a shell that has it.
+- A value keeps every character except one trailing line break.
 
-`NAME` is one of the item's own secret fields - `password`, `totp-uri`, `number`, `cvv`, `pin`, `private-key` - or any other name, which makes a hidden custom field of it.
+`NAME` is one of the item's own fields - `password`, `totp-uri`, `number`, `cvv`, `pin`, `private-key`, `note`, `username`, `email` - or any other name, which makes a hidden custom field of it.
 
 A value that is an `otpauth://` URI is stored as a two-factor field rather than a hidden one.
 
@@ -166,7 +174,11 @@ proton pass items trash github.com
 proton pass trash restore github.com
 proton pass items delete github.com          # permanent
 proton pass items trash --older-than 1y --type login --dry-run
+proton pass trash list --vault Archive
+proton pass trash restore --vault Archive
 ```
+
+`--vault` on `trash list`, `trash restore` and `trash empty` acts on one vault's trash.
 
 `delete` and `trash empty` are permanent, so they show what would go and ask first. So does a filtered `trash`, since the filter chose the items rather than you. See [Dry runs and confirmations](../using/confirmations.md).
 
@@ -193,7 +205,7 @@ proton pass vaults unhide Archive
 
 A hidden vault is left out of `items list`, the trash, `aliases list`, `sharing list`, the password checks and `breaches list`, and looking an item up by name does not search it. `items list --vault Archive` still lists it, and an item's ID still reaches it. `vaults list` shows every vault, and says which are hidden.
 
-- `trash empty` leaves the trash of a hidden vault alone.
+- The trash commands leave a hidden vault's trash alone unless `--vault` names it.
 - A new item without `--vault` goes to your first vault that is not hidden.
 - Only you stop seeing it: hiding a shared vault changes nothing for its other members.
 

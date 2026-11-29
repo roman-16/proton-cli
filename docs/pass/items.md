@@ -92,7 +92,7 @@ proton pass items attachments update github.com passport.pdf --name passport-203
 
 Create an item.
 
-A secret is read from a file, never from a flag value: --secret-file NAME=FILE, and - as the file reads standard input. NAME is cvv, number, password, pin, private-key, totp-uri, or any name at all, which makes a hidden custom field of it.
+A secret is read from a file, never from a flag value: --secret-file NAME=FILE, and - as the file reads standard input. One trailing line break is dropped. NAME is one of these fields, or any other name for a hidden custom field: cvv, email, note, number, password, pin, private-key, totp-uri, username.
 
 --generate-password makes one instead, so a new login needs no file: it is shaped by the same flags `pass generate` takes.
 
@@ -126,7 +126,7 @@ proton pass items create --type custom --name Router --field 'Network/SSID=home'
 | `--company string` | Set the company (identity) |
 | `--country string` | Set the country (identity) |
 | `--county string` | Set the county (identity) |
-| `--email string` | Set the email address (login) |
+| `--email string` | Set the email address (login, identity) |
 | `--expiry string` | Set the card expiry, YYYY-MM (credit-card) |
 | `--facebook string` | Set the facebook (identity) |
 | `--field stringArray` | Set a custom field, as NAME=VALUE or SECTION/NAME=VALUE (repeatable) |
@@ -581,11 +581,13 @@ proton pass items unpin github.com
 
 Change an item's fields.
 
-A secret is read from a file, never from a flag value: --secret-file NAME=FILE, and - as the file reads standard input. NAME is cvv, number, password, pin, private-key, totp-uri, or any name at all, which makes a hidden custom field of it.
+A secret is read from a file, never from a flag value: --secret-file NAME=FILE, and - as the file reads standard input. One trailing line break is dropped. NAME is one of these fields, or any other name for a hidden custom field: cvv, email, note, number, password, pin, private-key, totp-uri, username.
 
 --generate-password replaces the password with one it makes.
 
 --url replaces every URL the login has, and takes the rules `items create` lists: exact-host:, exact-url:, starts-with:, pattern: and never:.
+
+--clear-note removes the note, --clear-field NAME a custom field, and so on for each field.
 
 --attach puts a local file on the item, and needs a paid Pass plan. --detach takes one off by name or ID; it stays in the item's history.
 
@@ -601,6 +603,8 @@ proton pass items update GitHub --secret-file password=-
 proton pass items update GitHub --username roman-16 --url github.com
 proton pass items update GitHub --url github.com --url exact-url:https://github.com/login
 proton pass items update GitHub --generate-password
+proton pass items update GitHub --secret-file note=/run/secrets/recovery-codes
+proton pass items update GitHub --clear-note --clear-totp-uri
 proton pass items update Passport --attach ~/scans/visa.pdf --detach passport.pdf
 proton pass items update shop --display-name 'Jane R'
 proton pass items update shop --clear-display-name
@@ -614,14 +618,60 @@ proton pass items update shop --clear-simplelogin-note
 | `--attach stringArray` | Attach a local file (repeatable) |
 | `--birthdate string` | Replace the birthdate (identity) |
 | `--city string` | Replace the city (identity) |
+| `--clear-address` | Remove the address (identity) |
+| `--clear-birthdate` | Remove the birthdate (identity) |
+| `--clear-city` | Remove the city (identity) |
+| `--clear-company` | Remove the company (identity) |
+| `--clear-country` | Remove the country (identity) |
+| `--clear-county` | Remove the county (identity) |
+| `--clear-cvv` | Remove the security code (credit-card) |
 | `--clear-display-name` | Remove the display name (alias) |
+| `--clear-email` | Remove the email address (login, identity) |
+| `--clear-expiry` | Remove the expiry date (credit-card) |
+| `--clear-facebook` | Remove the facebook (identity) |
+| `--clear-field stringArray` | Remove a custom field, as NAME or SECTION/NAME (repeatable) |
+| `--clear-first-name` | Remove the first name (identity) |
+| `--clear-floor` | Remove the floor (identity) |
+| `--clear-full-name` | Remove the full name (identity) |
+| `--clear-gender` | Remove the gender (identity) |
+| `--clear-holder` | Remove the cardholder name (credit-card) |
+| `--clear-instagram` | Remove the instagram (identity) |
+| `--clear-job-title` | Remove the job title (identity) |
+| `--clear-last-name` | Remove the last name (identity) |
+| `--clear-license-number` | Remove the license number (identity) |
+| `--clear-linkedin` | Remove the linkedin (identity) |
+| `--clear-middle-name` | Remove the middle name (identity) |
+| `--clear-note` | Remove the note |
+| `--clear-number` | Remove the card number (credit-card) |
+| `--clear-organization` | Remove the organization (identity) |
+| `--clear-passport-number` | Remove the passport number (identity) |
+| `--clear-password` | Remove the password (login, wifi) |
+| `--clear-personal-website` | Remove the personal website (identity) |
+| `--clear-phone` | Remove the phone (identity) |
+| `--clear-pin` | Remove the PIN (credit-card) |
+| `--clear-postal-code` | Remove the postal code (identity) |
+| `--clear-private-key` | Remove the private key (ssh-key) |
+| `--clear-public-key` | Remove the public key (ssh-key) |
+| `--clear-reddit` | Remove the reddit (identity) |
+| `--clear-second-phone` | Remove the second phone (identity) |
 | `--clear-simplelogin-note` | Remove the SimpleLogin note (alias) |
+| `--clear-social-security-number` | Remove the social security number (identity) |
+| `--clear-ssid` | Remove the network name (wifi) |
+| `--clear-state` | Remove the state (identity) |
+| `--clear-totp-uri` | Remove the two-factor secret (login) |
+| `--clear-url` | Remove the URLs (login) |
+| `--clear-username` | Remove the username (login) |
+| `--clear-website` | Remove the website (identity) |
+| `--clear-work-email` | Remove the work email (identity) |
+| `--clear-work-phone` | Remove the work phone (identity) |
+| `--clear-x-handle` | Remove the x handle (identity) |
+| `--clear-yahoo` | Remove the yahoo (identity) |
 | `--company string` | Replace the company (identity) |
 | `--country string` | Replace the country (identity) |
 | `--county string` | Replace the county (identity) |
 | `--detach stringArray` | Remove an attachment, by name or ID (repeatable) |
 | `--display-name string` | Replace the name recipients see on mail from it (alias) |
-| `--email string` | Replace the email address (login) |
+| `--email string` | Replace the email address (login, identity) |
 | `--expiry string` | Replace the card expiry, YYYY-MM (credit-card) |
 | `--facebook string` | Replace the facebook (identity) |
 | `--field stringArray` | Replace a custom field, as NAME=VALUE or SECTION/NAME=VALUE (repeatable) |

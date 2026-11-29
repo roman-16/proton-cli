@@ -17,7 +17,7 @@ package skip
 import (
 	"context"
 	"log/slog"
-	"sync/atomic"
+	"sync"
 )
 
 type Reason string
@@ -70,43 +70,76 @@ var Hides = map[Kind]bool{
 }
 
 type Tally struct {
-	count     atomic.Int64
-	locked    atomic.Int64
-	unindexed atomic.Int64
-	kind      atomic.Value
-	hides     atomic.Bool
+	mu    sync.Mutex
+	order []Kind
+	by    map[Kind]*counts
 }
 
-func (t *Tally) Count() int {
-	if t == nil {
-		return 0
-	}
-	return int(t.count.Load())
+type counts struct {
+	all, locked, unindexed int
 }
 
-func (t *Tally) Locked() int {
-	if t == nil {
-		return 0
-	}
-	return int(t.locked.Load())
-}
+func (t *Tally) Count() int { return t.reported().all }
 
-func (t *Tally) Unindexed() int {
-	if t == nil {
-		return 0
-	}
-	return int(t.unindexed.Load())
-}
+func (t *Tally) Locked() int { return t.reported().locked }
+
+func (t *Tally) Unindexed() int { return t.reported().unindexed }
 
 func (t *Tally) Kind() Kind {
-	if t == nil {
-		return ""
-	}
-	k, _ := t.kind.Load().(Kind)
-	return k
+	kind, _ := t.outermostLoss()
+	return kind
 }
 
-func (t *Tally) Hides() bool { return t != nil && t.hides.Load() }
+func (t *Tally) Hides() bool { return Hides[t.Kind()] }
+
+func (t *Tally) reported() counts {
+	_, c := t.outermostLoss()
+	return c
+}
+
+func (t *Tally) outermostLoss() (Kind, counts) {
+	if t == nil {
+		return "", counts{}
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, kind := range t.order {
+		if Hides[kind] {
+			return kind, *t.by[kind]
+		}
+	}
+	var total counts
+	for _, c := range t.by {
+		total.all += c.all
+		total.locked += c.locked
+		total.unindexed += c.unindexed
+	}
+	if len(t.order) == 0 {
+		return "", total
+	}
+	return t.order[0], total
+}
+
+func (t *Tally) add(kind Kind, reason Reason) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	c, seen := t.by[kind]
+	if !seen {
+		if t.by == nil {
+			t.by = map[Kind]*counts{}
+		}
+		c = &counts{}
+		t.by[kind] = c
+		t.order = append(t.order, kind)
+	}
+	c.all++
+	switch reason {
+	case Locked:
+		c.locked++
+	case Unindexed:
+		c.unindexed++
+	}
+}
 
 type tallyKey struct{}
 
@@ -124,19 +157,7 @@ func Record(ctx context.Context, kind Kind, ref string, reason Reason, cause err
 	slog.DebugContext(ctx, "not shown",
 		"kind", string(kind), "reason", string(reason), "ref", ref, "error", cause)
 
-	t := From(ctx)
-	if t == nil {
-		return
-	}
-	t.count.Add(1)
-	switch reason {
-	case Locked:
-		t.locked.Add(1)
-	case Unindexed:
-		t.unindexed.Add(1)
-	}
-	t.kind.CompareAndSwap(nil, kind)
-	if Hides[kind] {
-		t.hides.Store(true)
+	if t := From(ctx); t != nil {
+		t.add(kind, reason)
 	}
 }

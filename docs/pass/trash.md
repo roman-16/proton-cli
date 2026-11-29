@@ -10,7 +10,7 @@ Holds `empty`, `list` and `restore`.
 
 Delete everything in the trash, permanently.
 
-What a hidden vault holds in its trash is left alone. `vaults unhide` brings it back into reach.
+What a hidden vault holds in its trash is left alone unless --vault names it.
 
 ```
 proton pass trash empty
@@ -18,13 +18,18 @@ proton pass trash empty
 
 ```bash
 proton pass trash empty
+proton pass trash empty --vault Archive
 ```
+
+| Flag | Description |
+| --- | --- |
+| `--vault string` | Match only this vault, by name or ID |
 
 ## `list`
 
 List what is in the trash.
 
-What a hidden vault holds in its trash is left out.
+What a hidden vault holds in its trash is left out unless --vault names it.
 
 ```
 proton pass trash list
@@ -32,6 +37,7 @@ proton pass trash list
 
 ```bash
 proton pass trash list
+proton pass trash list --vault Archive
 ```
 
 | Flag | Description |
@@ -40,10 +46,13 @@ proton pass trash list
 | `--limit int` | How many items per page; 0 for all of them |
 | `--page int` | Which page of results, counting from zero |
 | `--sort string` | Order by: name, type, modified (default `name`) |
+| `--vault string` | Match only this vault, by name or ID |
 
 ## `restore`
 
 Put items back where they came from.
+
+What a hidden vault holds in its trash is left out of --all unless --vault names it.
 
 ```
 proton pass trash restore [REF...]
@@ -51,12 +60,14 @@ proton pass trash restore [REF...]
 
 ```bash
 proton pass trash restore GitHub
+proton pass trash restore --vault Archive
 proton pass trash restore --all
 ```
 
 | Flag | Description |
 | --- | --- |
 | `--all` | Act on everything in scope, rather than a subset |
+| `--vault string` | Match only this vault, by name or ID |
 
 ---
 

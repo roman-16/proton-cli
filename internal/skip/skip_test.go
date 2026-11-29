@@ -51,6 +51,21 @@ func TestAContainerSaysItTookThingsWithIt(t *testing.T) {
 	}
 }
 
+func TestALostContainerIsReportedAlone(t *testing.T) {
+	ctx, tally := With(context.Background())
+	Record(ctx, KindKey, "abc", Locked, nil)
+	Record(ctx, KindKey, "def", Locked, nil)
+	Record(ctx, KindVault, "ghi", Locked, nil)
+	Record(ctx, KindItem, "jkl", Undecryptable, nil)
+
+	if tally.Kind() != KindVault || !tally.Hides() {
+		t.Errorf("reported a missing %q, want the vault that took its keys with it", tally.Kind())
+	}
+	if tally.Count() != 1 || tally.Locked() != 1 {
+		t.Errorf("counted %d, %d locked, want the one vault", tally.Count(), tally.Locked())
+	}
+}
+
 func TestALockedKeyIsCountedApart(t *testing.T) {
 	ctx, tally := With(context.Background())
 	Record(ctx, KindMessage, "abc", Locked, nil)

@@ -350,6 +350,10 @@ func TestAClearFlagSitsBesideWhatItClears(t *testing.T) {
 					sets = true
 				}
 			}
+			if secrets := c.LocalFlags().Lookup("secret-file"); secrets != nil &&
+				slices.Contains(secrets.Annotations[kit.SecretFields], cleared) {
+				sets = true
+			}
 			if !sets {
 				t.Errorf("%s takes --%s but nothing on it sets %q; "+
 					"name it after the flag it clears, or let that flag's value say never",
@@ -936,6 +940,7 @@ func logReceiver(x ast.Expr) bool {
 func TestNoErrorIsSkippedInSilence(t *testing.T) {
 	srcs := []string{"../service", "../account"}
 	swallow := regexp.MustCompile(`(?m)err\s*!=\s*nil\s*\{\n\s*continue\n`)
+	fset := token.NewFileSet()
 	for _, dir := range srcs {
 		err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
@@ -951,12 +956,72 @@ func TestNoErrorIsSkippedInSilence(t *testing.T) {
 					"call skip.Record so a listing can say it is short, or log it",
 					filepath.ToSlash(p), line)
 			}
+			file, perr := parser.ParseFile(fset, p, src, parser.SkipObjectResolution)
+			if perr != nil {
+				return perr
+			}
+			for _, swallowed := range errorsReturnedAsNil(file) {
+				t.Errorf("%s:%d drops an error from a closure that reports one; "+
+					"return it, or call skip.Record so a listing can say it is short",
+					filepath.ToSlash(p), fset.Position(swallowed.Pos()).Line)
+			}
 			return nil
 		})
 		if err != nil {
 			t.Fatalf("walk %s: %v", dir, err)
 		}
 	}
+}
+
+func errorsReturnedAsNil(file *ast.File) []*ast.IfStmt {
+	var out []*ast.IfStmt
+	ast.Inspect(file, func(n ast.Node) bool {
+		lit, ok := n.(*ast.FuncLit)
+		if !ok || !returnsOnlyAnError(lit.Type) {
+			return true
+		}
+		ast.Inspect(lit.Body, func(inner ast.Node) bool {
+			if _, nested := inner.(*ast.FuncLit); nested {
+				return false
+			}
+			if check, ok := inner.(*ast.IfStmt); ok && errNotNil(check.Cond) && returnsNil(check.Body) {
+				out = append(out, check)
+			}
+			return true
+		})
+		return true
+	})
+	return out
+}
+
+func returnsOnlyAnError(fn *ast.FuncType) bool {
+	if fn.Results == nil || len(fn.Results.List) != 1 || len(fn.Results.List[0].Names) > 1 {
+		return false
+	}
+	result, ok := fn.Results.List[0].Type.(*ast.Ident)
+	return ok && result.Name == "error"
+}
+
+func errNotNil(cond ast.Expr) bool {
+	bin, ok := cond.(*ast.BinaryExpr)
+	if !ok || bin.Op != token.NEQ {
+		return false
+	}
+	left, lok := bin.X.(*ast.Ident)
+	right, rok := bin.Y.(*ast.Ident)
+	return lok && rok && left.Name == "err" && right.Name == "nil"
+}
+
+func returnsNil(body *ast.BlockStmt) bool {
+	if len(body.List) != 1 {
+		return false
+	}
+	ret, ok := body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return false
+	}
+	result, ok := ret.Results[0].(*ast.Ident)
+	return ok && result.Name == "nil"
 }
 
 var accountNames = map[string]bool{"Name": true, "Subject": true, "Title": true}

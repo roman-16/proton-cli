@@ -17,6 +17,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
+	"github.com/roman-16/proton-cli/internal/skip"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -41,8 +42,6 @@ func storedVault(t *testing.T, key []byte, v *pb.Vault) string {
 	return base64.StdEncoding.EncodeToString(ct)
 }
 
-// An edit replaces the whole stored vault, so everything it did not name has to
-// survive. Rebuilding from an empty vault is how a rename loses a description.
 func TestPatchedVaultKeepsEverythingElse(t *testing.T) {
 	key := vaultKey()
 	content := storedVault(t, key, &pb.Vault{
@@ -89,8 +88,6 @@ func TestPatchedVaultRefusesContentItCannotRead(t *testing.T) {
 	}
 }
 
-// A patch changes only what it names: an icon set on a vault leaves its name and
-// description exactly as they were.
 func TestPatchedVaultChangesOnlyWhatItNames(t *testing.T) {
 	key := vaultKey()
 	content := storedVault(t, key, &pb.Vault{
@@ -118,8 +115,6 @@ func TestPatchedVaultChangesOnlyWhatItNames(t *testing.T) {
 	}
 }
 
-// The names a person writes and the enum Pass stores have to agree in both
-// directions, or a vault reads back as a different colour than it was set to.
 func TestDisplayNamesRoundTrip(t *testing.T) {
 	for _, name := range VaultIcons() {
 		if got := IconName(IconValue(name)); got != name {
@@ -131,7 +126,6 @@ func TestDisplayNamesRoundTrip(t *testing.T) {
 			t.Errorf("colour %q round-tripped as %q", name, got)
 		}
 	}
-	// A vault that never chose reads as nothing chosen, not as the first swatch.
 	if got := IconName(0); got != "" {
 		t.Errorf("an unset icon read as %q, want nothing", got)
 	}
@@ -140,8 +134,6 @@ func TestDisplayNamesRoundTrip(t *testing.T) {
 	}
 }
 
-// The rotation sent has to name the key the content was encrypted with, so the
-// newest key is what a write uses.
 func TestShareKeysLatestPicksTheHighestRotation(t *testing.T) {
 	sk := &shareKeys{keys: map[int][]byte{1: {1}, 3: {3}, 2: {2}}}
 	key, rotation := sk.latest()
@@ -205,7 +197,6 @@ func TestVaultCreateSealsTheKeyToThePrimaryUserKeyAlone(t *testing.T) {
 	}
 }
 
-// capturingDoer answers every request with success and keeps the last body.
 type capturingDoer struct{ body map[string]any }
 
 func (d *capturingDoer) Do(_ context.Context, _ proton.Request) (*proton.Response, error) {
@@ -220,8 +211,6 @@ func (d *capturingDoer) Decode(_ context.Context, r proton.Request, out any) err
 	return nil
 }
 
-// shareDoer serves a list of vault shares and nothing else, and records every
-// request, from whichever goroutine sent it.
 type shareDoer struct {
 	shares string
 	mu     sync.Mutex
@@ -286,8 +275,6 @@ func TestAVaultIsHiddenByItsShareFlag(t *testing.T) {
 	}
 }
 
-// A read across vaults leaves the hidden ones out, and so never opens them; one
-// named, or a read that has to cover the whole account, reads them too.
 func TestAHiddenVaultIsReadOnlyWhenNamedOrWhenEverythingIs(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -314,6 +301,75 @@ func TestAHiddenVaultIsReadOnlyWhenNamedOrWhenEverythingIs(t *testing.T) {
 	}
 }
 
+type answeringDoer struct {
+	*shareDoer
+	answers map[string]func(out any) error
+}
+
+func (d *answeringDoer) Decode(ctx context.Context, r proton.Request, out any) error {
+	if answer, ok := d.answers[r.Path]; ok {
+		d.record(r)
+		return answer(out)
+	}
+	return d.shareDoer.Decode(ctx, r, out)
+}
+
+func twoVaultsWhereWorkAnswers(answer func(out any) error) (*Service, context.Context, *skip.Tally) {
+	d := &answeringDoer{
+		shareDoer: &shareDoer{shares: archiveHiddenWorkVisible},
+		answers:   map[string]func(out any) error{"/pass/v1/share/work/key": answer},
+	}
+	ctx, tally := skip.With(context.Background())
+	return New(d, testKeys(&keys.Unlocked{})), ctx, tally
+}
+
+func TestAVaultProtonDoesNotAnswerForStopsTheRead(t *testing.T) {
+	s, ctx, _ := twoVaultsWhereWorkAnswers(func(any) error {
+		return &proton.APIError{HTTPStatus: 503, Message: "Service unavailable"}
+	})
+	_, err := s.itemsFull(ctx, "", everything, false)
+	var api *proton.APIError
+	if !errors.As(err, &api) {
+		t.Errorf("itemsFull = %v, want Proton's refusal", err)
+	}
+}
+
+func TestAVaultWhoseKeysDoNotOpenIsCountedAsAVault(t *testing.T) {
+	s, ctx, tally := twoVaultsWhereWorkAnswers(func(out any) error {
+		return json.Unmarshal([]byte(`{"ShareKeys":{"Keys":[]}}`), out)
+	})
+	if _, err := s.itemsFull(ctx, "work", browsed, false); err != nil {
+		t.Fatalf("itemsFull: %v", err)
+	}
+	if tally.Kind() != skip.KindVault || tally.Count() != 1 || !tally.Hides() {
+		t.Errorf("counted %d missing %q, want the one vault", tally.Count(), tally.Kind())
+	}
+}
+
+func TestAVaultThatWentAwayIsNotCounted(t *testing.T) {
+	s, ctx, tally := twoVaultsWhereWorkAnswers(func(any) error {
+		return &proton.APIError{HTTPStatus: 404, Message: "Not found"}
+	})
+	if _, err := s.itemsFull(ctx, "work", browsed, false); err != nil {
+		t.Fatalf("itemsFull: %v", err)
+	}
+	if tally.Count() != 0 {
+		t.Errorf("counted %d missing, want none: the vault is not there to be listed", tally.Count())
+	}
+}
+
+func TestAVaultNamedThatIsNotThereIsNotFound(t *testing.T) {
+	s, _ := hiddenVaultService(archiveHiddenWorkVisible)
+	_, err := s.itemsFull(context.Background(), "nowhere", browsed, false)
+	var missing *errs.NotFound
+	if !errors.As(err, &missing) {
+		t.Errorf("itemsFull(nowhere) = %v, want no such vault", err)
+	}
+	if _, err := s.FoldersList(context.Background(), "nowhere"); !errors.As(err, &missing) {
+		t.Errorf("FoldersList(nowhere) = %v, want no such vault", err)
+	}
+}
+
 func TestANewItemGoesToTheFirstVaultThatIsNotHidden(t *testing.T) {
 	s, _ := hiddenVaultService(archiveHiddenWorkVisible)
 	got, err := s.ResolveVault(context.Background(), "")
@@ -337,8 +393,6 @@ func TestWhenEveryVaultIsHiddenNoneIsChosen(t *testing.T) {
 	}
 }
 
-// Both lists are sent every time, empty rather than null, which is how Pass
-// itself asks.
 func TestHidingSendsBothLists(t *testing.T) {
 	d := &capturingDoer{}
 	if err := New(d, testKeys(nil)).VaultsSetHidden(context.Background(), []string{"archive"}, nil); err != nil {

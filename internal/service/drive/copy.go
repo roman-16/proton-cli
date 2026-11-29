@@ -15,6 +15,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/export"
 	"github.com/roman-16/proton-cli/internal/localfile"
 	"github.com/roman-16/proton-cli/internal/progress"
+	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/skip"
 )
 
@@ -109,7 +110,7 @@ func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (
 		sink.Start(bytes, "Exporting drive files")
 		for _, d := range due {
 			if err := p.download(ctx, c, ledger, d, sink); err != nil {
-				if export.Stops(ctx, err) {
+				if proton.RequestFailed(ctx, err) {
 					sink.Done()
 					return res, err
 				}
@@ -175,7 +176,7 @@ func (p copyPart) trees(ctx context.Context) ([]copyTree, error) {
 	for _, computer := range computers {
 		dc, err := p.s.OpenComputer(ctx, computer)
 		if err != nil {
-			if export.Stops(ctx, err) {
+			if proton.RequestFailed(ctx, err) {
 				return nil, err
 			}
 			skip.Record(ctx, skip.KindShare, computer.ShareID, skip.Unlockable, err)
@@ -272,7 +273,7 @@ func (p copyPart) copyPhotos(ctx context.Context, c *export.Copy, ledger *export
 		switch {
 		case err == nil:
 			exported++
-		case export.Stops(ctx, err):
+		case proton.RequestFailed(ctx, err):
 			return exported, err
 		default:
 			p.passOver(ctx, photo.LinkID, err)

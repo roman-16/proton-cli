@@ -3,6 +3,7 @@ package pass
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/ref"
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
+	"github.com/roman-16/proton-cli/internal/skip"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -27,10 +29,8 @@ type Vault struct {
 	Members     int    `json:"members"`
 	Hidden      bool   `json:"hidden"`
 	AddressID   string `json:"address_id,omitempty"`
-	// Icon and Color are which of Pass's grid the vault picked, by name. Empty
-	// means it never chose.
-	Icon  string `json:"icon,omitempty"`
-	Color string `json:"color,omitempty"`
+	Icon        string `json:"icon,omitempty"`
+	Color       string `json:"color,omitempty"`
 }
 
 func (s *Service) VaultsList(ctx context.Context) ([]Vault, error) {
@@ -45,10 +45,6 @@ func (s *Service) VaultsList(ctx context.Context) ([]Vault, error) {
 		}
 	}
 
-	// Each vault's name is encrypted with its own share's key, so every key is
-	// asked for at the same time rather than one vault at a time. A share whose
-	// keys cannot be read is reported without a name, as it was before, and the
-	// answer is remembered so the second look costs nothing.
 	fetches := make([]func(context.Context) error, 0, len(shares))
 	for _, sh := range shares {
 		if sh.Content == "" {
@@ -159,10 +155,6 @@ func (s *Service) VaultDelete(ctx context.Context, shareID string) error {
 	return s.C.Decode(ctx, proton.Request{Method: "DELETE", Path: "/pass/v1/vault/" + shareID}, nil)
 }
 
-// VaultEdit renames a vault, preserving its description and display settings by
-// re-encrypting the existing vault content with the latest share key.
-// VaultPatch changes only what it names, so setting an icon does not clear the
-// description somebody wrote in the Pass app.
 type VaultPatch struct {
 	Name        *string
 	Description *string
@@ -194,21 +186,14 @@ var (
 	}
 )
 
-// VaultIcons and VaultColors are the sets Pass offers.
 func VaultIcons() []string  { return append([]string(nil), vaultIcons...) }
 func VaultColors() []string { return append([]string(nil), vaultColors...) }
 
-// icon and colour numbers are offset by two in the proto: zero is unspecified
-// and one is custom, so the first pickable one is two.
 const displayOffset = 2
 
-// IconValue and ColorValue turn a name into the enum Pass stores. A name off the
-// grid never reaches here: the flag's declared domain refuses it first.
 func IconValue(name string) int  { return gridValue(vaultIcons, name) }
 func ColorValue(name string) int { return gridValue(vaultColors, name) }
 
-// IconName and ColorName are the inverse, and answer nothing for a vault that
-// never chose.
 func IconName(v int) string  { return gridName(vaultIcons, v) }
 func ColorName(v int) string { return gridName(vaultColors, v) }
 
@@ -275,8 +260,6 @@ func (s *Service) VaultEdit(ctx context.Context, shareID string, patch VaultPatc
 	}, nil)
 }
 
-// VaultsSetHidden keeps vaults out of this account's listings, or brings them
-// back into them, in one request.
 func (s *Service) VaultsSetHidden(ctx context.Context, hide, unhide []string) error {
 	return s.C.Decode(ctx, proton.Request{
 		Method: "PUT", Path: "/pass/v1/share/hide",
@@ -287,8 +270,90 @@ func (s *Service) VaultsSetHidden(ctx context.Context, hide, unhide []string) er
 	}, nil)
 }
 
-// ResolveVault accepts a vault's name or share ID. With neither, it answers with
-// the first vault that is not hidden.
+type reach int
+
+const (
+	browsed reach = iota
+	everything
+)
+
+func (s *Service) vaultsToRead(ctx context.Context, vaultFilter string, r reach) ([]Vault, error) {
+	vaults, err := s.VaultsList(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if vaultFilter != "" {
+		shareID, err := s.ResolveVault(ctx, vaultFilter)
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range vaults {
+			if v.ShareID == shareID {
+				return []Vault{v}, nil
+			}
+		}
+		return nil, &errs.NotFound{Kind: "vault", Ref: vaultFilter}
+	}
+	if r == everything {
+		return vaults, nil
+	}
+	wanted := make([]Vault, 0, len(vaults))
+	for _, v := range vaults {
+		if !v.Hidden {
+			wanted = append(wanted, v)
+		}
+	}
+	if hidden := len(vaults) - len(wanted); hidden > 0 {
+		// Recorded and not counted. Leaving a hidden vault out is what hiding it
+		// asks for, so nothing is missing from the answer; the line is here so a
+		// report says why a listing holds less than the account does.
+		slog.DebugContext(ctx, "pass: hidden vaults left out of a read across vaults", "hidden", hidden)
+	}
+	return wanted, nil
+}
+
+func eachVault[T any](ctx context.Context, vaults []Vault, read func(context.Context, Vault) ([]T, error)) ([]T, error) {
+	perVault := make([][]T, len(vaults))
+	reads := make([]func(context.Context) error, len(vaults))
+	for i, v := range vaults {
+		reads[i] = func(ctx context.Context) error {
+			got, err := read(ctx, v)
+			if err != nil {
+				return vaultLost(ctx, v, err)
+			}
+			perVault[i] = got
+			return nil
+		}
+	}
+	if err := fetch.Together(ctx, reads...); err != nil {
+		return nil, err
+	}
+	var out []T
+	for _, got := range perVault {
+		out = append(out, got...)
+	}
+	return out, nil
+}
+
+func vaultLost(ctx context.Context, v Vault, err error) error {
+	if proton.RequestFailed(ctx, err) {
+		return err
+	}
+	if proton.DoesNotExist(err) {
+		// Recorded and not counted. A vault that went away while the others were
+		// read is not missing from the answer: it is no longer there to be in it.
+		slog.DebugContext(ctx, "pass: a vault went away before it was read", "vault", v.ShareID, "error", err)
+		return nil
+	}
+	var shut *unopenedShare
+	reason := skipReason(err)
+	if errors.As(err, &shut) {
+		reason = shut.reason
+	}
+	skip.Record(ctx, skip.KindVault, v.ShareID, reason, err)
+	return nil
+}
+
 func (s *Service) ResolveVault(ctx context.Context, nameOrID string) (string, error) {
 	vaults, err := s.VaultsList(ctx)
 	if err != nil {
@@ -326,11 +391,6 @@ func (s *Service) ResolveVault(ctx context.Context, nameOrID string) (string, er
 	return v.ShareID, nil
 }
 
-// renamedVault is the stored vault with a new name, and nothing else changed.
-//
-// It fails rather than substituting an empty vault when the existing content
-// cannot be read: a rename that rebuilds the vault from nothing is a way of losing
-// its description and every other field it holds.
 func patchedVault(content string, shareKey []byte, patch VaultPatch) ([]byte, error) {
 	if content == "" {
 		return nil, fmt.Errorf("it has no stored content to change")

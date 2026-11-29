@@ -1371,6 +1371,8 @@ var examples = map[string][]string{
 		"proton pass items update GitHub --username roman-16 --url github.com",
 		"proton pass items update GitHub --url github.com --url exact-url:https://github.com/login",
 		"proton pass items update GitHub --generate-password",
+		"proton pass items update GitHub --secret-file note=/run/secrets/recovery-codes",
+		"proton pass items update GitHub --clear-note --clear-totp-uri",
 		"proton pass items update Passport --attach ~/scans/visa.pdf --detach passport.pdf",
 		"proton pass items update shop --display-name 'Jane R'",
 		"proton pass items update shop --clear-display-name",
@@ -1453,12 +1455,19 @@ var examples = map[string][]string{
 	},
 	"proton pass aliases enable":  {"proton pass aliases enable shop"},
 	"proton pass aliases disable": {"proton pass aliases disable shop"},
-	"proton pass trash list":      {"proton pass trash list"},
+	"proton pass trash list": {
+		"proton pass trash list",
+		"proton pass trash list --vault Archive",
+	},
 	"proton pass trash restore": {
 		"proton pass trash restore GitHub",
+		"proton pass trash restore --vault Archive",
 		"proton pass trash restore --all",
 	},
-	"proton pass trash empty": {"proton pass trash empty"},
+	"proton pass trash empty": {
+		"proton pass trash empty",
+		"proton pass trash empty --vault Archive",
+	},
 
 	"proton changelog": {
 		"proton changelog",
