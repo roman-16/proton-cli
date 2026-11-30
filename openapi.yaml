@@ -102,7 +102,6 @@ components:
   # ClaimableAddressType: 0=Fixed, 1=Any
   # CLIENT_TYPES: 1=MAIL, 2=VPN, 4=DRIVE, 5=PASS, 6=WALLET, 7=SPACES, 9=LUMO, 10=AUTHENTICATOR, 11=MEET
   # COLLAPSE_EVENTS: COLLAPSE=COLLAPSE, EXPAND=EXPAND
-  # ColorScheme: 0=Dark, 1=Light
   # COMPOSER_MODE: 0=POPUP, 1=MAXIMIZED
   # CONFIRM_LINK: 0=DISABLED, 1=CONFIRM
   # ConfirmationCodeVersion: 1=V1, 2=V2
@@ -143,7 +142,6 @@ components:
   # DRIVE_PERMISSIONS: 4=READ, 2=WRITE, 16=ADMIN
   # DRIVE_SIGNATURE_CONTEXT: drive.share-member.inviter=SHARE_MEMBER_INVITER, drive.share-member.member=SHARE_MEMBER_MEMBER, drive.share-member.external-invitation=SHARE_MEMBER_EXTERNAL_INVITATION, drive.search.index=SEARCH_INDEX
   # DRIVE_UPSELL_PATHS: sidebar=SIDEBAR, one-dollar-initial-reminder=ONE_DOLLAR_INITIAL_REMINDER, one-dollar-second-reminder=ONE_DOLLAR_SECOND_REMINDER, one-dollar-last-reminder=ONE_DOLLAR_LAST_REMINDER, plus_monthly-subscriber-nudge-variant-money=PLUS_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY
-  # DriveEventsPaginationFlag: 0=completed, 1=hasMore
   # EASY_SWITCH_SEARCH_SOURCES: contact-import=CONTACT_IMPORT
   # EDM_VALUE: 0=ENABLED, 1=DISABLED
   # EdugainAffiliations: student=STUDENT, faculty=FACULTY, staff=STAFF, alum=ALUM, affiliate=AFFILIATE, employee=EMPLOYEE, library-walk-in=LIBRARY_WALK_IN
@@ -252,7 +250,6 @@ components:
   # MinimumNoticeMode: 0=OFF, 1=TWO_HOURS, 2=FORTY_EIGHT_HOURS, 3=NOT_SAME_DAY
   # MNEMONIC_STATUS: 0=DISABLED, 1=ENABLED, 2=OUTDATED, 3=SET, 4=PROMPT
   # MONTHLY_TYPE: 0=ON_MONTH_DAY, 1=ON_NTH_DAY, -1=ON_MINUS_NTH_DAY
-  # MotionModeSetting: 0=No_preference, 1=Reduce
   # MX_STATE: 0=MX_STATE_DEFAULT, 1=MX_STATE_NO_US, 2=MX_STATE_INC_US, 3=MX_STATE_GOOD, 4=MX_STATE_BACKUP
   # NEWSLETTER_SUBSCRIPTIONS: Announcements=ANNOUNCEMENTS, Features=FEATURES, Newsletter=NEWSLETTER, Beta=BETA, Business=BUSINESS, Offers=OFFERS, NewEmailNotif=NEW_EMAIL_NOTIF, Onboarding=ONBOARDING, UserSurveys=USER_SURVEY, InboxNews=INBOX_NEWS, VpnNews=VPN_NEWS, DriveNews=DRIVE_NEWS, PassNews=PASS_NEWS, WalletNews=WALLET_NEWS, LumoNews=LUMO_NEWS, MeetNews=MEET_NEWS, InAppNotifications=IN_APP_NOTIFICATIONS, AccountRecovery=ACCOUNT_RECOVERY
   # NEWSLETTER_SUBSCRIPTIONS_BITS: 1=ANNOUNCEMENTS, 2=FEATURES, 4=NEWSLETTER, 8=BETA, 16=BUSINESS, 32=OFFERS, 64=NEW_EMAIL_NOTIF, 128=ONBOARDING, 256=USER_SURVEY, 512=INBOX_NEWS, 1024=VPN_NEWS, 2048=DRIVE_NEWS, 4096=PASS_NEWS, 8192=WALLET_NEWS, 16384=IN_APP_NOTIFICATIONS, 32768=LUMO_NEWS, 65536=MEET_NEWS, 131072=ACCOUNT_RECOVERY
@@ -260,7 +257,7 @@ components:
   # NOTIFICATION_TYPE_API: 0=EMAIL, 1=DEVICE
   # NOTIFICATION_UNITS: 1=WEEK, 2=DAY, 3=HOUR, 4=MINUTE
   # NOTIFICATION_WHEN: -=BEFORE, =AFTER
-  # ORGANIZATION_FLAGS: 1=LOYAL, 2=COVID, 8=NO_CYCLE_SCHEDULED, 64=DISSIDENT, 128=PROTON, 256=PHONE_SUPPORT, 512=TO_MIGRATE_ORG_KEY, 2048=DELETION_WHITELISTED
+  # ORGANIZATION_FLAGS: 1=LOYAL, 2=COVID, 8=NO_CYCLE_SCHEDULED, 64=DISSIDENT, 128=PROTON, 256=PHONE_SUPPORT, 512=TO_MIGRATE_ORG_KEY, 2048=DELETION_WHITELISTED, 32768=PASS_ONLY
   # ORGANIZATION_POLICY_ENFORCED: 0=NO, 1=YES
   # ORGANIZATION_STATE: 0=DISABLED, 1=ACTIVE, 2=DELINQUENT
   # ORGANIZATION_TWOFA_SETTING: 0=NOT_REQUIRED, 1=REQUIRED_ADMIN_ONLY, 2=REQUIRED_ALL
@@ -316,7 +313,7 @@ components:
   # SEND_MESSAGE_DIRECT_ACTION: 0=REPLY, 1=REPLY_ALL, 2=FORWARD, 3=AUTO_RESPONSE, 4=READ_RECEIPT
   # SentryCalendarInitiatives: rsvp-note=RSVP_NOTE, bookings=BOOKINGS
   # SentryCommonInitiatives: post-subscription=POST_SUBSCRIPTION, encrypted-search=ENCRYPTED_SEARCH, contact-import=CONTACT_IMPORT, event-notifier=EVENT_NOTIFIER
-  # SentryMailInitiatives: assistant=ASSISTANT, attachment-encryption-error=ATTACHMENT_ENCRYPTION_ERROR, attachment-upload-error=ATTACHMENT_UPLOAD_ERROR, composer=COMPOSER, drawer-security-center=DRAWER_SECURITY_CENTER, drawer-vpn=DRAWER_VPN, list-actions-telemetry=LIST_ACTIONS_TELEMETRY, mail-onboarding=MAIL_ONBOARDING, mail-redux-errors=MAIL_REDUX_ERRORS, migration-tool=MIGRATION_TOOL, move-actions=MOVE_ACTIONS, remove-email-trackers=REMOVE_EMAIL_TRACKERS, upsell-modals=UPSELL_MODALS, categories-view=CATEGORIES_VIEW, mail-logger=LOGGER
+  # SentryMailInitiatives: assistant=ASSISTANT, attachment-encryption-error=ATTACHMENT_ENCRYPTION_ERROR, attachment-upload-error=ATTACHMENT_UPLOAD_ERROR, composer=COMPOSER, drawer-security-center=DRAWER_SECURITY_CENTER, drawer-vpn=DRAWER_VPN, list-actions-telemetry=LIST_ACTIONS_TELEMETRY, mail-onboarding=MAIL_ONBOARDING, mail-redux-errors=MAIL_REDUX_ERRORS, migration-tool=MIGRATION_TOOL, move-actions=MOVE_ACTIONS, remove-email-trackers=REMOVE_EMAIL_TRACKERS, save-to-drive=SAVE_TO_DRIVE, upsell-modals=UPSELL_MODALS, categories-view=CATEGORIES_VIEW, mail-logger=LOGGER
   # SentryRealtimeInitiatives: realtime-sdk-switch=SDK_SWITCH
   # SERVER_FEATURES: 1=SECURE_CORE, 2=TOR, 4=P2P, 16=IPV6, 128=DOUBLE_RESTRICTION
   # ServiceAccountState: 0=Disabled, 1=Active, 2=NoTokens, 3=NoManager
@@ -365,7 +362,7 @@ components:
   # TelemetryAccountImportFlowEvents: step_load=stepLoad, step_interacted=stepInteracted, step_completed=stepCompleted, flow_finished=flowFinished, flow_error=flowError
   # TelemetryAccountOrganizationLogoUploadEvents: process_start=processStart, process_success=processSuccess, process_failure=processFailure
   # TelemetryAccountSecurityCheckupEvents: page_load=pageLoad, cohort_change.complete_recovery_multiple=completeRecoveryMultiple, cohort_change.complete_recovery_single=completeRecoverySingle, cohort_change.account_recovery_enabled=accountRecoveryEnabled
-  # TelemetryAccountSignupEvents: fe.page_load=pageLoad, user.plan_select=planSelect, user.cycle_select=cycleSelect, user.currency_select=currencySelect, user.sign_in=userSignIn, user.interact.account_create=interactAccountCreate, user.interact.upsell=interactUpsell, user.interact.password=interactPassword, user.interact.recovery=interactRecoveryKit, user.interact.download=interactDownload, be.available_external=beAvailableExternal, be.sign_in_success=beSignInSuccess, be.sign_out_success=beSignOutSuccess, be.payments_available=bePaymentMethods, fe.onboarding_start=onboardingStart, fe.onboarding_shown=onboardShown, fe.onboarding_finish=onboardFinish, fe.signup_finish=signupFinish
+  # TelemetryAccountSignupEvents: fe.page_load=pageLoad, user.plan_select=planSelect, user.plan_card_click=planCardClick, user.cycle_select=cycleSelect, user.currency_select=currencySelect, user.sign_in=userSignIn, user.interact.account_create=interactAccountCreate, user.interact.upsell=interactUpsell, user.interact.password=interactPassword, user.interact.recovery=interactRecoveryKit, user.interact.download=interactDownload, be.available_external=beAvailableExternal, be.sign_in_success=beSignInSuccess, be.sign_out_success=beSignOutSuccess, be.payments_available=bePaymentMethods, fe.onboarding_start=onboardingStart, fe.onboarding_shown=onboardShown, fe.onboarding_finish=onboardFinish, fe.signup_finish=signupFinish
   # TelemetryAlwaysOnUpsellEvents: click_upsell_button=clickUpsellButton, click_top_navbar=clickTopNavbar, close_offer=closeOffer, user_subscribed=userSubscribed
   # TelemetryAppSwitcher: dropdown_app_click=dropdown_app_click
   # TelemetryB2BOnboardingEvents: modal_displayed=modal_displayed, click_modal_item=click_modal_item, hide_navbar_button=hide_navbar_button
@@ -379,7 +376,7 @@ components:
   # TelemetryContentSearchEvents: query_completed=query_completed, result_opened=result_opened, result_action=result_action, search_session_completed=search_session_completed
   # TelemetryContentSearchIndexEvents: mailbox_index_completed=mailbox_index_completed
   # TelemetryDesktopEvents: client_first_launch=client_first_launch
-  # TelemetryDocsEditorEvents: table_of_contents.available=table_of_contents_available, table_of_contents.opened=table_of_contents_opened, table_of_contents.heading_clicked=table_of_contents_heading_clicked
+  # TelemetryDocsEditorEvents: table_of_contents.available=table_of_contents_available, table_of_contents.opened=table_of_contents_opened, table_of_contents.heading_clicked=table_of_contents_heading_clicked, subscript.applied=subscript_applied, superscript.applied=superscript_applied
   # TelemetryDocsEvents: suggestion.created=suggestion_created, suggestion.resolved=suggestion_resolved, suggestion.comment=suggestion_commented
   # TelemetryDocsHomepageEvents: document.opened=document_opened, document.opened_in_trash=document_opened_in_trash, document.created=document_created, document.shared=document_shared, document.trashed=document_trashed, document.restored=document_restored, document.permanently_deleted=document_permanently_deleted, document.renamed=document_renamed, document.moved=document_moved, document.source.opened=document_source_opened, sorting.changed.to_name=sorting_changed_to_name, sorting.changed.to_time=sorting_changed_to_time, sorting.changed.to_owner=sorting_changed_to_owner, sorting.changed.to_location=sorting_changed_to_location, invite.accepted=invite_accepted, invite.rejected=invite_rejected, drive.opened=drive_opened
   # TelemetryDriveWebFeature: drive_web_feature_performance_unauth=performance, drive_web_actions_unauth=actions
@@ -406,7 +403,7 @@ components:
   # TelemetryMailPostSignupZeroNinetyNineEvents: automatic_modal_open=automaticModalOpen, click_top_navbar=clickTopNavbar, click_upsell_button=clickUpsellButton, close_offer=closeOffer, click_hide_offer=clickHideOffer, user_subscribed=userSubscribed
   # TelemetryMailSelectAllEvents: button_move_to_archive=button_move_to_archive, button_move_to_trash=button_move_to_trash, banner_move_to=banner_move_to, banner_label_as=banner_label_as, banner_mark_as_read=banner_mark_as_read, banner_mark_as_unread=banner_mark_as_unread, banner_permanent_delete=banner_permanent_delete
   # TelemetryMailTrial2024UpsellModal: no_thanks=noThanks, close_modal=closeModal, upsell=upsell
-  # TelemetryMeasurementGroups: account.any.signup=accountSignup, account.web.org_logo_upload=accountOrgLogoUpload, account.web.security_checkup=accountSecurityCheckup, account.web.safety_review_ctr=accountSafetyReviewCtr, account.web.safety_review_score_diff=accountSafetyReviewScoreDiff, account.web.recovery_settings=accountRecoverySettings, account.web.password_reminder=accountPasswordReminder, account.web.reset_password=accountResetPassword, account.web.unauth_lost_2fa=accountUnauthLost2FA, account.web.dashboard=accountDashboard, account.web.upgrade_page=accountUpgradePage, any.web.referral_discover=referralDiscover, any.web.always_on_upsell=alwaysOnUpsell, calendar.web.ics_surgery=calendarIcsSurgery, calendar.client=calendarClient, calendar.web.timezone_selector=calendarTimeZoneSelector, calendar.web.video_conferencing=calendarVideoConferencing, meet.web.meet_funnel_telemetry=meetFunnelTelemetry, meet.web.actions=meetActions, meet.web.dashboard=meetDashboard, meet.web.performance=meetPerformance, account.web.cancellation=accountCancellation, account.web.cancellation_feedback_first=accountCancellationFeedbackFirst, any.web.settings_heart_beat=settingsHeartBeat, any.web.calendar_settings_heart_beat=calendarSettingsHeartBeat, any.web.calendar_invite=calendarInvite, any.web.key_transparency=keyTransparency, any.web.subscription_modal=subscriptionModal, any.web.paid_users_nudge=paidUsersNudge, mail.web.privacy_dropdown=mailPrivacyDropdown, mail.web.select_all=mailSelectAll, mail.web.snooze=mailSnooze, mail.web.signup=mailSignup, mail.web.composer_assistant=mailComposerAssistant, mail.web.lumo=mailLumo, mail.web.one_time_code=mailOneTimeCode, mail.web.proton_tips=mailProtonTips, any.web.post_subscription_tour_events=postSubscriptionTourEvents, mail.desktop.default_mailto=mailDesktopDefaultMailto, mail.desktop.daily_stats=mailDesktopDailyStats, mail.web.clicks_mail_actions=mailActions, mail.web.list_settings=mailListSettings, mail.web.post_signup_one_dollar=mailPostSignupOneDollar, mail.web.post_signup_zero_ninety_nine=mailPostSignupZeroNinetyNine, mail.web.paging_controls=mailPagingControls, mail.web.expand_blockquotes=mailExpandBlockquotes, mail.any.categories_view=categoriesView, mail.any.signup_onboarding=mailOnboarding, mail.any.signup_onboarding_account_poc=mailSignupOnboardingPoc, mail.web.pass_nudge=passNudge, mail.any.search=contentSearch, mail.any.search_index=contentSearchIndex, mail.web.newsletter_subscriptions=mailNewsletterSubscriptions, mail.web.composer_bookings=mailComposerBookings, any.web.unlimited_offer_2025=unlimitedOffer2025, any.web.unlimited_to_duo_offer=unlimitedToDuoOffer, any.web.unlimited_to_duo_discounted_offer=unlimitedToDuoDiscountedOffer, mail.es_migration_tool=esMigrationTool, any.web.security_center=securityCenter, any.web.vpn_drawer=vpnDrawer, payments.flow=paymentsFlow, drive.web.feature_performance_unauth=driveWebFeaturePerformance, drive.web.actions_unauth=driveWebActions, drive.web.post_signup_one_dollar=drivePostSignupOneDollar, any.web.collapsible_left_sidebar=collapsibleLeftSidebar, any.web.smart_banner=smartBanner, common.any.client_installs=clientInstalls, any.web.client_search=clientSearch, any.web.b2b_onboarding=b2bOnboarding, mail.any.bring_your_own_email=mailBringYourOwnEmail, any.web.account_import_flow=accountImportFlow, any.web.app_switcher=appSwitcher, account.web.explore_apps=accountExploreApps, any.web.prevent_wasm_loading=preventWasmLoading, common.web.suggestions=docsSuggestions, drive.docs.homepage=docsHomepage, drive.docs.editor=docsEditor, vpn.any.tv_signin=vpnTv, vpn.web.always_on_policy=vpnAlwaysOnPolicy, vpn.web.b2b_user_activity=vpnB2bUserActivity, mail.common.foreground_activity=mailForegroundActivity
+  # TelemetryMeasurementGroups: account.any.signup=accountSignup, account.web.org_logo_upload=accountOrgLogoUpload, account.web.security_checkup=accountSecurityCheckup, account.web.safety_review_ctr=accountSafetyReviewCtr, account.web.safety_review_score_diff=accountSafetyReviewScoreDiff, account.web.recovery_settings=accountRecoverySettings, account.web.password_reminder=accountPasswordReminder, account.web.reset_password=accountResetPassword, account.web.unauth_lost_2fa=accountUnauthLost2FA, account.web.dashboard=accountDashboard, account.web.upgrade_page=accountUpgradePage, any.web.referral_discover=referralDiscover, any.web.always_on_upsell=alwaysOnUpsell, calendar.web.ics_surgery=calendarIcsSurgery, calendar.client=calendarClient, calendar.web.timezone_selector=calendarTimeZoneSelector, calendar.web.video_conferencing=calendarVideoConferencing, meet.web.meet_funnel_telemetry=meetFunnelTelemetry, meet.web.actions=meetActions, meet.web.dashboard=meetDashboard, meet.web.performance=meetPerformance, account.web.cancellation=accountCancellation, account.web.cancellation_feedback_first=accountCancellationFeedbackFirst, any.web.settings_heart_beat=settingsHeartBeat, any.web.calendar_settings_heart_beat=calendarSettingsHeartBeat, any.web.calendar_invite=calendarInvite, any.web.key_transparency=keyTransparency, any.web.subscription_modal=subscriptionModal, any.web.paid_users_nudge=paidUsersNudge, mail.web.privacy_dropdown=mailPrivacyDropdown, mail.web.select_all=mailSelectAll, mail.web.snooze=mailSnooze, mail.web.signup=mailSignup, mail.web.composer_assistant=mailComposerAssistant, mail.web.lumo=mailLumo, mail.web.one_time_code=mailOneTimeCode, mail.web.proton_tips=mailProtonTips, any.web.post_subscription_tour_events=postSubscriptionTourEvents, mail.desktop.default_mailto=mailDesktopDefaultMailto, mail.desktop.daily_stats=mailDesktopDailyStats, mail.web.clicks_mail_actions=mailActions, mail.web.list_settings=mailListSettings, mail.web.post_signup_one_dollar=mailPostSignupOneDollar, mail.web.post_signup_zero_ninety_nine=mailPostSignupZeroNinetyNine, mail.web.paging_controls=mailPagingControls, mail.web.expand_blockquotes=mailExpandBlockquotes, mail.any.categories_view=categoriesView, mail.any.signup_onboarding=mailOnboarding, mail.any.signup_onboarding_account_poc=mailSignupOnboardingPoc, mail.web.pass_nudge=passNudge, mail.any.search=contentSearch, mail.any.search_index=contentSearchIndex, mail.web.newsletter_subscriptions=mailNewsletterSubscriptions, mail.web.composer_bookings=mailComposerBookings, any.web.unlimited_offer_2025=unlimitedOffer2025, any.web.unlimited_to_duo_offer=unlimitedToDuoOffer, any.web.unlimited_to_duo_discounted_offer=unlimitedToDuoDiscountedOffer, mail.es_migration_tool=esMigrationTool, any.web.security_center=securityCenter, any.web.vpn_drawer=vpnDrawer, drive.web.feature_performance_unauth=driveWebFeaturePerformance, drive.web.actions_unauth=driveWebActions, drive.web.post_signup_one_dollar=drivePostSignupOneDollar, any.web.collapsible_left_sidebar=collapsibleLeftSidebar, any.web.smart_banner=smartBanner, common.any.client_installs=clientInstalls, any.web.client_search=clientSearch, any.web.b2b_onboarding=b2bOnboarding, mail.any.bring_your_own_email=mailBringYourOwnEmail, any.web.account_import_flow=accountImportFlow, any.web.app_switcher=appSwitcher, account.web.explore_apps=accountExploreApps, any.web.prevent_wasm_loading=preventWasmLoading, common.web.suggestions=docsSuggestions, drive.docs.homepage=docsHomepage, drive.docs.editor=docsEditor, vpn.any.tv_signin=vpnTv, vpn.web.always_on_policy=vpnAlwaysOnPolicy, vpn.web.b2b_user_activity=vpnB2bUserActivity, mail.common.foreground_activity=mailForegroundActivity
   # TelemetryMeetActionsEvents: prejoin_viewed=prejoin_viewed, display_name_entered=display_name_entered, waiting_room_toggled=waiting_room_toggled, waiting_room_retry_clicked=waiting_room_retry_clicked, desktop_app_banner_shown=desktop_app_banner_shown, desktop_app_banner_clicked=desktop_app_banner_clicked, join_clicked=join_clicked, mic_toggled=mic_toggled, camera_toggled=camera_toggled, device_selected=device_selected, camera_rotated=camera_rotated, mic_test_completed=mic_test_completed, speaker_test_completed=speaker_test_completed, permission_requested=permission_requested, permission_blocked_modal_shown=permission_blocked_modal_shown, no_device_detected=no_device_detected, noise_cancellation_toggled=noise_cancellation_toggled, background_effect_selected=background_effect_selected, custom_background_uploaded=custom_background_uploaded, custom_background_deleted=custom_background_deleted, screen_share_toggled=screen_share_toggled, screen_share_leave_warning_answered=screen_share_leave_warning_answered, picture_in_picture_toggled=picture_in_picture_toggled, layout_changed=layout_changed, self_view_toggled=self_view_toggled, incoming_video_toggled=incoming_video_toggled, participant_list_toggled=participant_list_toggled, participant_muted_by_host=participant_muted_by_host, participant_removed=participant_removed, host_assigned=host_assigned, hand_lowered_by_host=hand_lowered_by_host, waiting_room_admission_handled=waiting_room_admission_handled, poor_connection_indicator_shown=poor_connection_indicator_shown, chat_toggled=chat_toggled, chat_reaction_sent=chat_reaction_sent, chat_mention_used=chat_mention_used, chat_scrolled_to_message=chat_scrolled_to_message, emoji_reaction_sent=emoji_reaction_sent, hand_raise_toggled=hand_raise_toggled, captions_toggled=captions_toggled, captions_failed=captions_failed, recording_toggled=recording_toggled, recording_upsell_shown=recording_upsell_shown, recording_upsell_clicked=recording_upsell_clicked, recording_download_prompt_answered=recording_download_prompt_answered, settings_opened=settings_opened, meeting_lock_toggled=meeting_lock_toggled, meeting_details_opened=meeting_details_opened, connection_lost_modal_shown=connection_lost_modal_shown, connection_lost_modal_answered=connection_lost_modal_answered, audio_playback_recovered=audio_playback_recovered
   # TelemetryMeetDashboardEvents: dashboard_viewed=dashboard_viewed, meeting_started_instant=meeting_started_instant, join_with_link_opened=join_with_link_opened, join_with_link_submitted=join_with_link_submitted, schedule_meeting_opened=schedule_meeting_opened, meeting_scheduled=meeting_scheduled, room_created=room_created, room_edited=room_edited, meeting_deleted=meeting_deleted, meeting_link_copied=meeting_link_copied, personal_link_rotated=personal_link_rotated, upsell_banner_shown=upsell_banner_shown, upsell_banner_clicked=upsell_banner_clicked, recordings_page_viewed=recordings_page_viewed, recording_downloaded=recording_downloaded, recording_deleted=recording_deleted, sign_in_clicked=sign_in_clicked, sign_up_clicked=sign_up_clicked
   # TelemetryMeetFunnelTelemetry: spotlight_displayed=spotlight_displayed, explore_meet_clicked=explore_meet_clicked, meeting_created=meeting_created, meet_opened=meet_opened
@@ -415,7 +412,6 @@ components:
   # TelemetryPassExtensionEvents: fe.pass_extension_installed=pass_extension_installed
   # TelemetryPassNudgeEvents: banner_display=banner_display, banner_interaction=banner_interaction, pass_cta_click=pass_cta_click
   # TelemetryPasswordReminderEvents: banner_display=banner_display, open=open, success=success, wrong_password=wrong_password, api_error=api_error, close=close, dismiss=dismiss, forgot_password_exit=forgot_password_exit, enable=enable, disable=disable, enforcement_enable=enforcement_enable, enforcement_disable=enforcement_disable
-  # TelemetryPaymentsEvents: load_payment=load_payment, payment_attempt=payment_attempt, payment_success=payment_success, payment_failure=payment_failure
   # TelemetryPostSubscriptionTourEvents: post_subscription_action=post_subscription_action, start_feature_tour=start_feature_tour, quit_feature_tour=quit_feature_tour, finish_feature_tour=finish_feature_tour, replaced_default_short_domain_address=replaced_default_short_domain_address
   # TelemetryPreventWasmLoading: wasm_unsupported=wasm_unsupported, wasm_loading=wasm_loading, wasm_failed=wasm_failed
   # TelemetryProtonTipsEvents: tip_displayed=tipDispayed, cta_clicked=CTAButtonClicked, tip_change_state=tipChangeState, close_button_clicked=closeButtonClicked, tip_snoozed=tipSnoozed
@@ -436,11 +432,6 @@ components:
   # TelemetryVpnB2bUserActivityEvents: upsell_shown=upsell_shown, upsell_learn_more_clicked=upsell_learn_more_clicked, upsell_upgrade_started=upsell_upgrade_started, upsell_upgrade_success=upsell_upgrade_success, enable_clicked=enable_clicked
   # TelemetryVPNDrawerEvents: tooltip_displayed=tooltip_displayed, tooltip_clicked=tooltip_clicked, tooltip_dismissed=tooltip_dismissed, drawer_displayed=drawer_displayed, download_clicked=download_clicked, status_changed=status_changed
   # TelemetryVpnTvEvents: tv_auth_initiated=tvAuthInitiated
-  # ThemeFeatureSetting: 0=DEFAULT, 1=SCROLLBARS_OFF, 2=ANIMATIONS_OFF
-  # ThemeFontFaceSetting: 0=DEFAULT, 1=SYSTEM, 2=ARIAL, 3=TIMES, 4=DYSLEXIC, 5=ATKINSON
-  # ThemeFontSizeSetting: 0=DEFAULT, 1=X_SMALL, 2=SMALL, 3=LARGE, 4=X_LARGE
-  # ThemeModeSetting: 0=Auto, 1=Dark, 2=Light
-  # ThemeTypes: 0=Duotone, 1=Carbon, 2=Snow, 3=Monokai, 4=ContrastLight, 5=Legacy, 6=Classic, 7=ContrastDark, 8=PassDark, 9=Storefront, 10=WalletLight, 11=StorefrontWallet, 12=PassLight, 13=WalletDark, 14=LumoLight, 15=LumoDark
   # TransactionState: 0=SUCCESS, 1=VOIDED, 2=FAILURE, 3=TIMEOUT, 4=NEEDS_ATTENTION, 5=REFUNDED, 6=CHARGEBACK
   # TransactionType: 0=AUTHORIZATION, 1=PAYMENT, 2=REFUND, 3=PAYMENT_REVERSAL, 4=CURRENCY_CONVERSION, 5=CREDIT, 6=GIFT_CARD, 7=BANK_TRANSFER, 8=BITCOIN, 9=CASH, 10=CHARGEBACK, 11=CREDIT_TRANSFER, 12=MIGRATION, 13=ADJUSTMENT_CREDIT, 14=TEST_CREDIT, 15=PREPAYMENT
   # TrialType: 0=ReferralProgram, 1=FamilyPlan, 2=Manual
@@ -2067,6 +2058,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
       x-expected-errors: [all]
+  /auth/v4/recovery/devices:
+    post:
+      tags: [Auth]
+      summary: Add Recovery Auth Device Config
+      operationId: addRecoveryAuthDeviceConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Name
+                - ActivationToken
+                - ConfirmationCodeVersion
+              properties:
+                Name:
+                  type: string
+                ActivationToken:
+                  type: string
+                ConfirmationCodeVersion:
+                  type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /auth/v4/recovery/devices/{DeviceID}/associate:
+    post:
+      tags: [Auth]
+      summary: Associate Recovery Auth Device Config
+      operationId: associateRecoveryAuthDeviceConfig
+      parameters:
+        - name: DeviceID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - DeviceToken
+              properties:
+                DeviceToken:
+                  type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /auth/v4/reminder:
     delete:
       tags: [Auth]
@@ -6589,6 +6636,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /core/v4/member/reset:
+    post:
+      tags: [Core]
+      summary: Reset Non Private Member
+      operationId: resetNonPrivateMember
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Username
+                - Token
+              properties:
+                Username:
+                  type: string
+                Token:
+                  type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /core/v4/members:
     get:
       tags: [Core]
@@ -6958,6 +7030,41 @@ paths:
           required: true
           schema:
             type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /core/v4/members/{MemberID}/recovery/devices/reset:
+    post:
+      tags: [Core]
+      summary: Activate Member Recovery Auth Device Config
+      operationId: activateMemberRecoveryAuthDeviceConfig
+      parameters:
+        - name: MemberID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - AuthDeviceID
+                - EncryptedSecret
+                - UserKeys
+              properties:
+                AuthDeviceID:
+                  type: string
+                EncryptedSecret:
+                  type: string
+                UserKeys:
+                  type: array
+                  items: {}
       responses:
         "200":
           description: Success
@@ -7716,6 +7823,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /core/v4/organizations/members/without-recovery/count:
+    get:
+      tags: [Core]
+      summary: Get Members Without Recovery Count
+      operationId: getMembersWithoutRecoveryCount
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /core/v4/organizations/members/without-recovery/remind:
+    post:
+      tags: [Core]
+      summary: Send Recovery Method Reminder
+      operationId: sendRecoveryMethodReminder
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /core/v4/organizations/membership:
     delete:
       tags: [Core]
@@ -7872,6 +8003,8 @@ paths:
                 PasswordReminderEnforced:
                   type: boolean
                 LumoApiEnabled:
+                  type: boolean
+                AdminOptionalForPasswordChange:
                   type: boolean
                 AllowedProducts:
                   type: array
@@ -9111,8 +9244,6 @@ paths:
                 PasswordReminderOptOut:
                   type: string
                 Fido2CredentialsPinOptIn:
-                  type: string
-                LumoApiEnabled:
                   type: string
                 PersistPasswordScope:
                   type: boolean
@@ -22107,6 +22238,16 @@ paths:
       tags: [Mail]
       summary: Dismiss Onboarding Survey
       operationId: dismissOnboardingSurvey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Variant
+              properties:
+                Variant:
+                  type: string
       responses:
         "200":
           description: Success
@@ -22125,11 +22266,23 @@ paths:
             schema:
               type: object
               required:
-                - JoinReason
-                - PreviousProviders
+                - Variant
               properties:
-                JoinReason:
+                Variant:
                   type: string
+                HeardFrom:
+                  type: string
+                HeardFromDetail:
+                  type: string
+                  description: Free text sent to the backend unencrypted.
+                PlannedUse:
+                  type: string
+                PlannedUseDetail:
+                  type: string
+                  description: Free text sent to the backend unencrypted.
+                JoinReasons:
+                  type: array
+                  items: {}
                 JoinReasonDetail:
                   type: string
                   description: Free text sent to the backend unencrypted.
@@ -30368,6 +30521,8 @@ paths:
                   type: string
                 StartTrial:
                   type: boolean
+                AutoRenew:
+                  type: integer
                 VatId:
                   type: string
                 ProvisioningToken:
