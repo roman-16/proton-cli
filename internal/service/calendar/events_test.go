@@ -659,3 +659,34 @@ func TestCandidatesOfferASeriesAheadOfItsOccurrences(t *testing.T) {
 		t.Errorf("the series reads %q", got[0].Label)
 	}
 }
+
+func TestEventsNamedByTheStartOfTheirIDs(t *testing.T) {
+	const (
+		cal     = "cA1bC2dE3fG4hI5jK6lM7nO8pQ9rS0tU1vW2xY3zA4bC5dE6fG7hI8jK9lM0nO1pQ2rS3tU4vW5xY6zA7bC8dE9fG0hI1j=="
+		dentist = "dN1eT2iS3tA4pP5oI6nT7mE8nT9xX0yY1zZ2aA3bB4cC5dD6eE7fF8gG9hH0iI1jJ2kK3lL4mM5nN6oO7pP8qQ9rR0sS1t=="
+		standup = "sT1aN2dU3pS4eR5iE6sX7yY8zZ9aA0bB1cC2dD3eE4fF5gG6hH7iI8jJ9kK0lL1mM2nN3oO4pP5qQ6rR7sS8tT9uU0vV1w=="
+	)
+	start := time.Date(2027, 3, 1, 9, 0, 0, 0, time.UTC)
+	events := []Event{
+		{CalendarID: cal, EventID: dentist, Title: "Dentist", Start: start},
+		{CalendarID: cal, EventID: standup, Title: "Standup " + dentist[:8], Start: start, Occurrence: "2027-03-01T09:00"},
+		{CalendarID: cal, EventID: standup, Title: "Standup " + dentist[:8], Start: start.AddDate(0, 0, 7), Occurrence: "2027-03-08T09:00"},
+	}
+	for _, tc := range []struct {
+		needle string
+		want   []string
+	}{
+		{dentist[:8], []string{dentist}},
+		{cal[:8] + "/" + standup[:8], []string{standup}},
+		{standup[:8], []string{standup}},
+		{"standup", []string{standup, standup}},
+	} {
+		var got []string
+		for _, e := range eventsNamedBy(events, tc.needle) {
+			got = append(got, e.EventID)
+		}
+		if strings.Join(got, ",") != strings.Join(tc.want, ",") {
+			t.Errorf("eventsNamedBy(%q) = %d events %v, want %d", tc.needle, len(got), got, len(tc.want))
+		}
+	}
+}

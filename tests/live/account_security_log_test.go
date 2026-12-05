@@ -18,6 +18,7 @@ import (
 // working, since an account that has never been signed in to from a browser has
 // nothing recorded.
 func TestAccountSecurityLogList(t *testing.T) {
+	lane(t)
 	stdout, stderr := runOKStderr(t, "account", "security-log", "list")
 	answer := stdout + stderr
 	if !strings.Contains(answer, "No events.") && !strings.Contains(answer, "EVENT") {
@@ -42,6 +43,7 @@ func TestAccountSecurityLogList(t *testing.T) {
 // What `get` answers is the state both toggles are in, and how much there is to
 // lose by turning the first one off.
 func TestAccountSecurityLogGet(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "security-log", "get")
 	for _, want := range []string{"Status:", "Detailed:", "Events:"} {
 		assertContains(t, stdout, want)
@@ -60,6 +62,7 @@ func TestAccountSecurityLogGet(t *testing.T) {
 
 // The count `get` reports is the whole log, whatever page a listing asked for.
 func TestAccountSecurityLogCountsEveryEvent(t *testing.T) {
+	lane(t)
 	state := runJSON(t, "account", "security-log", "get")
 	events, ok := state["events"].(float64)
 	if !ok {
@@ -75,6 +78,7 @@ func TestAccountSecurityLogCountsEveryEvent(t *testing.T) {
 // one toggle here a run may work: it changes what is written from now on and
 // leaves what is already written alone.
 func TestAccountSecurityLogDetailedRoundTrip(t *testing.T) {
+	lane(t)
 	if runJSON(t, "account", "security-log", "get")["detailed"] == "on" {
 		t.Fatal("the primary account records IP addresses, and this test turns that on itself;" +
 			" run `proton --profile primary account security-log disable --detailed`")
@@ -102,6 +106,7 @@ func TestAccountSecurityLogDetailedRoundTrip(t *testing.T) {
 // A toggle already in the position asked for is a refusal rather than a request
 // that changes nothing.
 func TestAccountSecurityLogRefusesWhatIsAlreadyTheCase(t *testing.T) {
+	lane(t)
 	state := runJSON(t, "account", "security-log", "get")
 	if state["status"] != "on" {
 		t.Fatal("the primary account records sign-ins, and the tests here read them;" +
@@ -124,6 +129,7 @@ func TestAccountSecurityLogRefusesWhatIsAlreadyTheCase(t *testing.T) {
 // Turning the log off would take its events with it, so it is refused while
 // there are any and says which command removes them.
 func TestAccountSecurityLogRefusesToDisableWhileItHoldsEvents(t *testing.T) {
+	lane(t)
 	events, _ := runJSON(t, "account", "security-log", "get")["events"].(float64)
 	if events == 0 {
 		t.Fatal("the primary account's log is empty, so there is nothing for this to protect;" +
@@ -140,6 +146,7 @@ func TestAccountSecurityLogRefusesToDisableWhileItHoldsEvents(t *testing.T) {
 // The preview of a wipe, which is as far as a run may go: it counts what would
 // go and sends nothing.
 func TestAccountSecurityLogDeleteDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "account", "security-log", "delete")
 	assertContains(t, stderr, "Dry run")
 	assertContains(t, stderr, "event")

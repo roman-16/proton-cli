@@ -30,6 +30,7 @@ const (
 )
 
 func TestAccountPasswordRoundTrip(t *testing.T) {
+	alone(t)
 	newFile := passwordFile(t, primaryTestPassword)
 	original := accounts[account.Primary].passwordFile
 
@@ -66,6 +67,7 @@ func TestAccountPasswordRoundTrip(t *testing.T) {
 // rest of the run depends on: this account's keys are opened by its second
 // password, and nothing here touches that.
 func TestAccountPasswordChangesTheLoginPasswordInTwoPasswordMode(t *testing.T) {
+	alone(t)
 	newFile := passwordFile(t, secondaryTestPassword)
 	original := accounts[account.Secondary].passwordFile
 
@@ -101,6 +103,7 @@ func TestAccountPasswordChangesTheLoginPasswordInTwoPasswordMode(t *testing.T) {
 // both files at one secret amounts to. It is judged from the two files, so it
 // costs no request.
 func TestAccountPasswordRefusesTheOneItReplaces(t *testing.T) {
+	alone(t)
 	file := accounts[account.Primary].passwordFile
 	_, stderr, code := run(t, "account", "settings", "password", "set",
 		"--password-file", file, "--new-password-file", file)
@@ -112,6 +115,7 @@ func TestAccountPasswordRefusesTheOneItReplaces(t *testing.T) {
 
 // A preview asks for nothing and changes nothing.
 func TestAccountPasswordDryRunAsksForNothing(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "account", "settings", "password", "set", "--dry-run")
 	assertContains(t, stderr, "Dry run")
 	for _, prompt := range []string{"Current password:", "New password:"} {

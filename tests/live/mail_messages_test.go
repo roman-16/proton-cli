@@ -12,6 +12,7 @@ import (
 )
 
 func TestMailMessagesList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "messages", "list")
 	assertContains(t, stdout, "ID")
 	assertContains(t, stdout, "FROM")
@@ -19,10 +20,12 @@ func TestMailMessagesList(t *testing.T) {
 }
 
 func TestMailMessagesListSent(t *testing.T) {
+	lane(t)
 	runOK(t, "mail", "messages", "list", "--folder", "sent")
 }
 
 func TestMailMessagesListJSONFieldNames(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "mail", "messages", "list", "--limit", "1")
 	msgs, ok := data["messages"].([]interface{})
 	if !ok {
@@ -39,6 +42,7 @@ func TestMailMessagesListJSONFieldNames(t *testing.T) {
 }
 
 func TestMailMessagesListPageSize(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "mail", "messages", "list", "--limit", "3")
 	msgs := data["messages"].([]interface{})
 	if len(msgs) > 3 {
@@ -47,10 +51,12 @@ func TestMailMessagesListPageSize(t *testing.T) {
 }
 
 func TestMailMessagesListUnreadFlag(t *testing.T) {
+	lane(t)
 	runOK(t, "mail", "messages", "list", "--unread")
 }
 
 func TestMailMessagesListWholeCollection(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "mail", "messages", "list", "--folder", "all", "--limit", "0")
 	msgs := data["messages"].([]interface{})
 	if total, ok := data["total"].(float64); !ok || int(total) != len(msgs) {
@@ -65,6 +71,7 @@ func TestMailMessagesListWholeCollection(t *testing.T) {
 }
 
 func TestMailMessagesListWiderThanAPage(t *testing.T) {
+	lane(t)
 	const want = 160
 	data := runJSON(t, "mail", "messages", "list", "--folder", "all", "--limit", "160")
 	msgs := data["messages"].([]interface{})
@@ -81,6 +88,7 @@ func TestMailMessagesListWiderThanAPage(t *testing.T) {
 }
 
 func TestMailMessagesListFooterSinglePage(t *testing.T) {
+	lane(t)
 	const stillArriving = 32
 	data := runJSON(t, "mail", "messages", "list", "--limit", "1")
 	total, ok := data["total"].(float64)
@@ -98,6 +106,7 @@ func TestMailMessagesListFooterSinglePage(t *testing.T) {
 }
 
 func TestMailMessagesListFooterMidPagination(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--limit", "1")
 	last := footerOf(stderr)
 	if !strings.Contains(last, "--page 1") && !strings.Contains(last, "single page") && !strings.Contains(last, "last page") {
@@ -106,6 +115,7 @@ func TestMailMessagesListFooterMidPagination(t *testing.T) {
 }
 
 func TestMailMessagesListJSONPaginationFields(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "mail", "messages", "list", "--limit", "1")
 	for _, key := range []string{"total", "page", "page_size", "has_more", "messages"} {
 		if _, ok := data[key]; !ok {
@@ -115,6 +125,7 @@ func TestMailMessagesListJSONPaginationFields(t *testing.T) {
 }
 
 func TestMailMessagesListFilteredFooterPages(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "mail", "messages", "list",
 		"--folder", "all", "--keyword", "proton", "--limit", "5")
 	last := footerOf(stderr)
@@ -127,6 +138,7 @@ func TestMailMessagesListFilteredFooterPages(t *testing.T) {
 }
 
 func TestMailMessagesListEmptyFilterFooter(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--folder", "all",
 		"--keyword", "xyz-no-match-"+testID())
 	if !strings.Contains(stderr, "No messages match.") {
@@ -135,18 +147,22 @@ func TestMailMessagesListEmptyFilterFooter(t *testing.T) {
 }
 
 func TestMailMessagesListKeyword(t *testing.T) {
+	lane(t)
 	runOK(t, "mail", "messages", "list", "--folder", "all", "--keyword", "proton")
 }
 
 func TestMailMessagesListFrom(t *testing.T) {
+	lane(t)
 	runOK(t, "mail", "messages", "list", "--folder", "all", "--from", selfEmail())
 }
 
 func TestMailMessagesListDateRange(t *testing.T) {
+	lane(t)
 	runOK(t, "mail", "messages", "list", "--folder", "all", "--after", "2020-01-01", "--before", "2099-12-31")
 }
 
 func TestMailMessagesListEmptyFilter(t *testing.T) {
+	lane(t)
 	_, _, code := run(t, "mail", "messages", "list", "--folder", "all", "--keyword", "xyz-nothing-xxxyyy-"+testID())
 	if code != 0 {
 		t.Fatalf("search with no results should exit 0, got %d", code)
@@ -154,6 +170,7 @@ func TestMailMessagesListEmptyFilter(t *testing.T) {
 }
 
 func TestMailListFromZeroResultsHint(t *testing.T) {
+	lane(t)
 	needle := "no-such-sender-" + testID()
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--folder", "all", "--from", needle)
 	if !strings.Contains(stderr, "--from matches the address only") {
@@ -165,6 +182,7 @@ func TestMailListFromZeroResultsHint(t *testing.T) {
 }
 
 func TestMailListToZeroResultsHint(t *testing.T) {
+	lane(t)
 	needle := "no-such-rcpt-" + testID()
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--folder", "all", "--to", needle)
 	if !strings.Contains(stderr, "--to matches the address only") {
@@ -176,6 +194,7 @@ func TestMailListToZeroResultsHint(t *testing.T) {
 }
 
 func TestMailListFromKeywordSuppressesHint(t *testing.T) {
+	lane(t)
 	needle := "impossible-" + testID()
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--folder", "all",
 		"--from", needle, "--keyword", "alsoimpossible-"+testID())
@@ -185,6 +204,7 @@ func TestMailListFromKeywordSuppressesHint(t *testing.T) {
 }
 
 func TestMailListFromHitsNoHint(t *testing.T) {
+	lane(t)
 	plainMail(t)
 	var stderr string
 	for attempt := 0; attempt < 8; attempt++ {
@@ -200,6 +220,7 @@ func TestMailListFromHitsNoHint(t *testing.T) {
 }
 
 func TestMailListFromQuietSuppressesHint(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--quiet", "mail", "messages", "list", "--folder", "all",
 		"--from", "no-such-sender-"+testID())
 	if strings.Contains(stderr, "matches the address only") {
@@ -208,6 +229,7 @@ func TestMailListFromQuietSuppressesHint(t *testing.T) {
 }
 
 func TestMailMessagesSendAndReadText(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 
 	stdout := runOK(t, "mail", "messages", "get", "--", msgID)
@@ -218,6 +240,7 @@ func TestMailMessagesSendAndReadText(t *testing.T) {
 }
 
 func TestMailMessagesReadByRef(t *testing.T) {
+	lane(t)
 	_, _, subject := plainMail(t)
 
 	// Proton's search index is populated asynchronously, so the message may
@@ -242,6 +265,7 @@ func TestMailMessagesReadByRef(t *testing.T) {
 }
 
 func TestMailMessagesReadNotFound(t *testing.T) {
+	lane(t)
 	_, _, code := run(t, "mail", "messages", "get", "no-such-msg-"+testID())
 	if code != 3 {
 		t.Errorf("expected exit 3 (not-found), got %d", code)
@@ -249,13 +273,12 @@ func TestMailMessagesReadNotFound(t *testing.T) {
 }
 
 func TestMailMessagesMarkReadUnread(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 
 	runOK(t, "mail", "messages", "mark", "unread", "--", msgID)
-	data := runJSON(t, "mail", "messages", "list", "--unread", "--limit", "50")
-	msgs := data["messages"].([]interface{})
 	found := false
-	for _, m := range msgs {
+	for _, m := range listAll(t, "mail", "messages", "list", "--unread") {
 		if m.(map[string]interface{})["id"].(string) == msgID {
 			found = true
 			break
@@ -266,9 +289,7 @@ func TestMailMessagesMarkReadUnread(t *testing.T) {
 	}
 
 	runOK(t, "mail", "messages", "mark", "read", "--", msgID)
-	data = runJSON(t, "mail", "messages", "list", "--unread", "--limit", "50")
-	msgs = data["messages"].([]interface{})
-	for _, m := range msgs {
+	for _, m := range listAll(t, "mail", "messages", "list", "--unread") {
 		if m.(map[string]interface{})["id"].(string) == msgID {
 			t.Error("message should NOT be in --unread list after mark read")
 		}
@@ -276,6 +297,7 @@ func TestMailMessagesMarkReadUnread(t *testing.T) {
 }
 
 func TestMailMessagesMarkLegitimate(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 
 	runOK(t, "mail", "messages", "mark", "legitimate", "--", msgID)
@@ -287,6 +309,7 @@ func TestMailMessagesMarkLegitimate(t *testing.T) {
 }
 
 func TestMailMessagesListStarredFilter(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 	runOK(t, "mail", "messages", "star", "--", msgID)
 	cleanupRun(t, "Unstar: proton mail messages unstar "+msgID,
@@ -320,6 +343,7 @@ func starred(m map[string]interface{}) bool {
 }
 
 func TestMailMessagesListACustomFolderByName(t *testing.T) {
+	lane(t)
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	if name == "" {
 		t.Fatal("the folder fixture has no name")
@@ -340,6 +364,7 @@ func TestMailMessagesListACustomFolderByName(t *testing.T) {
 }
 
 func TestMailMessagesStarUnstar(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 
 	runOK(t, "mail", "messages", "star", "--", msgID)
@@ -360,6 +385,7 @@ func TestMailMessagesStarUnstar(t *testing.T) {
 }
 
 func TestMailMessagesStarNamesWhatWasRefused(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 	nothing := strings.TrimSpace(runOK(t, "mail", "drafts", "create",
 		"--to", selfEmail(), "--subject", testID()+"-gone", "--body", "deleted before it is starred"))
@@ -380,6 +406,7 @@ func TestMailMessagesStarNamesWhatWasRefused(t *testing.T) {
 }
 
 func TestMailMessagesMoveDest(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 
 	runOK(t, "mail", "messages", "move", "--into", "archive", "--", msgID)
@@ -400,6 +427,7 @@ func TestMailMessagesMoveDest(t *testing.T) {
 }
 
 func TestMailMessagesMoveIntoPrimary(t *testing.T) {
+	lane(t)
 	requireCategories(t)
 	msgID := mutableMail(t)
 
@@ -419,6 +447,7 @@ func TestMailMessagesMoveIntoPrimary(t *testing.T) {
 }
 
 func TestMailMessagesTrash(t *testing.T) {
+	lane(t)
 	msgID := mutableMail(t)
 
 	runOK(t, "mail", "messages", "trash", "--", msgID)
@@ -433,16 +462,19 @@ func TestMailMessagesTrash(t *testing.T) {
 }
 
 func TestMailBatchTrashDryRunUnread(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "trash", "--unread", "--limit", "5")
 	assertContains(t, stderr, "Dry run")
 }
 
 func TestMailBatchTrashDryRunOlderThan(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "trash", "--older-than", "365d", "--from", "noreply", "--limit", "5")
 	assertContains(t, stderr, "Dry run")
 }
 
 func TestMailMessagesTrashLimitZeroWalks(t *testing.T) {
+	lane(t)
 	capped := runJSON(t, "--dry-run", "mail", "messages", "trash",
 		"--folder", "all", "--limit", "2", "--output", "json")
 	uncapped := runJSON(t, "--dry-run", "mail", "messages", "trash",
@@ -461,6 +493,7 @@ func TestMailMessagesTrashLimitZeroWalks(t *testing.T) {
 }
 
 func TestMailMessagesAgeFiltersCutAtTheMomentTheyName(t *testing.T) {
+	lane(t)
 	subject := testID() + "-age"
 	id := strings.TrimSpace(runOK(t, "mail", "drafts", "create",
 		"--to", selfEmail(), "--subject", subject, "--body", "age filters"))
@@ -480,6 +513,7 @@ func TestMailMessagesAgeFiltersCutAtTheMomentTheyName(t *testing.T) {
 }
 
 func TestMailMessagesUnscheduleRefusesAMessageThatIsNotScheduled(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	_, stderr, code := run(t, "--dry-run", "mail", "messages", "unschedule", "--", msgID)
 	if code != 3 {
@@ -499,6 +533,7 @@ func countOf(t *testing.T, data map[string]interface{}) int {
 }
 
 func TestMailMessagesReadConvIDRedirects(t *testing.T) {
+	lane(t)
 	_, convID, _ := plainMail(t)
 
 	_, stderr, code := run(t, "mail", "messages", "get", "--", convID)
@@ -511,6 +546,7 @@ func TestMailMessagesReadConvIDRedirects(t *testing.T) {
 }
 
 func TestMailMessagesReadStripQuotesPlaintext(t *testing.T) {
+	lane(t)
 	msgID, _ := quotedMail(t)
 
 	default1 := runOK(t, "mail", "messages", "get", msgID)
@@ -528,6 +564,7 @@ func TestMailMessagesReadStripQuotesPlaintext(t *testing.T) {
 }
 
 func TestMailMessagesReadStripQuotesNoFalsePositive(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 
 	default1 := runOK(t, "mail", "messages", "get", msgID)
@@ -538,6 +575,7 @@ func TestMailMessagesReadStripQuotesNoFalsePositive(t *testing.T) {
 }
 
 func TestMailMessagesReadBodyOnly(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 	stdout := runOK(t, "mail", "messages", "get", "--body-only", msgID)
 	for _, marker := range []string{"Subject:", "From:", "To:", "ID:", "---", "Attachments ("} {
@@ -551,6 +589,7 @@ func TestMailMessagesReadBodyOnly(t *testing.T) {
 }
 
 func TestMailMessagesReadFormatHTMLNoHeader(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	stdout := runOK(t, "mail", "messages", "get", "--render", "html", msgID)
 	if strings.HasPrefix(strings.TrimSpace(stdout), "Subject:") {
@@ -564,6 +603,7 @@ func TestMailMessagesReadFormatHTMLNoHeader(t *testing.T) {
 }
 
 func TestMailMessagesReadFormatRawNoHeader(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	stdout := runOK(t, "mail", "messages", "get", "--render", "raw", msgID)
 	if strings.HasPrefix(strings.TrimSpace(stdout), "Subject:") {
@@ -572,6 +612,7 @@ func TestMailMessagesReadFormatRawNoHeader(t *testing.T) {
 }
 
 func TestMailMessagesReadDefaultStillHasHeader(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	stdout := runOK(t, "mail", "messages", "get", msgID)
 	assertContains(t, stdout, "Subject:")
@@ -579,6 +620,7 @@ func TestMailMessagesReadDefaultStillHasHeader(t *testing.T) {
 }
 
 func TestMailMessagesReadShowsAttachments(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 	stdout := runOK(t, "mail", "messages", "get", msgID)
 	assertContains(t, stdout, "Attachments")
@@ -587,6 +629,7 @@ func TestMailMessagesReadShowsAttachments(t *testing.T) {
 }
 
 func TestMailMessagesReadNoAttachmentsNoFooter(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	stdout := runOK(t, "mail", "messages", "get", msgID)
 	if strings.Contains(stdout, "---") {
@@ -598,6 +641,7 @@ func TestMailMessagesReadNoAttachmentsNoFooter(t *testing.T) {
 }
 
 func TestMailMessagesReadFormatHTMLNoFooter(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 	stdout := runOK(t, "mail", "messages", "get", "--render", "html", msgID)
 	if strings.Contains(stdout, "Attachments (") {
@@ -606,6 +650,7 @@ func TestMailMessagesReadFormatHTMLNoFooter(t *testing.T) {
 }
 
 func TestMailMessagesReadFormatRawNoFooter(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 	stdout := runOK(t, "mail", "messages", "get", "--render", "raw", msgID)
 	if strings.Contains(stdout, "Attachments (") {
@@ -614,6 +659,7 @@ func TestMailMessagesReadFormatRawNoFooter(t *testing.T) {
 }
 
 func TestMailMessagesReadIncludeInlineTags(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 
 	default1 := runOK(t, "mail", "messages", "get", msgID)
@@ -628,6 +674,7 @@ func TestMailMessagesReadIncludeInlineTags(t *testing.T) {
 }
 
 func TestMailMessagesReadReceipt(t *testing.T) {
+	lane(t)
 	subject := testID() + "-receipt"
 	body := "read receipt requested for " + subject
 	runOK(t, "mail", "messages", "send", "--to", secondaryEmail(),
@@ -684,6 +731,7 @@ func TestMailMessagesReadReceipt(t *testing.T) {
 }
 
 func TestMailMessagesReceiptRefusesAMessageThatDidNotAsk(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	_, stderr, code := run(t, "mail", "messages", "receipt", "--", msgID)
 	if code != 3 {
@@ -693,6 +741,7 @@ func TestMailMessagesReceiptRefusesAMessageThatDidNotAsk(t *testing.T) {
 }
 
 func TestMailMessagesEmptyClearsAFolder(t *testing.T) {
+	alone(t)
 	subject := testID() + "-empty"
 	msgID := sendTestMail(t, subject)
 	if !waitFor(60*time.Second, 3*time.Second, func() bool {
@@ -720,6 +769,7 @@ func TestMailMessagesEmptyClearsAFolder(t *testing.T) {
 }
 
 func TestMailMessagesListHasAttachments(t *testing.T) {
+	lane(t)
 	attached, _, _, _ := attachedMail(t)
 	plainMail(t)
 
@@ -736,6 +786,7 @@ func TestMailMessagesListHasAttachments(t *testing.T) {
 }
 
 func TestMailMessagesListVia(t *testing.T) {
+	lane(t)
 	plain, _, _ := plainMail(t)
 	found := listAll(t, "mail", "messages", "list", "--folder", "all", "--via", selfEmail(),
 		"--subject", fixture.Plain.Subject)
@@ -764,6 +815,7 @@ func TestMailMessagesListVia(t *testing.T) {
 }
 
 func TestMailMessagesListRead(t *testing.T) {
+	lane(t)
 	for _, row := range runJSONArray(t, "mail", "messages", "list", "--folder", "all", "--read", "--limit", "20") {
 		m, _ := row.(map[string]interface{})
 		if unread, _ := m["unread"].(float64); unread != 0 {
@@ -794,6 +846,7 @@ func countRows(t *testing.T, args ...string) map[string]map[string]interface{} {
 }
 
 func TestMailMessagesCount(t *testing.T) {
+	lane(t)
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	rows := countRows(t, "mail", "messages", "count")
 	for _, want := range []string{"inbox", "drafts", "scheduled", "snoozed", "sent", "starred",
@@ -820,6 +873,7 @@ func keysOfRows(rows map[string]map[string]interface{}) []string {
 }
 
 func TestMailMessagesCountFollowsMailIntoAFolder(t *testing.T) {
+	lane(t)
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	if name == "" {
 		t.Fatal("the folder fixture has no name")
@@ -838,6 +892,7 @@ func TestMailMessagesCountFollowsMailIntoAFolder(t *testing.T) {
 }
 
 func TestMailMessagesListACategoryLeavesFiledMailOut(t *testing.T) {
+	lane(t)
 	requireCategories(t)
 	msgID := mutableMail(t)
 	runOK(t, "mail", "messages", "move", "--into", "social", "--", msgID)
@@ -856,6 +911,7 @@ func TestMailMessagesListACategoryLeavesFiledMailOut(t *testing.T) {
 }
 
 func TestMailMessagesListAllFollowsAlmostAllMail(t *testing.T) {
+	alone(t)
 	original, _ := runJSON(t, "mail", "settings", "get")["almost_all_mail"].(string)
 	if original != "on" {
 		cleanupRun(t, "Restore: proton mail settings set almost-all-mail "+original,

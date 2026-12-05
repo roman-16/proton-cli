@@ -291,21 +291,52 @@ func TestNoTestChoosesItsAccountWithAFlag(t *testing.T) {
 	}
 }
 
-// The suite runs one test at a time, so nothing in it asks to overlap.
-//
-// It is bound by waiting for Proton, so overlapping would be faster - but what
-// gives out first is what the free plan meters, and rate limiting is what a run
-// hits before it saves any time. So the suite is serial, and saying otherwise in
-// one test would be a claim the rest of it does not support: no lease, no
-// vocabulary of shared state, and nothing to make two tests writing to the same
-// calendar take turns.
-func TestNoTestAsksToRunInParallel(t *testing.T) {
+func TestEveryTestStartsByNamingItsLane(t *testing.T) {
 	for _, name := range goFiles(t, liveDir) {
-		if strings.Contains(read(t, filepath.Join(liveDir, name)), "t.Parallel()") {
-			t.Errorf("%s calls t.Parallel(); the suite runs one test at a time, and nothing in it"+
-				" says what two tests cannot both have", name)
+		for _, fn := range functionsIn(t, filepath.Join(liveDir, name)) {
+			if !isTest(fn) {
+				continue
+			}
+			if first := firstCall(fn); first != "lane" && first != "inLane" && first != "alone" {
+				t.Errorf("%s: %s starts with %q; a live test starts with lane(t), inLane(t, ...) or alone(t)",
+					name, fn.Name.Name, first)
+			}
+		}
+		if name != "lane_test.go" && strings.Contains(read(t, filepath.Join(liveDir, name)), "t.Parallel()") {
+			t.Errorf("%s calls t.Parallel(); lane(t) and inLane(t, ...) are how a test overlaps others", name)
 		}
 	}
+}
+
+func isTest(fn *ast.FuncDecl) bool {
+	if fn.Recv != nil || !strings.HasPrefix(fn.Name.Name, "Test") || len(fn.Type.Params.List) != 1 {
+		return false
+	}
+	star, ok := fn.Type.Params.List[0].Type.(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := star.X.(*ast.SelectorExpr)
+	return ok && sel.Sel.Name == "T"
+}
+
+func firstCall(fn *ast.FuncDecl) string {
+	if len(fn.Body.List) == 0 {
+		return ""
+	}
+	stmt, ok := fn.Body.List[0].(*ast.ExprStmt)
+	if !ok {
+		return ""
+	}
+	call, ok := stmt.X.(*ast.CallExpr)
+	if !ok {
+		return ""
+	}
+	ident, ok := call.Fun.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	return ident.Name
 }
 
 // Nothing in the suite declines to test something for want of a plan.

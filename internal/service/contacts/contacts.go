@@ -429,22 +429,20 @@ func (s *Service) Resolve(ctx context.Context, r string) (string, error) {
 		return "", err
 	}
 	needle := strings.ToLower(r)
-	var matches []Contact
-	for _, c := range contacts {
-		match := strings.Contains(strings.ToLower(c.Name), needle)
-		for _, e := range c.EmailAddresses() {
-			if strings.Contains(strings.ToLower(e), needle) {
-				match = true
-				break
-			}
-		}
-		if match {
-			matches = append(matches, c)
-		}
-	}
-	c, err := ref.Pick("contact", r, matches,
+	c, err := ref.Pick("contact", r, contacts,
 		func(c Contact) string { return c.ID },
-		func(c Contact) string { return fmt.Sprintf("%s <%s>", c.Name, c.Email) })
+		func(c Contact) string { return fmt.Sprintf("%s <%s>", c.Name, c.Email) },
+		func(c Contact) bool {
+			if strings.Contains(strings.ToLower(c.Name), needle) {
+				return true
+			}
+			for _, e := range c.EmailAddresses() {
+				if strings.Contains(strings.ToLower(e), needle) {
+					return true
+				}
+			}
+			return false
+		})
 	if err != nil {
 		return "", err
 	}

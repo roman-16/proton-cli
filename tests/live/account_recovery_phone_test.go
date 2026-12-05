@@ -10,6 +10,7 @@ import (
 // to a real phone, and there is none here to read it on.
 
 func TestAccountRecoveryPhoneRefusesWhatItCannotAct(t *testing.T) {
+	lane(t)
 	for _, arg := range []string{"0660 1234567", "+43 66", "not-a-number"} {
 		_, stderr, code := run(t, "account", "settings", "recovery-phone", "set", arg)
 		if code != 1 {

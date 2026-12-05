@@ -3,6 +3,7 @@ package live
 import "testing"
 
 func TestAccountSentinelGet(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "settings", "sentinel", "get")
 	for _, want := range []string{"Status:", "Emails:"} {
 		assertContains(t, stdout, want)
@@ -22,6 +23,7 @@ func TestAccountSentinelGet(t *testing.T) {
 }
 
 func TestAccountSentinelNeedsThePlan(t *testing.T) {
+	lane(t)
 	for _, args := range [][]string{
 		{"account", "settings", "sentinel", "enable"},
 		{"account", "settings", "sentinel", "enable", "--emails"},
@@ -35,6 +37,7 @@ func TestAccountSentinelNeedsThePlan(t *testing.T) {
 }
 
 func TestAccountSentinelSwitchAndPutBack(t *testing.T) {
+	lane(t)
 	if eligible, _ := runJSONPaid(t, "account", "settings", "sentinel", "get")["eligible"].(bool); !eligible {
 		t.Fatal("the paid account's plan does not include Proton Sentinel, and it is the account the switch is tested on")
 	}

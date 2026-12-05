@@ -27,6 +27,7 @@ const (
 )
 
 func TestAccountSecondPasswordRoundTrip(t *testing.T) {
+	alone(t)
 	first := passwordFile(t, firstSecondPassword)
 	second := passwordFile(t, secondSecondPassword)
 
@@ -81,6 +82,7 @@ func TestAccountSecondPasswordRoundTrip(t *testing.T) {
 // anything: the suite has nothing on standard input, so a prompt would fail
 // rather than hang.
 func TestAccountSecondPasswordRefusesTheStateItCannotActOn(t *testing.T) {
+	alone(t)
 	// The primary keeps one password, so there is no second one to change or
 	// take away.
 	for _, verb := range []string{"set", "disable"} {
@@ -104,6 +106,7 @@ func TestAccountSecondPasswordRefusesTheStateItCannotActOn(t *testing.T) {
 // A second password equal to the one that signs in is refused, and the refusal
 // says what the person probably wanted instead.
 func TestAccountSecondPasswordRefusesTheLoginPassword(t *testing.T) {
+	alone(t)
 	file := accounts[account.Secondary].passwordFile
 	_, stderr, code := runSecondary(t, "account", "settings", "second-password", "set",
 		"--password-file", file, "--new-password-file", file)
@@ -115,6 +118,7 @@ func TestAccountSecondPasswordRefusesTheLoginPassword(t *testing.T) {
 }
 
 func TestAccountSecondPasswordDryRunsAskForNothing(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "account", "settings", "second-password", "enable", "--dry-run")
 	assertContains(t, stderr, "Dry run")
 	_, stderr = runOKStderrSecondary(t, "account", "settings", "second-password", "disable", "--dry-run")

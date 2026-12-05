@@ -30,6 +30,7 @@ func indexedMail(t *testing.T) {
 
 // A built index is one row of `index list`, and removing it takes the row away.
 func TestIndexCreateListDelete(t *testing.T) {
+	lane(t)
 	runOK(t, "index", "create", "mail")
 	cleanupRun(t, "Delete the local index: proton index delete --yes mail",
 		"index", "delete", "--yes", "mail")
@@ -63,6 +64,7 @@ func TestIndexCreateListDelete(t *testing.T) {
 // index is built and the message afterwards. Both halves are the test - one of
 // them alone would pass on a CLI that searched nothing at all.
 func TestIndexMakesBodiesSearchable(t *testing.T) {
+	lane(t)
 	token := testID() + "-inthebody"
 	subject := testID() + "-body-index"
 	runOK(t, "mail", "messages", "send",
@@ -107,6 +109,7 @@ func TestIndexMakesBodiesSearchable(t *testing.T) {
 // A thread is found by a word in any of its messages, so the same search
 // narrows the verbs that act on threads.
 func TestIndexSearchesThreadsByTheirBodies(t *testing.T) {
+	lane(t)
 	token := testID() + "-inthethread"
 	subject := testID() + "-thread-index"
 	runOK(t, "mail", "messages", "send",
@@ -136,6 +139,7 @@ func TestIndexSearchesThreadsByTheirBodies(t *testing.T) {
 // A search is never older than the command that asked for it: a message trashed
 // after the index was built is answered as being in the trash.
 func TestIndexFollowsAMessageOutOfTheInbox(t *testing.T) {
+	lane(t)
 	moved := mutableMail(t)
 	subject, _ := runJSON(t, "mail", "messages", "get", "--", moved)["subject"].(string)
 	if subject == "" {
@@ -177,6 +181,7 @@ func indexedDrive(t *testing.T) {
 // tree afterwards has to reach them - an index that answered yesterday's tree
 // would be a listing that is confidently wrong.
 func TestIndexDriveAnswersAFilteredListing(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-indexed"
 	tmp := t.TempDir()
 	for _, name := range []string{"a.log", "b.log", "keep.txt"} {
@@ -214,6 +219,7 @@ func TestIndexDriveAnswersAFilteredListing(t *testing.T) {
 // searched for words it does not have, and a file uploaded over is found by
 // what it says now rather than by what the version before it said.
 func TestIndexDriveSearchesFileText(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-texts"
 	phrase := testID() + "-parking-permit"
 	tmp := t.TempDir()
@@ -266,6 +272,7 @@ func TestIndexDriveSearchesFileText(t *testing.T) {
 // have to find the same event - a search that only worked one way would be a
 // flag that means two things.
 func TestIndexCalendarSearchesEventText(t *testing.T) {
+	inLane(t, calendarLane)
 	title := testID() + "-indexed-event"
 	place := testID() + "-mariahilf"
 	start := time.Now().AddDate(0, 2, 0).Format("2006-01-02T15:04")
@@ -314,6 +321,7 @@ func holdsTitle(rows []interface{}, title string) bool {
 // A watch keeps the index current while it is attached, so what arrives during
 // one is searchable without anything else being run.
 func TestIndexWatchAppliesAnArrival(t *testing.T) {
+	lane(t)
 	indexedMail(t)
 
 	w, err := watchAs(account.Primary, "index", "watch")

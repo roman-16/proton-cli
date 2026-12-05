@@ -90,6 +90,7 @@ func passkeyDocument(t *testing.T, name string) string {
 // A login carrying a passkey reads it back whole, lists it, gives it up, and
 // gets it back out of its own history.
 func TestPassPasskeysReadRemovedAndRestored(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-passkey"
 	into := importVault(t)
 	runOK(t, "pass", "import", passkeyDocument(t, name), "--vault", into)
@@ -166,6 +167,7 @@ func TestPassPasskeysReadRemovedAndRestored(t *testing.T) {
 // Only a login carries passkeys, and the refusal says so rather than reporting
 // an empty listing for a note.
 func TestPassPasskeysRefuseWhatIsNotALogin(t *testing.T) {
+	lane(t)
 	name := testID() + "-not-a-login"
 	ref := createItem(t, "--type", "note", "--name", name, "--note", "nothing to sign in to")
 	cleanupRun(t, fmt.Sprintf("Delete item: proton pass items delete %s", ref),

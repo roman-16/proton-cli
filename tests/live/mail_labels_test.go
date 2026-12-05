@@ -17,6 +17,7 @@ import (
 // must not reset the colour.
 
 func TestMailLabelsList(t *testing.T) {
+	lane(t)
 	name := testID() + "-list"
 	id := strings.TrimSpace(runOK(t, "mail", "settings", "labels", "create", "--name", name, "--color", "#8080FF"))
 	cleanupRun(t, fmt.Sprintf("Delete label: proton mail settings labels delete %s", id),
@@ -28,6 +29,7 @@ func TestMailLabelsList(t *testing.T) {
 }
 
 func TestMailLabelsCreateDeleteLabel(t *testing.T) {
+	lane(t)
 	name := testID() + "-label"
 
 	stdout, stderr := runOKStderr(t, "mail", "settings", "labels", "create", "--name", name, "--color", "#8080FF")
@@ -44,6 +46,7 @@ func TestMailLabelsCreateDeleteLabel(t *testing.T) {
 
 // A folder is its own collection, not a label wearing a flag.
 func TestMailFoldersCreateDelete(t *testing.T) {
+	lane(t)
 	name := testID() + "-folder"
 	stdout := runOK(t, "mail", "settings", "folders", "create", "--name", name, "--color", "#8080FF")
 	id := strings.TrimSpace(stdout)
@@ -62,6 +65,7 @@ func TestMailFoldersCreateDelete(t *testing.T) {
 // The NOTIFY column is what `messages watch` leans on for its default, so it
 // has to round-trip: a folder created without telling you, and one turned on.
 func TestMailFoldersNotifyToggles(t *testing.T) {
+	lane(t)
 	name := testID() + "-quiet"
 
 	notify := func(name string) string {
@@ -94,6 +98,7 @@ func TestMailFoldersNotifyToggles(t *testing.T) {
 }
 
 func TestMailLabelsUpdate(t *testing.T) {
+	lane(t)
 	name := testID() + "-label"
 	id := strings.TrimSpace(runOK(t, "mail", "settings", "labels", "create", "--name", name, "--color", "#8080FF"))
 	cleanupRun(t, fmt.Sprintf("Delete label: proton mail settings labels delete %s", id),
@@ -131,6 +136,7 @@ func assertLabel(t *testing.T, id, name, color string) {
 }
 
 func TestMailFoldersNestedReportsParent(t *testing.T) {
+	lane(t)
 	parentName := testID() + "-parent"
 	parentID := strings.TrimSpace(runOK(t, "mail", "settings", "folders", "create", "--name", parentName, "--color", "#8080FF"))
 	cleanupRun(t, fmt.Sprintf("Delete parent folder: proton mail settings folders delete %s", parentID),
@@ -161,6 +167,7 @@ func TestMailFoldersNestedReportsParent(t *testing.T) {
 // A free account keeps three folders and one of them is the fixture's, so two
 // is the whole of what this may make.
 func TestMailFoldersReorder(t *testing.T) {
+	lane(t)
 	second := testID() + "-b"
 	secondID := strings.TrimSpace(runOK(t, "mail", "settings", "folders", "create",
 		"--name", second, "--color", "#8080FF"))
@@ -186,6 +193,7 @@ func TestMailFoldersReorder(t *testing.T) {
 // The pair goes inside the fixture's folder, which is what leaves room for both
 // of them: three folders is the whole of what a free account keeps.
 func TestMailFoldersReorderInsideAFolder(t *testing.T) {
+	lane(t)
 	parent := pinned(t, account.Primary, "folder", "Projects")
 	parentName, _ := parent["name"].(string)
 	parentID, _ := parent["id"].(string)
@@ -224,6 +232,7 @@ func TestMailFoldersReorderInsideAFolder(t *testing.T) {
 // A free account keeps three labels and one of them is the fixture's, so two is
 // the whole of what this may make.
 func TestMailLabelsReorder(t *testing.T) {
+	lane(t)
 	var names []string
 	for _, suffix := range []string{"-b", "-a"} {
 		name := testID() + suffix

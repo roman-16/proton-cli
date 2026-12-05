@@ -6,6 +6,7 @@ import (
 )
 
 func TestMeetMeetingsLifecycle(t *testing.T) {
+	lane(t)
 	title := testID() + "-meeting"
 	made := runJSON(t, "meet", "meetings", "create",
 		"--title", title, "--start", "2027-03-03T09:00", "--duration", "45m", "--rrule", "FREQ=WEEKLY;COUNT=4")

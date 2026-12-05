@@ -6,6 +6,7 @@ import (
 )
 
 func TestAccountNotificationsList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "settings", "notifications", "list")
 	for _, want := range []string{"NAME", "DESCRIPTION", "newsletter", "in-app"} {
 		assertContains(t, stdout, want)
@@ -28,6 +29,7 @@ func TestAccountNotificationsList(t *testing.T) {
 }
 
 func TestAccountNotificationsSwitchAndPutBack(t *testing.T) {
+	lane(t)
 	const name = "surveys"
 	before := notificationOn(t, name)
 	flip, back := "disable", "enable"

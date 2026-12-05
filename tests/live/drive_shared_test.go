@@ -43,6 +43,7 @@ func sharedLink(t *testing.T, name, content string, args ...string) (folder, url
 // A link somebody sent you is a tree: the second account reads it without being
 // a member of anything, and without the folder appearing in its own files.
 func TestDriveSharedLinkIsReadableByAnotherAccount(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "openlink", "link-payload")
 
 	listing := runOKSecondary(t, "drive", "items", "list", "/", "--link", url)
@@ -67,6 +68,7 @@ func TestDriveSharedLinkIsReadableByAnotherAccount(t *testing.T) {
 // signature reads anonymous and nothing is warned about - there is no guarantee
 // here that was lost.
 func TestDriveSharedLinkOpensWithoutAnAccount(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "nobody", "nobody-payload")
 	profile := "no-such-" + testID()
 	nobody := map[string]string{"PROTON_PROFILE": profile}
@@ -119,6 +121,7 @@ func TestDriveSharedLinkOpensWithoutAnAccount(t *testing.T) {
 // The details of something reached through a link say which link it was, so a
 // script that was handed one can report where the bytes came from.
 func TestDriveSharedLinkItemDetailsNameTheLink(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "linkget", "get-payload")
 
 	info := runJSONSecondary(t, "drive", "items", "get", "/payload.txt", "--link", url)
@@ -141,6 +144,7 @@ func TestDriveSharedLinkItemDetailsNameTheLink(t *testing.T) {
 // A link with a password of its own is refused until it is given, and the
 // refusal says how to give it.
 func TestDriveSharedLinkPasswordIsAskedForAndAccepted(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "linkpw", "pw-payload",
 		"--link-password-file", passwordFile(t, "hunter2"))
 
@@ -166,6 +170,7 @@ func TestDriveSharedLinkPasswordIsAskedForAndAccepted(t *testing.T) {
 // A link that no longer exists is the answer somebody gets most often, so it is
 // a sentence rather than a code, and exits as anything else that is not there.
 func TestDriveSharedLinkThatIsGoneIsRefused(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "unlinked", "gone-payload")
 	runOK(t, "drive", "links", "revoke", folder)
 
@@ -179,6 +184,7 @@ func TestDriveSharedLinkThatIsGoneIsRefused(t *testing.T) {
 // Saving a link puts it in the one listing of what other people have shared,
 // where it is opened by name and needs neither the URL nor the password again.
 func TestDriveSharedAddListOpenAndRemove(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "bookmark", "saved-payload",
 		"--link-password-file", passwordFile(t, "hunter2"))
 	token := tokenOf(t, url)
@@ -222,6 +228,7 @@ func TestDriveSharedAddListOpenAndRemove(t *testing.T) {
 // A link that allows editing takes new files and new folders, from whoever holds
 // the URL, and what lands there is the owner's to read back.
 func TestDriveSharedLinkTakesUploadsWhenItAllowsEditing(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "linkedit", "edit-payload", "--access", "editor")
 
 	root := runJSONSecondary(t, "drive", "items", "get", "/", "--link", url)
@@ -278,6 +285,7 @@ func TestDriveSharedLinkTakesUploadsWhenItAllowsEditing(t *testing.T) {
 // owner sees, and the same thing a browser upload from a signed-out visitor
 // leaves behind.
 func TestDriveSharedLinkTakesUploadsWithoutAnAccount(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "linknobody", "nobody-edit", "--access", "editor")
 	nobody := map[string]string{"PROTON_PROFILE": "no-such-" + testID()}
 
@@ -319,6 +327,7 @@ func TestDriveSharedLinkTakesUploadsWithoutAnAccount(t *testing.T) {
 // was named by its URL or saved - which is what the owner's own page shows as no
 // way to upload at all.
 func TestDriveSharedLinkThatAllowsViewingRefusesUploads(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "linkview", "view-payload")
 	token := tokenOf(t, url)
 	src := filepath.Join(t.TempDir(), "note.txt")
@@ -356,6 +365,7 @@ func TestDriveSharedLinkThatAllowsViewingRefusesUploads(t *testing.T) {
 // it is: a link serves one version of a file, has no trash, and what its owner
 // put there is theirs.
 func TestDriveSavedLinkGivesBackWhatYouUploadedAndNothingElse(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "savedlink", "owner-payload", "--access", "editor")
 	token := tokenOf(t, url)
 
@@ -409,6 +419,7 @@ func TestDriveSavedLinkGivesBackWhatYouUploadedAndNothingElse(t *testing.T) {
 // the rename and the deletion land where the owner can see them, and a folder
 // goes with everything in it.
 func TestDriveSharedLinkGivesBackYourOwnUploads(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "linkmine", "mine-payload", "--access", "editor")
 
 	dir := t.TempDir()
@@ -458,6 +469,7 @@ func TestDriveSharedLinkGivesBackYourOwnUploads(t *testing.T) {
 // What is not yours is said before the question rather than after the answer: a
 // bulk delete names what it will not touch, deletes the rest, and exits 0.
 func TestDriveSharedLinkNamesWhatIsNotYoursToDelete(t *testing.T) {
+	lane(t)
 	folder, url := sharedLink(t, "linktheirs", "theirs-payload", "--access", "editor")
 
 	src := filepath.Join(t.TempDir(), "mine.txt")
@@ -488,6 +500,7 @@ func TestDriveSharedLinkNamesWhatIsNotYoursToDelete(t *testing.T) {
 // it to the session that made it, and that session ends with the run. The
 // refusal says so before the link is even read for what is in it.
 func TestDriveSharedLinkRefusesToGiveBackWithoutAnAccount(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "linkanon", "anon-payload", "--access", "editor")
 	nobody := map[string]string{"PROTON_PROFILE": "no-such-" + testID()}
 
@@ -514,6 +527,7 @@ func TestDriveSharedLinkRefusesToGiveBackWithoutAnAccount(t *testing.T) {
 // Leaving a saved link is refused: a link is not a share anybody is a member of,
 // and the refusal names the verb that does remove it.
 func TestDriveSharedLeaveRefusesASavedLink(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "verbs", "verbs-payload")
 	token := tokenOf(t, url)
 	runOKSecondary(t, "drive", "shared", "add", url)
@@ -532,6 +546,7 @@ func TestDriveSharedLeaveRefusesASavedLink(t *testing.T) {
 // refused for the kind it is not about, it stops for a yes, and with nobody to
 // ask it declines rather than acting.
 func TestDriveSharedLeaveGivesUpAnItemSomebodyShared(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-leave"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),

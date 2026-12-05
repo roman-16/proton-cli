@@ -5,9 +5,11 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/roman-16/proton-cli/internal/account/keys"
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 	"github.com/roman-16/proton-cli/internal/export"
 	"github.com/roman-16/proton-cli/internal/localfile"
+	acctsvc "github.com/roman-16/proton-cli/internal/service/account"
 	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/roman-16/proton-cli/internal/units"
 	"github.com/spf13/cobra"
@@ -69,8 +71,15 @@ func copyAccount(c *kit.Invocation, dir string, parts []export.Part) error {
 		return err
 	}
 	defer into.Close()
-	if a, err := c.App.Account.Get(c.Ctx); err == nil {
-		roomFor(c, dir, spent(a, parts))
+	var held *acctsvc.Account
+	if _, err := keys.Get(c.App.Unlock).Alongside(c.Ctx, func(ctx context.Context) error {
+		held, _ = c.App.Account.Get(ctx)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if held != nil {
+		roomFor(c, dir, spent(held, parts))
 	}
 	results := make([]export.Result, 0, len(parts))
 	written := map[string]any{}

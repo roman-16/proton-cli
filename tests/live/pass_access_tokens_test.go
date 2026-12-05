@@ -33,6 +33,7 @@ func aVaultTheRunMade(t *testing.T, purpose string) (shareID, name string) {
 // The whole life of a token: made with a vault to read, listed and shown,
 // pointed at another vault, and deleted.
 func TestPassAccessTokenRoundTrip(t *testing.T) {
+	lane(t)
 	first, firstName := aVaultTheRunMade(t, "token-vault")
 	second, secondName := aVaultTheRunMade(t, "other-vault")
 	name := testID() + "-token"
@@ -117,6 +118,7 @@ func TestPassAccessTokenRoundTrip(t *testing.T) {
 // A token for an agent is marked as one, and its record of actions opens even
 // while it is empty.
 func TestPassAccessTokenForAnAgent(t *testing.T) {
+	lane(t)
 	vault, _ := aVaultTheRunMade(t, "agent-vault")
 	name := testID() + "-agent"
 
@@ -141,6 +143,7 @@ func TestPassAccessTokenForAnAgent(t *testing.T) {
 // An account with no plan has no tokens, and is told what is missing before a
 // token is made.
 func TestPassAccessTokensNeedAPlan(t *testing.T) {
+	lane(t)
 	pinned(t, account.Primary, "vault", "Personal")
 	_, stderr, code := run(t, "--yes", "pass", "settings", "access-tokens", "create",
 		"--name", testID()+"-token", "--expires", "1d", "--vault", "Personal")

@@ -22,6 +22,7 @@ import (
 // item in the vault reads on the other account, which is only true if the keys
 // it was given actually open what is in there.
 func TestPassVaultSharingRoundTrip(t *testing.T) {
+	lane(t)
 	name := testID() + "-shared-vault"
 	out, stderr, code := runPaid(t, "--yes", "pass", "vaults", "create", "--name", name)
 	if code != 0 {
@@ -126,6 +127,7 @@ func TestPassVaultSharingRoundTrip(t *testing.T) {
 
 // An offer can be withdrawn before it is taken.
 func TestPassVaultShareWithdrawn(t *testing.T) {
+	lane(t)
 	name := testID() + "-withdrawn-vault"
 	out, stderr, code := runPaid(t, "--yes", "pass", "vaults", "create", "--name", name)
 	if code != 0 {
@@ -150,6 +152,7 @@ func TestPassVaultShareWithdrawn(t *testing.T) {
 
 // An offer can be turned down, which opens nothing.
 func TestPassVaultInviteDeclined(t *testing.T) {
+	lane(t)
 	name := testID() + "-declined-vault"
 	out, stderr, code := runPaid(t, "--yes", "pass", "vaults", "create", "--name", name)
 	if code != 0 {
@@ -195,6 +198,7 @@ func TestPassVaultInviteDeclined(t *testing.T) {
 // mailbox to become a Proton account. See `untested` in
 // internal/cli/coverage_test.go.
 func TestPassVaultShareWithSomebodyOutsideProton(t *testing.T) {
+	lane(t)
 	outsider := externalRecipient(t)
 	name := testID() + "-outside-vault"
 	out, stderr, code := runPaid(t, "--yes", "pass", "vaults", "create", "--name", name)

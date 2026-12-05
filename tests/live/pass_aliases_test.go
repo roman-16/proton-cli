@@ -22,6 +22,7 @@ import (
 // Writing as an alias, which a free plan will not do. The address Proton mints
 // is the whole feature: without it a reply leaves from the real mailbox.
 func TestPassAliasContacts(t *testing.T) {
+	lane(t)
 	// The alias is the one fixture the suite reads and never makes: an address
 	// cannot be un-minted, so minting a throwaway one every run would spend one
 	// of somebody's for good. Contacts are reversible, so they are what this
@@ -87,6 +88,7 @@ func aliasContact(t *testing.T, ref, id string) map[string]interface{} {
 }
 
 func TestPassAliasMailbox(t *testing.T) {
+	lane(t)
 	// The second account's own address, because a mailbox has to be one somebody
 	// could actually read the confirmation at.
 	address := secondaryEmail()
@@ -238,6 +240,7 @@ func defaultMailbox(t *testing.T) string {
 // spend one of the handful Proton allows in an hour, so what is checked is the
 // shape: --suffix takes the domain.
 func TestPassAliasSuffixesAreDomains(t *testing.T) {
+	lane(t)
 	suffixes := 0
 	for _, row := range runJSONArray(t, "pass", "settings", "domains", "list") {
 		o, _ := row.(map[string]interface{})
@@ -259,6 +262,7 @@ func TestPassAliasSuffixesAreDomains(t *testing.T) {
 // An alias is an address Proton makes for you, so making one is its own request
 // rather than another kind of item written locally.
 func TestPassAliasesCreate(t *testing.T) {
+	lane(t)
 	name := testID() + "-alias"
 	// The prefix becomes part of an email address, so it is short and plain, and
 	// the item's name carries the suite's own prefix instead.
@@ -300,6 +304,7 @@ func TestPassAliasesCreate(t *testing.T) {
 // An address is half an answer: an alias is a route, so reading one says where
 // its mail arrives, whether it is receiving at all, and what it has carried.
 func TestPassAliasesGetShowsTheRoute(t *testing.T) {
+	lane(t)
 	ref, _ := alias(t)
 
 	got := runJSON(t, "pass", "items", "get", "--", ref)
@@ -322,6 +327,7 @@ func TestPassAliasesGetShowsTheRoute(t *testing.T) {
 // An alias that starts attracting spam is switched off, not deleted: deleting it
 // burns the address, and nothing brings it back.
 func TestPassAliasesDisableAndEnable(t *testing.T) {
+	lane(t)
 	ref, address := alias(t)
 	cleanupRun(t, "Switch the shared alias back on: proton pass aliases enable "+ref,
 		"pass", "aliases", "enable", "--", ref)
@@ -345,6 +351,7 @@ func TestPassAliasesDisableAndEnable(t *testing.T) {
 // Where an alias forwards and what it sends as are fields of the item, so they
 // are changed by the same command that changes every other field.
 func TestPassItemsUpdateAliasRoute(t *testing.T) {
+	lane(t)
 	ref, _ := alias(t)
 	mailbox := runJSON(t, "pass", "items", "get", "--", ref)["alias_mailboxes"].([]interface{})[0].(string)
 	sender := "Jane " + testID()
@@ -372,6 +379,7 @@ func TestPassItemsUpdateAliasRoute(t *testing.T) {
 // A SimpleLogin note is changed and cleared where one exists, and refused where
 // none does: Pass never starts one, since it is not end-to-end encrypted.
 func TestPassAliasSimpleLoginNote(t *testing.T) {
+	lane(t)
 	ref, _ := alias(t)
 	share, item, _ := strings.Cut(ref, "/")
 	notePath := "/pass/v1/share/" + share + "/alias/" + item + "/note"
@@ -419,6 +427,7 @@ func addressIn(t *testing.T, line string) string {
 // build one out of - where it arrives, and what comes after the @ - is worth
 // being able to see.
 func TestPassAliasMailboxesAndDomains(t *testing.T) {
+	lane(t)
 	boxes := runJSONArray(t, "pass", "settings", "mailboxes", "list")
 	if len(boxes) == 0 {
 		t.Fatal("an account always forwards its aliases somewhere, but no mailbox came back")
@@ -453,6 +462,7 @@ func TestPassAliasMailboxesAndDomains(t *testing.T) {
 
 // Only an alias has contacts, and saying so costs no request.
 func TestPassAliasContactsRefuseANonAlias(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "pass", "aliases", "contacts", "list", "GitHub")
 	if code == 0 {
 		t.Fatal("a login is not an alias, but listing its contacts was allowed")

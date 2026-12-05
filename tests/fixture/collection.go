@@ -187,10 +187,11 @@ func Free(work string) []Collection {
 		}},
 	}, {
 		What:   "event",
-		List:   []string{"calendar", "events", "list", "--after", Today(), "--before", InDays(30)},
+		List:   []string{"calendar", "events", "list", "--after", InDays(-365), "--before", InDays(30)},
 		Key:    "title",
 		IDKeys: []string{"calendar_id", "event_id"},
 		Remove: []string{"calendar", "events", "delete"},
+		EndKey: "end",
 		Pins: []Pin{{
 			ID: "Dentist",
 			Create: []string{"calendar", "events", "create", "--title", "Dentist",

@@ -371,20 +371,10 @@ func (s *Service) ResolveVault(ctx context.Context, nameOrID string) (string, er
 		return "", errs.Problemf("Every vault is hidden, so none is used unless you name it.").
 			Hint("--vault Work")
 	}
-	for _, v := range vaults {
-		if v.ShareID == nameOrID {
-			return v.ShareID, nil
-		}
-	}
-	var named []Vault
-	for _, v := range vaults {
-		if strings.EqualFold(v.Name, nameOrID) {
-			named = append(named, v)
-		}
-	}
-	v, err := ref.Pick("vault", nameOrID, named,
+	v, err := ref.Pick("vault", nameOrID, vaults,
 		func(v Vault) string { return v.ShareID },
-		func(v Vault) string { return v.Name })
+		func(v Vault) string { return v.Name },
+		func(v Vault) bool { return strings.EqualFold(v.Name, nameOrID) })
 	if err != nil {
 		return "", err
 	}

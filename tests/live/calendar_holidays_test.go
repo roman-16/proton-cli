@@ -14,6 +14,7 @@ import (
 // made opens.
 
 func TestCalendarHolidaysListsWhatProtonOffers(t *testing.T) {
+	lane(t)
 	rows := runJSONArray(t, "calendar", "settings", "holidays", "list")
 	if len(rows) == 0 {
 		t.Fatal("Proton offers no holidays calendars")
@@ -40,6 +41,7 @@ func TestCalendarHolidaysListsWhatProtonOffers(t *testing.T) {
 // this test account, and it is deleted first so that leftovers cannot pile up
 // against the free plan's limit of three calendars.
 func TestCalendarHolidaysAreAddedReadAndDeleted(t *testing.T) {
+	lane(t)
 	country := singleLanguageCountry(t)
 	if country.added {
 		runOK(t, "calendar", "settings", "calendars", "delete", "--", country.id)

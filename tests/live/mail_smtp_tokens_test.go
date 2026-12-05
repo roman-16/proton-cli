@@ -14,6 +14,7 @@ import (
 // The whole life of a token: made for the fixture address, listed, shown, and
 // deleted. The token itself is on the screen once, at the moment it is made.
 func TestMailSettingsSMTPTokenRoundTrip(t *testing.T) {
+	lane(t)
 	address := paidCustomAddress(t)
 	name := testID() + "-token"
 
@@ -80,6 +81,7 @@ func TestMailSettingsSMTPTokenRoundTrip(t *testing.T) {
 // A token sends from a custom domain address, so an address on a Proton domain
 // is turned away before anything is asked of Proton.
 func TestMailSettingsSMTPTokensNeedACustomDomainAddress(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "--yes", "mail", "settings", "smtp-tokens", "create",
 		"--name", testID()+"-token", selfEmail())
 	if code != 1 {
@@ -94,6 +96,7 @@ func TestMailSettingsSMTPTokensNeedACustomDomainAddress(t *testing.T) {
 // Whichever way Proton answers its listing - with nothing, or by refusing -
 // what reaches the screen is an answer rather than a server error.
 func TestMailSettingsSMTPTokensOnAFreeAccount(t *testing.T) {
+	lane(t)
 	stdout, stderr, code := run(t, "mail", "settings", "smtp-tokens", "list")
 	switch code {
 	case 0:

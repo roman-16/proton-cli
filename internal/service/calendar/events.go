@@ -854,14 +854,14 @@ func (s *Service) attendeeKeyRing(ctx context.Context, email string) (*pgp.KeyRi
 }
 
 // ResolveEvent finds the event a reference names that is not already its two
-// IDs: an event ID on its own, or a title.
+// IDs: an event ID on its own, the start of one or of both, or a title.
 //
 // An ID is asked of each calendar in turn, since nothing but the calendar that
 // holds an event answers for it. A title is looked for in the coming days first,
 // because that is the event somebody naming one usually means, and only when
 // none of those has it in every event there has been.
 func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, eventID, occurrence string, err error) {
-	cals, err := s.CalendarsList(ctx)
+	cals, err := s.CalendarsWithKeys(ctx)
 	if err != nil {
 		return "", "", "", err
 	}
@@ -880,13 +880,13 @@ func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, 
 	if err != nil {
 		return "", "", "", err
 	}
-	matches := titled(upcoming, needle)
+	matches := eventsNamedBy(upcoming, needle)
 	if len(matches) == 0 {
 		every, err := s.storedEvents(ctx, ids)
 		if err != nil {
 			return "", "", "", err
 		}
-		matches = wholeSeries(titled(expand(every, SearchWindow()), needle))
+		matches = wholeSeries(eventsNamedBy(expand(every, SearchWindow()), needle))
 	}
 	switch len(matches) {
 	case 0:
@@ -916,6 +916,19 @@ func (s *Service) calendarHolding(ctx context.Context, calendarIDs []string, eve
 			"calendar", calendarID, "error", err)
 	}
 	return "", &errs.NotFound{Kind: "event", Ref: eventID}
+}
+
+func eventsNamedBy(events []Event, needle string) []Event {
+	var out []Event
+	for _, e := range events {
+		if ref.Names(ref.Join(e.CalendarID, e.EventID), needle) {
+			out = append(out, e)
+		}
+	}
+	if len(out) > 0 {
+		return wholeSeries(out)
+	}
+	return titled(events, needle)
 }
 
 func titled(events []Event, needle string) []Event {

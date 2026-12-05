@@ -48,6 +48,7 @@ func aDomainTheRunMade(t *testing.T) string {
 // Every custom domain comes back with a status, a count of the addresses on it
 // and whichever of them catches stray mail.
 func TestMailSettingsDomainsList(t *testing.T) {
+	lane(t)
 	stdout := runOKPaid(t, "mail", "settings", "domains", "list")
 	for _, header := range []string{"DOMAIN", "STATUS", "DNS", "ADDRESSES", "CATCH-ALL"} {
 		assertContains(t, stdout, header)
@@ -65,6 +66,7 @@ func TestMailSettingsDomainsList(t *testing.T) {
 // What `get` is for is the entries somebody has to put in their DNS, so every
 // one of them is there in full, with the verdict its check reached.
 func TestMailSettingsDomainsGetReportsEveryDNSCheck(t *testing.T) {
+	lane(t)
 	name := paidDomainSuffix(t)
 
 	stdout := runOKPaid(t, "mail", "settings", "domains", "get", name)
@@ -97,6 +99,7 @@ func TestMailSettingsDomainsGetReportsEveryDNSCheck(t *testing.T) {
 // A domain nobody has verified is the state every domain starts in, and the one
 // thing it can say is what to go and add.
 func TestMailSettingsDomainsCreateAndDelete(t *testing.T) {
+	lane(t)
 	name := aDomainTheRunMade(t)
 
 	d := runJSONPaid(t, "mail", "settings", "domains", "get", name)
@@ -127,6 +130,7 @@ func TestMailSettingsDomainsCreateAndDelete(t *testing.T) {
 // The catch-all is written on the domain, and only an address on that domain may
 // take it - which is judged before anything is sent.
 func TestMailSettingsDomainsCatchAll(t *testing.T) {
+	lane(t)
 	name := aDomainTheRunMade(t)
 
 	runOKPaid(t, "mail", "settings", "domains", "update", name, "--catch-all", "none")
@@ -150,6 +154,7 @@ func TestMailSettingsDomainsCatchAll(t *testing.T) {
 // listing with a server error rather than an empty one - so the refusal is the
 // CLI's to phrase, and a free account is the only thing that can prove it does.
 func TestMailSettingsDomainsNeedAPlan(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "mail", "settings", "domains", "list")
 	if code != 1 {
 		t.Errorf("a free account's listing exits %d, want 1", code)

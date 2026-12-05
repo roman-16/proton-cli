@@ -17,6 +17,7 @@ import (
 // The account ends the run with no phrase, which is where it started.
 
 func TestAccountRecoveryPhraseRoundTrip(t *testing.T) {
+	alone(t)
 	// Whatever the account starts with is replaced and then removed. A phrase
 	// found here is one an interrupted run left, and the words nobody wrote
 	// down are worth nothing to anybody.
@@ -55,6 +56,7 @@ func TestAccountRecoveryPhraseRoundTrip(t *testing.T) {
 // An account with no phrase has none to remove, and says so rather than
 // sending a request that would be refused.
 func TestAccountRecoveryPhraseRefusesWhatItCannotAct(t *testing.T) {
+	alone(t)
 	if status := runJSON(t, "account", "settings", "recovery-phrase", "get")["status"]; status != "off" {
 		t.Skipf("the account's phrase is %v, so there is nothing here to refuse", status)
 	}
@@ -68,6 +70,7 @@ func TestAccountRecoveryPhraseRefusesWhatItCannotAct(t *testing.T) {
 // The phrase is part of what `account settings get` reports, in the words
 // `recovery-phrase get` uses.
 func TestAccountSettingsReportsTheRecoveryPhrase(t *testing.T) {
+	lane(t)
 	status, ok := runJSON(t, "account", "settings", "get")["recovery_phrase"].(string)
 	if !ok {
 		t.Fatal("account settings get says nothing about the recovery phrase")

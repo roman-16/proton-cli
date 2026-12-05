@@ -97,6 +97,16 @@ func (s *Service) CalendarsList(ctx context.Context) ([]Calendar, error) {
 	})
 }
 
+func (s *Service) CalendarsWithKeys(ctx context.Context) ([]Calendar, error) {
+	var cals []Calendar
+	_, err := s.keys.Alongside(ctx, func(ctx context.Context) error {
+		var err error
+		cals, err = s.CalendarsList(ctx)
+		return err
+	})
+	return cals, err
+}
+
 // calendarFromListing reads one calendar out of the account's list of them.
 //
 // Proton lists only the account's own memberships of each calendar, and its
@@ -414,20 +424,10 @@ func (s *Service) ResolveCalendarID(ctx context.Context, nameOrID string) (strin
 	if err != nil {
 		return "", err
 	}
-	for _, c := range cals {
-		if c.ID == nameOrID {
-			return c.ID, nil
-		}
-	}
-	var named []Calendar
-	for _, c := range cals {
-		if strings.EqualFold(c.Name, nameOrID) {
-			named = append(named, c)
-		}
-	}
-	c, err := ref.Pick("calendar", nameOrID, named,
+	c, err := ref.Pick("calendar", nameOrID, cals,
 		func(c Calendar) string { return c.ID },
-		func(c Calendar) string { return c.Name })
+		func(c Calendar) string { return c.Name },
+		func(c Calendar) bool { return strings.EqualFold(c.Name, nameOrID) })
 	if err != nil {
 		return "", err
 	}

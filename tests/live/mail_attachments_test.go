@@ -14,6 +14,7 @@ import (
 // leaves those out unless asked, and says which is which when it is.
 
 func TestMailAttachmentsListAndDownload(t *testing.T) {
+	lane(t)
 	msgID, _, attID, attName := attachedMail(t)
 
 	// List
@@ -34,6 +35,7 @@ func TestMailAttachmentsListAndDownload(t *testing.T) {
 }
 
 func TestMailAttachmentsDownloadCollisionAutoSuffix(t *testing.T) {
+	lane(t)
 	msgID, _, attID, attName := attachedMail(t)
 
 	dir := t.TempDir()
@@ -58,6 +60,7 @@ func TestMailAttachmentsDownloadCollisionAutoSuffix(t *testing.T) {
 }
 
 func TestMailAttachmentsDownloadCollisionExplicitErrors(t *testing.T) {
+	lane(t)
 	msgID, _, attID, _ := attachedMail(t)
 
 	dest := filepath.Join(t.TempDir(), "existing.bin")
@@ -76,6 +79,7 @@ func TestMailAttachmentsDownloadCollisionExplicitErrors(t *testing.T) {
 // An attachment is named by its own name as readily as by its ID, which is what
 // a listing puts in front of somebody.
 func TestMailAttachmentsDownloadByName(t *testing.T) {
+	lane(t)
 	msgID, _, _, attName := attachedMail(t)
 
 	dir := t.TempDir()
@@ -91,6 +95,7 @@ func TestMailAttachmentsDownloadByName(t *testing.T) {
 }
 
 func TestMailAttachmentsDownloadForce(t *testing.T) {
+	lane(t)
 	msgID, _, attID, _ := attachedMail(t)
 
 	dest := filepath.Join(t.TempDir(), "existing.bin")
@@ -108,6 +113,7 @@ func TestMailAttachmentsDownloadForce(t *testing.T) {
 }
 
 func TestMailAttachmentsDownloadAll(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 
 	dir := t.TempDir()
@@ -123,6 +129,7 @@ func TestMailAttachmentsDownloadAll(t *testing.T) {
 }
 
 func TestMailAttachmentsDownloadOutputDirAutoCreates(t *testing.T) {
+	lane(t)
 	msgID, _, attID, _ := attachedMail(t)
 
 	dir := filepath.Join(t.TempDir(), "new", "deep", "nested")
@@ -138,6 +145,7 @@ func TestMailAttachmentsDownloadOutputDirAutoCreates(t *testing.T) {
 }
 
 func TestMailAttachmentsListFiltersInline(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 
 	// Default: filtered. Text mode must NOT have a DISPOSITION header.
@@ -186,6 +194,7 @@ func TestMailAttachmentsListFiltersInline(t *testing.T) {
 }
 
 func TestMailAttachmentsListJSONHasDisposition(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 
 	atts := runJSONArray(t, "mail", "messages", "attachments", "list", msgID)
@@ -204,6 +213,7 @@ func TestMailAttachmentsListJSONHasDisposition(t *testing.T) {
 }
 
 func TestMailAttachmentsDownloadAllSkipsInline(t *testing.T) {
+	lane(t)
 	msgID, _, _, _ := attachedMail(t)
 
 	dir := t.TempDir()
@@ -229,6 +239,7 @@ func TestMailAttachmentsDownloadAllSkipsInline(t *testing.T) {
 }
 
 func TestMailConversationsAttachmentsList(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 
 	// Default: filtered, includes a MESSAGE_ID column.
@@ -255,6 +266,7 @@ func TestMailConversationsAttachmentsList(t *testing.T) {
 }
 
 func TestMailConversationsAttachmentsListIncludeInline(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 
 	stdout := runOK(t, "mail", "conversations", "attachments", "list",
@@ -264,6 +276,7 @@ func TestMailConversationsAttachmentsListIncludeInline(t *testing.T) {
 }
 
 func TestMailConversationsAttachmentsDownloadAll(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 
 	dir := t.TempDir()
@@ -279,6 +292,7 @@ func TestMailConversationsAttachmentsDownloadAll(t *testing.T) {
 }
 
 func TestMailConversationsAttachmentsDownloadAllSkipsInline(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 
 	dir := t.TempDir()
@@ -296,6 +310,7 @@ func TestMailConversationsAttachmentsDownloadAllSkipsInline(t *testing.T) {
 }
 
 func TestMailConversationsAttachmentsDownloadOneByID(t *testing.T) {
+	lane(t)
 	msgID, _, attID, attName := attachedMail(t)
 	convID := findConversationFor(t, msgID)
 
@@ -313,6 +328,7 @@ func TestMailConversationsAttachmentsDownloadOneByID(t *testing.T) {
 }
 
 func TestMailConversationsAttachmentsDownloadUnknownID(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 
 	_, stderr, code := run(t, "mail", "conversations", "attachments", "download",

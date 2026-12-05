@@ -57,6 +57,7 @@ func attachedItem(t *testing.T, name, path string) string {
 // A file goes up with the item, is listed, comes back down byte for byte, is
 // renamed, is taken off - and is still readable in the version that held it.
 func TestPassAttachmentsTravelWithAnItem(t *testing.T) {
+	lane(t)
 	name := testID() + "-attached"
 	path, contents := attachable(t, "passport.pdf")
 	ref := attachedItem(t, name, path)
@@ -122,6 +123,7 @@ func TestPassAttachmentsTravelWithAnItem(t *testing.T) {
 
 // A file taken off an item is kept, and comes back by name.
 func TestPassAttachmentsComeBack(t *testing.T) {
+	lane(t)
 	name := testID() + "-restored"
 	path, _ := attachable(t, "contract.pdf")
 	ref := attachedItem(t, name, path)
@@ -141,6 +143,7 @@ func TestPassAttachmentsComeBack(t *testing.T) {
 // Without a plan there is nothing to attach a file to, and the refusal comes
 // before anything is sent or created.
 func TestPassAttachmentsNeedAPlan(t *testing.T) {
+	lane(t)
 	name := testID() + "-unpaid"
 	path := writtenFile(t, "receipt.pdf", []byte("%PDF-1.7\nreceipt"))
 

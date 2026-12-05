@@ -186,6 +186,7 @@ func withEnv(env []string, overrides map[string]string) []string {
 
 func runProfile(t *testing.T, profile string, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
+	requireLane(t, args)
 	stdout, stderr, exitCode, err := runAs(profile, nil, args...)
 	if err != nil {
 		t.Fatalf("failed to run %v as the %s account: %v", args, profile, err)
@@ -263,6 +264,7 @@ func runArgs(stdin io.Reader, args ...string) (stdout, stderr string, exitCode i
 
 func runWithStdin(t *testing.T, stdin io.Reader, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
+	requireLane(t, args)
 	stdout, stderr, exitCode, err := runArgs(stdin, args...)
 	if err != nil {
 		t.Fatalf("failed to run command %v: %v", args, err)
@@ -273,6 +275,7 @@ func runWithStdin(t *testing.T, stdin io.Reader, args ...string) (stdout, stderr
 
 func runWithEnv(t *testing.T, env map[string]string, args ...string) (stdout, stderr string, exit int) {
 	t.Helper()
+	requireLane(t, args)
 	args = withPassword(accounts[account.Primary], args)
 	cmd := exec.Command(binaryPath, args...)
 	cmd.Env = withEnv(childEnv(account.Primary), env)
@@ -426,7 +429,8 @@ const (
 	jailed      = "] 2028: "
 )
 
-// refuseToPush fails the test the first time Proton pushes back.
+// refuseToPush fails the test the first time Proton pushes back, and no test
+// starts after it.
 //
 // The client backs off from a rate limit and would very likely succeed, so the
 // suite would pass and nobody would learn anything - except that these are real
@@ -439,9 +443,11 @@ func refuseToPush(t *testing.T, stderr string) {
 	t.Helper()
 	switch {
 	case strings.Contains(stderr, rateLimited):
+		stopStarting()
 		t.Fatalf("Proton rate-limited this run. Give the account a few minutes before running it again.\n%s",
 			truncateOutput(stderr))
 	case strings.Contains(stderr, jailed):
+		stopStarting()
 		t.Fatalf("Proton has temporarily limited this account. A burst clears in a few minutes; "+
 			"a test refused this way run after run asks for more than Proton allows every run.\n%s",
 			truncateOutput(stderr))

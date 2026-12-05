@@ -47,18 +47,21 @@ func addressSignature(t *testing.T, addrID string) string {
 }
 
 func TestMailSettingsAddressesList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "settings", "addresses", "list")
 	assertContains(t, stdout, "EMAIL")
 	assertContains(t, stdout, selfEmail())
 }
 
 func TestMailSettingsAddressesGetByEmail(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "settings", "addresses", "get", selfEmail())
 	assertField(t, stdout, "Email:", selfEmail())
 	assertContains(t, stdout, "Can Send:")
 }
 
 func TestMailSettingsAddressesGetRefusesAnAddressThatIsNotThere(t *testing.T) {
+	lane(t)
 	typo := testID() + "@example.com"
 	_, stderr, code := run(t, "mail", "settings", "addresses", "get", typo)
 	if code != 3 || !strings.Contains(stderr, "No address matching") {
@@ -67,6 +70,7 @@ func TestMailSettingsAddressesGetRefusesAnAddressThatIsNotThere(t *testing.T) {
 }
 
 func TestMailSettingsAddressesUpdateSignature(t *testing.T) {
+	lane(t)
 	addrID := primaryAddressID(t)
 	original := addressSignature(t, addrID)
 	restoreSignature(t, addrID, original)
@@ -108,6 +112,7 @@ func restoreSignature(t *testing.T, addrID, original string) {
 // Every address comes back with what a person needs to tell one from another,
 // and an address that cannot carry mail says so.
 func TestMailSettingsAddressesReportEachKind(t *testing.T) {
+	lane(t)
 	rows := runJSONArray(t, "mail", "settings", "addresses", "list")
 	if len(rows) == 0 {
 		t.Fatal("the account lists no addresses")
@@ -131,6 +136,7 @@ func TestMailSettingsAddressesReportEachKind(t *testing.T) {
 // on needs a paid Mail plan. The refusal names the address, which is what tells
 // it from the one an account without the plan gets for any address at all.
 func TestMailSettingsAddressesRefuseTheShortDomainWithoutAPaidPlan(t *testing.T) {
+	lane(t)
 	before := len(runJSONArray(t, "mail", "settings", "addresses", "list"))
 	username, _, _ := strings.Cut(selfEmail(), "@")
 
@@ -149,6 +155,7 @@ func TestMailSettingsAddressesRefuseTheShortDomainWithoutAPaidPlan(t *testing.T)
 // A short-domain address that is already on is reported as the address it is,
 // and nothing is set up a second time: an account has one for its lifetime.
 func TestMailSettingsAddressesRefuseAShortDomainThatIsAlreadyOn(t *testing.T) {
+	lane(t)
 	address := paidAddressOfKind(t, addressPremium)
 	if address == "" {
 		t.Fatal("the paid account has no short-domain address")
@@ -168,6 +175,7 @@ func TestMailSettingsAddressesRefuseAShortDomainThatIsAlreadyOn(t *testing.T) {
 }
 
 func TestMailSettingsAddressesReorderSetsTheOrderBelowTheDefault(t *testing.T) {
+	lane(t)
 	before := paidAddressOrder(t)
 	if len(before) < 3 {
 		t.Fatal("the paid account holds fewer than three addresses, so there is no order below the default to set")
@@ -199,6 +207,7 @@ func TestMailSettingsAddressesReorderSetsTheOrderBelowTheDefault(t *testing.T) {
 // An order the account is already in is refused from the listing, so a reorder
 // that would change nothing sends nothing.
 func TestMailSettingsAddressesRefuseAReorderThatChangesNothing(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "mail", "settings", "addresses", "reorder", selfEmail())
 	if code != 1 || !strings.Contains(stderr, "already the default address") {
 		t.Errorf("reordering the default address to the front exited %d: %s", code, truncateOutput(stderr))
@@ -208,6 +217,7 @@ func TestMailSettingsAddressesRefuseAReorderThatChangesNothing(t *testing.T) {
 // Turning an address off and on again is the whole of what a run may do to one,
 // and the fixture address is the only one it may do it to.
 func TestMailSettingsAddressesTurnTheFixtureAddressOffAndOn(t *testing.T) {
+	lane(t)
 	address := paidForwarder(t)
 
 	runOKPaid(t, "mail", "settings", "addresses", "disable", address)
@@ -247,6 +257,7 @@ func TestMailSettingsAddressesTurnTheFixtureAddressOffAndOn(t *testing.T) {
 // is a command the paid account refuses outright, which would answer before the
 // judgement under test could.
 func TestMailSettingsAddressesRefuseTheOnesProtonKeeps(t *testing.T) {
+	lane(t)
 	kept := map[string]float64{"first Proton": addressOriginal, "short-domain": addressPremium}
 	for name, kind := range kept {
 		address := ownAddressOfKind(t, kind)
@@ -271,6 +282,7 @@ func TestMailSettingsAddressesRefuseTheOnesProtonKeeps(t *testing.T) {
 // names what it could have been. Nothing is created, so this is the one test
 // that sends the create every run.
 func TestMailSettingsAddressesRefuseADomainTheAccountCannotUse(t *testing.T) {
+	lane(t)
 	before := len(runJSONArrayPaid(t, "mail", "settings", "addresses", "list"))
 
 	_, stderr, code := runPaid(t, "mail", "settings", "addresses", "create",
@@ -289,6 +301,7 @@ func TestMailSettingsAddressesRefuseADomainTheAccountCannotUse(t *testing.T) {
 // An address that already has a key is not made twice, and saying so is the
 // answer rather than a second address.
 func TestMailSettingsAddressesRefuseOneThatIsAlreadyThere(t *testing.T) {
+	lane(t)
 	address := paidForwarder(t)
 
 	_, stderr, code := runPaid(t, "mail", "settings", "addresses", "create", address)
@@ -304,6 +317,7 @@ func TestMailSettingsAddressesRefuseOneThatIsAlreadyThere(t *testing.T) {
 // request. tests/offline holds the same judgement without an account; this is
 // the one that proves the command judges it too.
 func TestMailSettingsAddressesRefuseSomethingThatIsNotAnAddress(t *testing.T) {
+	lane(t)
 	_, stderr, code := runPaid(t, "mail", "settings", "addresses", "create", "work")
 	if code != 1 || !strings.Contains(stderr, "not an email address") {
 		t.Errorf("creating \"work\" exited %d: %s", code, truncateOutput(stderr))

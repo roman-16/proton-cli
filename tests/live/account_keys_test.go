@@ -28,6 +28,7 @@ import (
 // An account whose keys are all in use has nothing to reactivate, and hears so
 // after the keys are read rather than being asked for a password first.
 func TestAccountKeysReactivateOnAnAccountWithNothingLocked(t *testing.T) {
+	alone(t)
 	_, stderr, code := run(t, "account", "keys", "reactivate",
 		"--previous-password-file", passwordFile(t, "not the password"),
 		"--password-file", passwordFile(t, "not the password either"))
@@ -94,6 +95,7 @@ func assertKeyStatus(t *testing.T, id, want string) {
 // The listing holds the address's keys and the account's own, each with what it
 // is used for.
 func TestAccountKeysListNamesTheAddressAndTheAccountKeys(t *testing.T) {
+	lane(t)
 	primary := primaryKeyOf(t, selfEmail())
 	if primary.status != "primary" || primary.usedFor != "encryption, decryption, signing, verification" {
 		t.Errorf("the address's primary key reads as %s, used for %q", primary.status, primary.usedFor)
@@ -109,6 +111,7 @@ func TestAccountKeysListNamesTheAddressAndTheAccountKeys(t *testing.T) {
 
 // A key is named by its fingerprint as readily as by its ID.
 func TestAccountKeysGetByFingerprint(t *testing.T) {
+	lane(t)
 	primary := primaryKeyOf(t, selfEmail())
 	stdout := runOK(t, "account", "keys", "get", primary.fingerprint)
 	assertField(t, stdout, "Status:", "primary")
@@ -118,6 +121,7 @@ func TestAccountKeysGetByFingerprint(t *testing.T) {
 // The public half comes out as a key anything reading OpenPGP opens, and is the
 // key the listing names.
 func TestAccountKeysExportWritesThePublicKey(t *testing.T) {
+	lane(t)
 	primary := primaryKeyOf(t, selfEmail())
 	dest := filepath.Join(t.TempDir(), "public.asc")
 	runOK(t, "account", "keys", "export", "--dest", dest, primary.id)
@@ -133,6 +137,7 @@ func TestAccountKeysExportWritesThePublicKey(t *testing.T) {
 // The private key comes out locked with the passphrase given, and only that
 // passphrase opens it.
 func TestAccountKeysExportPrivateLocksTheFile(t *testing.T) {
+	lane(t)
 	primary := primaryKeyOf(t, selfEmail())
 	dest := filepath.Join(t.TempDir(), "private.asc")
 	runOK(t, "account", "keys", "export", "--private", "--dest", dest,
@@ -165,6 +170,7 @@ func readKeyFile(t *testing.T, path string) *pgp.Key {
 // The primary key is what the address writes with, so it is neither marked nor
 // deleted, and the account's own keys are not changed here at all.
 func TestAccountKeysRefuseToMarkOrDeleteThePrimary(t *testing.T) {
+	alone(t)
 	primary := primaryKeyOf(t, selfEmail())
 	_, stderr, code := run(t, "account", "keys", "update", "--compromised", primary.id)
 	if code != 1 || !strings.Contains(stderr, "cannot be marked compromised") {
@@ -189,6 +195,7 @@ func TestAccountKeysRefuseToMarkOrDeleteThePrimary(t *testing.T) {
 // A key made here becomes the primary; the one it replaced is made primary
 // again, the new one is marked and cleared, and it is deleted.
 func TestAccountKeysCreateMarkAndDelete(t *testing.T) {
+	alone(t)
 	before := primaryKeyOf(t, selfEmail())
 	stdout := runOK(t, "account", "keys", "create", selfEmail())
 	made := assertBareID(t, stdout, "keys create")
@@ -217,6 +224,7 @@ func TestAccountKeysCreateMarkAndDelete(t *testing.T) {
 // A key brought in from a file joins the address as one that reads, and goes
 // again.
 func TestAccountKeysImportAndDelete(t *testing.T) {
+	alone(t)
 	key, err := pgphelper.GenerateKey("proton-cli test", selfEmail())
 	if err != nil {
 		t.Fatalf("generate a key: %v", err)

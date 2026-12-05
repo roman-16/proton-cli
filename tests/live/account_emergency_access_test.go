@@ -10,6 +10,7 @@ import "testing"
 // the handle a listing prints and every verb resolves.
 
 func TestAccountEmergencyAccess(t *testing.T) {
+	lane(t)
 	contact := accountEmail(t, runJSONSecondary)
 
 	_, stderr := runOKStderrPaid(t, "account", "settings", "emergency-access", "add", "--wait", "3d", contact)

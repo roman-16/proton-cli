@@ -31,6 +31,7 @@ func tokenOf(t *testing.T, url string) string {
 }
 
 func TestDriveShareLinkLifecycle(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-share"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -58,6 +59,7 @@ func TestDriveShareLinkLifecycle(t *testing.T) {
 // link 404s in a browser) if UrlPasswordSalt is not exactly 10 bytes, even
 // though creation and status both still succeed.
 func TestDriveShareLinkPublicHandshake(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-handshake"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -86,6 +88,7 @@ func TestDriveShareLinkPublicHandshake(t *testing.T) {
 }
 
 func TestDriveShareLinkIdempotent(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-idem"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -99,6 +102,7 @@ func TestDriveShareLinkIdempotent(t *testing.T) {
 }
 
 func TestDriveShareLinkExpires(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-exp"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -116,6 +120,7 @@ func TestDriveShareLinkExpires(t *testing.T) {
 }
 
 func TestDriveShareLinkPassword(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-pw"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -149,6 +154,7 @@ func passwordFile(t *testing.T, password string) string {
 }
 
 func TestDriveShareLinkDryRun(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-sharedry"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -164,6 +170,7 @@ func TestDriveShareLinkDryRun(t *testing.T) {
 // A link that already exists is changed rather than replaced, so the address
 // people were given keeps working.
 func TestDriveShareLinkUpdatesTheLinkItAlreadyHas(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-relink"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -185,6 +192,7 @@ func TestDriveShareLinkUpdatesTheLinkItAlreadyHas(t *testing.T) {
 // and everything the other verbs do to an ordinary invitation they do to this
 // one, which is the half of the feature a run can reach.
 func TestDriveShareWithSomebodyOutsideProton(t *testing.T) {
+	lane(t)
 	outsider := externalRecipient(t)
 	folder := "/" + testID() + "-outside"
 	runOK(t, "drive", "items", "create", folder)
@@ -217,6 +225,7 @@ func TestDriveShareWithSomebodyOutsideProton(t *testing.T) {
 }
 
 func TestDriveShareAddDryRun(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-memberdry"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -229,6 +238,7 @@ func TestDriveShareAddDryRun(t *testing.T) {
 // TestDriveShareMemberRoundTrip invites a real Proton address, verifies it shows
 // as pending, then revokes it.
 func TestDriveShareMemberRoundTrip(t *testing.T) {
+	lane(t)
 	invitee := secondaryEmail()
 	folder := "/" + testID() + "-memberrt"
 	tmp := t.TempDir()
@@ -252,6 +262,7 @@ func TestDriveShareMemberRoundTrip(t *testing.T) {
 }
 
 func TestDriveShareRemoveNotFound(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-rm"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -307,6 +318,7 @@ func sharedWithSecondary(t *testing.T, path string, flags ...string) map[string]
 // An item somebody shared with you is reachable once the invitation is accepted,
 // and this listing is where it is reachable from.
 func TestDriveSharedListsWhatOthersHaveShared(t *testing.T) {
+	lane(t)
 	// The primary shares a folder with the secondary, which accepts it.
 	folder := "/" + testID() + "-sharedwithme"
 	runOK(t, "drive", "items", "create", folder)
@@ -332,6 +344,7 @@ func TestDriveSharedListsWhatOthersHaveShared(t *testing.T) {
 // A shared folder is a tree of its own: --shared opens it, / is the folder, and
 // everything inside it is a path from there.
 func TestDriveItemsOpenAFolderSharedWithYou(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-openfolder"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete: proton drive items delete %s", folder),
@@ -366,6 +379,7 @@ func TestDriveItemsOpenAFolderSharedWithYou(t *testing.T) {
 // A shared file is the whole of its tree, so / is the file: it is named by the
 // item rather than by the path, and downloads under its own name.
 func TestDriveItemsOpenAFileSharedWithYou(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-openfile"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete: proton drive items delete %s", folder),
@@ -395,6 +409,7 @@ func TestDriveItemsOpenAFileSharedWithYou(t *testing.T) {
 // What somebody may do can be changed without cancelling and re-inviting them,
 // and it applies whether they have accepted yet or not.
 func TestDriveShareUpdateChangesWhatAnInviteeMayDo(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-perm"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete: proton drive items delete %s", folder),
@@ -471,6 +486,7 @@ func sharedRoleSecondary(t *testing.T, name string) string {
 // An invitation nobody answered can be sent again; one that was accepted has
 // nothing to resend, and says so rather than failing vaguely.
 func TestDriveShareResendAnUnansweredInvitation(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-resend"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete: proton drive items delete %s", folder),
@@ -494,6 +510,7 @@ func TestDriveShareResendAnUnansweredInvitation(t *testing.T) {
 // A public link's row is named by the item it opens, which is what revoking it
 // takes.
 func TestDriveLinksAreRevokedByTheIDTheirListingPrints(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-link-id"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),

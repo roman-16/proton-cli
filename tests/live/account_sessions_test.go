@@ -14,6 +14,7 @@ import (
 )
 
 func TestAccountSessionsListMarksTheCurrentOne(t *testing.T) {
+	lane(t)
 	sessions := runJSONArray(t, "account", "sessions", "list")
 	if len(sessions) == 0 {
 		t.Fatal("a signed-in account has at least this session")
@@ -36,6 +37,7 @@ func TestAccountSessionsListMarksTheCurrentOne(t *testing.T) {
 }
 
 func TestAccountSessionsSignAnotherDeviceIn(t *testing.T) {
+	lane(t)
 	code, stderr, saved, _ := signInAnotherDevice(t, t.TempDir())
 
 	if !strings.HasPrefix(code, "0:") {

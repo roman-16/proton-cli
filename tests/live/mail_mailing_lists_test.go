@@ -15,6 +15,7 @@ import (
 // fetched.
 
 func TestMailMailingListsList(t *testing.T) {
+	lane(t)
 	assertListingShape(t, runOKBothStreams(t, "mail", "mailing-lists", "list"))
 	// The second set is the one the web client keeps in its other tab.
 	assertListingShape(t, runOKBothStreams(t, "mail", "mailing-lists", "list", "--unsubscribed"))
@@ -23,6 +24,7 @@ func TestMailMailingListsList(t *testing.T) {
 // The envelope is what a script reads, and it is there whether or not the
 // account is on any list.
 func TestMailMailingListsListAsJSON(t *testing.T) {
+	lane(t)
 	if rows := runJSONArray(t, "mail", "mailing-lists", "list"); len(rows) > 0 {
 		first, ok := rows[0].(map[string]interface{})
 		if !ok {
@@ -39,6 +41,7 @@ func TestMailMailingListsListAsJSON(t *testing.T) {
 // Every ordering is applied to what came back, so a key the listing offers and
 // cannot order by is a listing disagreeing with itself.
 func TestMailMailingListsSortEveryKey(t *testing.T) {
+	lane(t)
 	for _, key := range []string{"received", "name", "unread", "frequency", "read"} {
 		runOK(t, "mail", "mailing-lists", "list", "--sort", key)
 		runOK(t, "mail", "mailing-lists", "list", "--sort", key, "--desc")
@@ -48,6 +51,7 @@ func TestMailMailingListsSortEveryKey(t *testing.T) {
 // A reference nothing matches is a not-found rather than a request that acts on
 // something else.
 func TestMailMailingListsUnknownReference(t *testing.T) {
+	lane(t)
 	ref := "no-such-mailing-list-" + testID()
 	_, stderr, code := run(t, "mail", "mailing-lists", "get", ref)
 	if code != 3 {
@@ -59,6 +63,7 @@ func TestMailMailingListsUnknownReference(t *testing.T) {
 // `update` with nothing to change is refused before a list is resolved, so a
 // bare invocation cannot quietly rewrite the rule a list already had.
 func TestMailMailingListsUpdateNeedsSomethingToChange(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "mail", "mailing-lists", "update", "anything")
 	if code == 0 {
 		t.Fatal("update with neither --into nor --mark-read should be refused")

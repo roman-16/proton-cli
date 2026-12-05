@@ -7,6 +7,7 @@ import (
 )
 
 func TestPassTrashOfAHiddenVault(t *testing.T) {
+	lane(t)
 	name := testID() + "-hidden-trash"
 	sid := createVault(t, name)
 	cleanupRun(t, fmt.Sprintf("Delete vault: proton pass vaults delete -- %s", sid),

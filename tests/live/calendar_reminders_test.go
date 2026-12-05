@@ -23,6 +23,7 @@ import (
 // event is created - the server materialises it shortly after - so the test
 // waits for it rather than asserting on the first read.
 func TestCalendarRemindersListReportsDue(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 
 	today := time.Now().Format("2006-01-02")
@@ -67,16 +68,16 @@ func TestCalendarRemindersListReportsDue(t *testing.T) {
 // `watch` sleeps until the moment and prints it, so an event about to remind
 // produces a line at its firing second rather than at the next poll.
 func TestCalendarRemindersWatchRaisesOnTime(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 
-	// The reminder has to still be ahead of us when the watch comes up, and the
-	// arithmetic is what guarantees it rather than luck. A start carries minutes,
-	// so four minutes out lands between three and four minutes away once the
-	// seconds are dropped, and a minute's warning puts the reminder at least two
-	// minutes off - more than the minute the alarm is given to materialise and the
-	// ten seconds the watch is given to come up.
+	// A start carries minutes, so two minutes out lands between one and two
+	// minutes away once the seconds are dropped, and a minute's warning puts the
+	// reminder within the coming minute. One that fires while the alarm
+	// materialises or the watch comes up is still raised: the watch looks a minute
+	// back as well as ahead.
 	today := time.Now().Format("2006-01-02")
-	start := time.Now().Add(4 * time.Minute).Format("2006-01-02T15:04")
+	start := time.Now().Add(2 * time.Minute).Format("2006-01-02T15:04")
 	title := testID() + "-remindw"
 	eventID := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", calID, "--title", title,
@@ -100,10 +101,7 @@ func TestCalendarRemindersWatchRaisesOnTime(t *testing.T) {
 	defer w.stop(t)
 	w.waitReady(t, 10*time.Second)
 
-	// Long enough for the far end, measured from the near end: the reminder can be
-	// a full three minutes out from when the event was made, and the alarm usually
-	// materialises in a second or two, so almost all of that is spent here.
-	line := w.waitForLine(t, 200*time.Second, func(l string) bool {
+	line := w.waitForLine(t, 90*time.Second, func(l string) bool {
 		return strings.Contains(l, title)
 	})
 	// The wording is Proton's - "starts at" for one ahead, "started at" for one

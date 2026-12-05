@@ -17,6 +17,7 @@ import (
 // The listing, in both formats: the ID a key is addressed by and the name it
 // was given, read off the settings record Proton writes the credential into.
 func TestAccountSecurityKeysList(t *testing.T) {
+	lane(t)
 	stdout, stderr := runOKStderr(t, "account", "settings", "security-keys", "list")
 	// No test account has a key, and either answer is the command working.
 	answer := stdout + stderr
@@ -38,6 +39,7 @@ func TestAccountSecurityKeysList(t *testing.T) {
 // What `two-factor get` says and what the collection lists are the same keys,
 // so a key that appears in one appears in the other.
 func TestAccountSecurityKeysAgreeWithTheSecondFactor(t *testing.T) {
+	lane(t)
 	named, _ := runJSON(t, "account", "settings", "two-factor", "get")["security_keys"].([]interface{})
 	listed := runJSONArray(t, "account", "settings", "security-keys", "list")
 	if len(named) != len(listed) {
@@ -48,6 +50,7 @@ func TestAccountSecurityKeysAgreeWithTheSecondFactor(t *testing.T) {
 // The preview of a registration, which is as far as a run may go: it sends
 // nothing, asks for no password, and waits for nobody.
 func TestAccountSecurityKeysCreateDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "account", "settings", "security-keys",
 		"create", "--name", testID()+"-key")
 	assertContains(t, stderr, "Dry run")
@@ -56,6 +59,7 @@ func TestAccountSecurityKeysCreateDryRun(t *testing.T) {
 
 // A reference that matches no key is exit 3, before anything is changed.
 func TestAccountSecurityKeysRefuseAKeyThatIsNotThere(t *testing.T) {
+	lane(t)
 	for _, args := range [][]string{
 		{"account", "settings", "security-keys", "update", "no-such-key", "--name", "whatever"},
 		{"account", "settings", "security-keys", "delete", "--yes", "no-such-key"},

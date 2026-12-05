@@ -27,6 +27,7 @@ func secretFile(t *testing.T, field, value string) string {
 }
 
 func TestPassItemsCRUDLogin(t *testing.T) {
+	lane(t)
 	name := testID() + "-login"
 	url := "https://" + name + ".example.invalid/"
 
@@ -51,6 +52,7 @@ func TestPassItemsCRUDLogin(t *testing.T) {
 }
 
 func TestPassItemsCreateGeneratedPassword(t *testing.T) {
+	lane(t)
 	name := testID() + "-generated"
 	ref, stderr := createItemReported(t, "--name", name,
 		"--username", "tester", "--generate-password", "--words", "4")
@@ -69,6 +71,7 @@ func TestPassItemsCreateGeneratedPassword(t *testing.T) {
 }
 
 func TestPassItemsCreateNote(t *testing.T) {
+	lane(t)
 	name := testID() + "-note"
 	createItem(t, "--type", "note", "--name", name, "--note", "secret note content")
 	cleanupRun(t, fmt.Sprintf("Delete note: proton pass items delete %s", name),
@@ -80,6 +83,7 @@ func TestPassItemsCreateNote(t *testing.T) {
 }
 
 func TestPassItemsTakeANoteFromStdinAndClearFields(t *testing.T) {
+	lane(t)
 	name := testID() + "-cleared"
 	ref := createItem(t, "--type", "login", "--name", name, "--username", "tester",
 		"--field", "Hint=first pet",
@@ -116,6 +120,7 @@ func TestPassItemsTakeANoteFromStdinAndClearFields(t *testing.T) {
 }
 
 func TestPassItemsCreateCardShowsPIN(t *testing.T) {
+	lane(t)
 	name := testID() + "-card"
 	createItem(t,
 		"--type", "credit-card",
@@ -137,6 +142,7 @@ func TestPassItemsCreateCardShowsPIN(t *testing.T) {
 }
 
 func TestPassCreditCardTypeConsistent(t *testing.T) {
+	lane(t)
 	name := testID() + "-cc"
 	ref := createItem(t, "--type", "credit-card",
 		"--name", name, "--holder", "Roman", "--expiry", "2030-01",
@@ -158,6 +164,7 @@ func TestPassCreditCardTypeConsistent(t *testing.T) {
 }
 
 func TestPassItemsTrashRestoreDelete(t *testing.T) {
+	lane(t)
 	name := testID() + "-trash"
 	ref := createItem(t,
 		"--type", "login", "--name", name,
@@ -192,11 +199,13 @@ func TestPassItemsTrashRestoreDelete(t *testing.T) {
 }
 
 func TestPassItemsListVaultFilter(t *testing.T) {
+	lane(t)
 	vault, _ := pinned(t, account.Primary, "vault", "Personal")["name"].(string)
 	runOK(t, "pass", "items", "list", "--vault", vault)
 }
 
 func TestPassItemsListByRisk(t *testing.T) {
+	lane(t)
 	shared := filepath.Join(t.TempDir(), "shared-password")
 	if err := os.WriteFile(shared, []byte("proton-cli-test-Shared-8!"), 0o600); err != nil {
 		t.Fatal(err)
@@ -251,6 +260,7 @@ func TestPassItemsListByRisk(t *testing.T) {
 }
 
 func TestPassBatchTrashDryRunByType(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "--dry-run", "pass", "items", "trash", "--type", "note")
 	if code != 0 {
 		t.Fatalf("dry-run should succeed, got exit %d: %s", code, stderr)
@@ -259,6 +269,7 @@ func TestPassBatchTrashDryRunByType(t *testing.T) {
 }
 
 func TestPassBatchTrashDryRunOlderThanYear(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "--dry-run", "pass", "items", "trash",
 		"--older-than", "1y", "--type", "login")
 	if code != 0 {
@@ -268,6 +279,7 @@ func TestPassBatchTrashDryRunOlderThanYear(t *testing.T) {
 }
 
 func TestPassBatchTrashDurationUnitMonths(t *testing.T) {
+	lane(t)
 	_, _, code := run(t, "--dry-run", "pass", "items", "trash",
 		"--older-than", "6mo", "--type", "login")
 	if code != 0 {
@@ -276,6 +288,7 @@ func TestPassBatchTrashDurationUnitMonths(t *testing.T) {
 }
 
 func TestPassItemTypesAndFields(t *testing.T) {
+	lane(t)
 	idName := testID() + "-identity"
 	idRef := createItem(t, "--type", "identity",
 		"--name", idName, "--full-name", "Jane Roe", "--email", "jane@example.com",
@@ -304,6 +317,7 @@ func TestPassItemTypesAndFields(t *testing.T) {
 }
 
 func TestPassLoginTOTPRoundTrips(t *testing.T) {
+	lane(t)
 	name := testID() + "-totp"
 	secret := "JBSWY3DPEHPK3PXP"
 	ref := createItem(t, "--type", "login",
@@ -316,6 +330,7 @@ func TestPassLoginTOTPRoundTrips(t *testing.T) {
 }
 
 func TestPassItemRevisionsShowWhatItUsedToBe(t *testing.T) {
+	lane(t)
 	name := testID() + "-history"
 	ref := createItem(t,
 		"--name", name, "--username", "first",
@@ -358,6 +373,7 @@ func TestPassItemRevisionsShowWhatItUsedToBe(t *testing.T) {
 }
 
 func TestPassItemRevisionsRestoreWhatItUsedToBe(t *testing.T) {
+	lane(t)
 	name := testID() + "-restore"
 	ref := createItem(t,
 		"--name", name, "--username", "first",
@@ -388,6 +404,7 @@ func TestPassItemRevisionsRestoreWhatItUsedToBe(t *testing.T) {
 }
 
 func TestPassItemsMoveBetweenVaults(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-move"
 	ref := createItem(t, "--name", name,
 		"--username", "tester", "--secret-file", secretFile(t, "password", "travels-with-it"))
@@ -422,6 +439,7 @@ func TestPassItemsMoveBetweenVaults(t *testing.T) {
 }
 
 func TestPassItemPinAndUnpin(t *testing.T) {
+	lane(t)
 	name := testID() + "-pin"
 	ref := createItem(t,
 		"--name", name, "--username", "someone")
@@ -435,6 +453,7 @@ func TestPassItemPinAndUnpin(t *testing.T) {
 }
 
 func TestPassItemsExcludeAndInclude(t *testing.T) {
+	lane(t)
 	name := testID() + "-exclude"
 	ref := createItem(t, "--name", name, "--username", "tester",
 		"--secret-file", secretFile(t, "password", "weak"))
@@ -468,6 +487,7 @@ func TestPassItemsExcludeAndInclude(t *testing.T) {
 }
 
 func TestPassItemsExcludeRefusesWhatIsNotALogin(t *testing.T) {
+	lane(t)
 	name := testID() + "-exclude-note"
 	note := createItem(t, "--type", "note", "--name", name, "--note", "nothing to check")
 	cleanupRun(t, fmt.Sprintf("Delete note: proton pass items delete -- %s", note),
@@ -488,6 +508,7 @@ func TestPassItemsExcludeRefusesWhatIsNotALogin(t *testing.T) {
 }
 
 func TestPassItemsShowWhenTheyWereLastUsed(t *testing.T) {
+	lane(t)
 	name := testID() + "-used"
 	ref := createItem(t, "--name", name, "--username", "tester")
 	cleanupRun(t, fmt.Sprintf("Delete item: proton pass items delete -- %s", ref),
@@ -523,6 +544,7 @@ func TestPassItemsShowWhenTheyWereLastUsed(t *testing.T) {
 // arithmetic is checked against RFC 6238's own vectors in internal/otp; this
 // checks it reaches a stored item.
 func TestPassItemTOTPCode(t *testing.T) {
+	lane(t)
 	name := testID() + "-totp"
 	secret := "GEZDGNBVGY3TQOJQ"
 	ref := createItem(t,
@@ -554,6 +576,7 @@ func TestPassItemTOTPCode(t *testing.T) {
 }
 
 func TestPassItemTOTPWithoutASecret(t *testing.T) {
+	lane(t)
 	name := testID() + "-nototp"
 	ref := createItem(t,
 		"--name", name, "--username", "someone")
@@ -570,6 +593,7 @@ func TestPassItemTOTPWithoutASecret(t *testing.T) {
 }
 
 func TestPassItemFieldsCarryTheirSection(t *testing.T) {
+	lane(t)
 	name := testID() + "-sections"
 	ref := createItem(t, "--type", "custom", "--name", name,
 		"--field", "Network/SSID=home", "--secret-file", secretFile(t, "Network/Key", "hunter2"),
@@ -631,6 +655,7 @@ func TestPassItemFieldsCarryTheirSection(t *testing.T) {
 // everything that was not there before it ran, not just the item it made: taking
 // only its own would leave the account doubled, and doubled again next run.
 func TestPassExportAndImportRoundTrip(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-backup"
 	ref := createItem(t, "--name", name,
 		"--username", "jane", "--url", "https://example.com",
@@ -748,6 +773,7 @@ func passItemRefs(t *testing.T) map[string]bool {
 }
 
 func TestPassExportWithAPassphrase(t *testing.T) {
+	inLane(t, passVaultsLane)
 	dir := t.TempDir()
 	secret := filepath.Join(dir, "passphrase")
 	if err := os.WriteFile(secret, []byte("correct horse battery staple"), 0o600); err != nil {
@@ -782,6 +808,7 @@ func TestPassExportWithAPassphrase(t *testing.T) {
 }
 
 func TestPassImportKeepsDatesAndTrash(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-dated"
 	ref := createItem(t, "--name", name,
 		"--username", "jane", "--url", "https://example.com",
@@ -855,6 +882,7 @@ func exportedItem(t *testing.T, body []byte, vault, name string) map[string]inte
 
 // The spreadsheet is Proton Pass's own columns, so what this writes it reads.
 func TestPassExportCSVRoundTrip(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-csv"
 	ref := createItem(t, "--name", name,
 		"--username", "jane", "--url", "https://example.com",
@@ -900,6 +928,7 @@ func TestPassExportCSVRoundTrip(t *testing.T) {
 }
 
 func TestPassImportFromBitwarden(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-bitwarden"
 	export := filepath.Join(t.TempDir(), "bitwarden.json")
 	body := strings.ReplaceAll(`{
@@ -967,6 +996,7 @@ func TestPassImportFromBitwarden(t *testing.T) {
 
 // A browser's export has no folders in it, and --vault says where it goes.
 func TestPassImportChromeIntoVault(t *testing.T) {
+	inLane(t, passVaultsLane)
 	name := testID() + "-chrome"
 	export := filepath.Join(t.TempDir(), "chrome.csv")
 	body := "name,url,username,password,note\n" +
@@ -1052,6 +1082,7 @@ func createItemReported(t *testing.T, args ...string) (ref, stderr string) {
 }
 
 func TestPassItemsMoveIntoAnotherVaultsFolder(t *testing.T) {
+	inLane(t, passVaultsLane)
 	_, from := aVaultTheRunMade(t, "move-from")
 	toShare, to := aVaultTheRunMade(t, "move-to")
 	folderMade(t, to, to+"/Inbox", "--name", "Inbox", "--vault", to)
@@ -1076,6 +1107,7 @@ func TestPassItemsMoveIntoAnotherVaultsFolder(t *testing.T) {
 }
 
 func TestPassLoginURLRules(t *testing.T) {
+	lane(t)
 	name := testID() + "-rules"
 	site := "https://" + name + ".example.invalid"
 	createItem(t, "--name", name, "--url", site, "--url", "never:"+site+"/admin",

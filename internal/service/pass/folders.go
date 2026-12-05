@@ -376,7 +376,8 @@ func (s *Service) ResolveFolder(ctx context.Context, reference string) (Folder, 
 	}
 	return ref.Pick("folder", reference, matches,
 		func(f Folder) string { return f.ShareID + ref.Compound + f.FolderID },
-		func(f Folder) string { return f.Path })
+		func(f Folder) string { return f.Path },
+		func(Folder) bool { return true })
 }
 
 func folderIDs(reference string) (shareID, folderID string, ok bool) {
@@ -443,7 +444,8 @@ func (s *Service) ResolvePlace(ctx context.Context, reference string) (Place, er
 	}
 	return ref.Pick("vault or folder", reference, places,
 		func(p Place) string { return p.Ref() },
-		func(p Place) string { return p.Label })
+		func(p Place) string { return p.Label },
+		func(Place) bool { return true })
 }
 
 func (f Folder) place() Place {

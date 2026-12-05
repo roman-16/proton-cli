@@ -14,6 +14,7 @@ import (
 // primary shares and the secondary answers.
 
 func TestDriveInvitationsList(t *testing.T) {
+	lane(t)
 	// Single-account runs can't produce an incoming invite, so only assert the
 	// command itself succeeds.
 	_, _, code := run(t, "drive", "invitations", "list")
@@ -23,6 +24,7 @@ func TestDriveInvitationsList(t *testing.T) {
 }
 
 func TestDriveInvitationsAcceptRejectDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "drive", "invitations", "accept", "some-invitation-id")
 	assertContains(t, stderr, "Dry run")
 	_, stderr = runOKStderr(t, "--dry-run", "drive", "invitations", "decline", "some-invitation-id")
@@ -43,6 +45,7 @@ func altInvitationIDs(t *testing.T) map[string]bool {
 // The other answer an invitation can be given. Accepting is the round trip above;
 // declining has to leave the share without a member.
 func TestDriveShareInvitationCanBeDeclined(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-decline"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -80,6 +83,7 @@ func TestDriveShareInvitationCanBeDeclined(t *testing.T) {
 }
 
 func TestDriveShareInvitationRoundTrip(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-share-rt"
 	runOK(t, "drive", "items", "create", folder)
 	// Permanent delete cascades the share + membership.
@@ -124,6 +128,7 @@ func TestDriveShareInvitationRoundTrip(t *testing.T) {
 // What an invitation offers is reported before it is answered, and previewing
 // the report leaves the invitation waiting.
 func TestDriveInvitationsAbuseWithoutAnswering(t *testing.T) {
+	lane(t)
 	name := testID() + "-abuse-invite"
 	folder := "/" + name
 	runOK(t, "drive", "items", "create", folder)

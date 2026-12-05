@@ -55,6 +55,7 @@ func signedCardData(t *testing.T, contactID string) string {
 }
 
 func TestContactsTrustAndUntrustKey(t *testing.T) {
+	lane(t)
 	email := "trust-" + testID() + "@example.invalid"
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-trust", "--email", email))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),
@@ -72,6 +73,7 @@ func TestContactsTrustAndUntrustKey(t *testing.T) {
 }
 
 func TestContactsUpdatePreservesTrustedKey(t *testing.T) {
+	lane(t)
 	email := "trust-" + testID() + "@example.invalid"
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-trust", "--email", email))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),
@@ -93,6 +95,7 @@ func TestContactsUpdatePreservesTrustedKey(t *testing.T) {
 // key on a contact and sends to it: a matching trusted key must not break E2EE delivery, and
 // the second account must still decrypt the body with a verified signature.
 func TestContactsMatchingTrustedKeyStillDelivers(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "api", "GET", "/core/v4/keys/all", "--query", "Email="+secondaryEmail(), "--query", "InternalOnly=0")
 	addr, _ := data["Address"].(map[string]interface{})
 	ks, _ := addr["Keys"].([]interface{})
@@ -143,6 +146,7 @@ func TestContactsMatchingTrustedKeyStillDelivers(t *testing.T) {
 // a regression guard for the send-abort cleanup, which used the wrong HTTP
 // method and silently leaked drafts on any aborted send.
 func TestContactsTrustedMismatchRefusesTheSend(t *testing.T) {
+	lane(t)
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-mismatch", "--email", secondaryEmail()))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),
 		"contacts", "delete", "--", id)

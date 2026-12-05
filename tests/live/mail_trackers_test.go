@@ -20,6 +20,7 @@ func requireTrackingBlocked(t *testing.T) {
 }
 
 func TestMailTrackersListNamesThePixelAndTheLink(t *testing.T) {
+	lane(t)
 	requireTrackingBlocked(t)
 	msgID, _ := trackedMail(t)
 
@@ -49,6 +50,7 @@ func TestMailTrackersListNamesThePixelAndTheLink(t *testing.T) {
 }
 
 func TestMailMessagesGetShowsLinksWithoutTheirTracking(t *testing.T) {
+	lane(t)
 	requireTrackingBlocked(t)
 	msgID, _ := trackedMail(t)
 

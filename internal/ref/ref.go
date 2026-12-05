@@ -1,21 +1,25 @@
-// Package ref resolves a user-supplied reference (a search term that matched
-// some candidates) to a single resource, producing the CLI's standard typed
-// NotFound (exit 3) and Ambiguous (exit 4) errors. Centralizing this guarantees
-// every service reports the same shapes for "no match" and "too many matches".
+// Package ref resolves a user-supplied reference to a single resource, producing
+// the CLI's standard typed NotFound (exit 3) and Ambiguous (exit 4) errors.
+// Centralizing this guarantees every service reports the same shapes for "no
+// match" and "too many matches", and reads a reference the same way.
 package ref
 
 import "github.com/roman-16/proton-cli/internal/errs"
 
-// Pick selects the single match for r among matches. It returns:
-//
-//   - the sole match and nil, when exactly one matched;
-//   - the zero value and *errs.NotFound, when none matched;
-//   - the zero value and *errs.Ambiguous (with a candidate list built from
-//     id/label), when more than one matched.
-//
-// kind names the resource ("message", "contact", …) for the error text. id and
-// label extract each candidate's full ID and a human-readable hint.
-func Pick[T any](kind, r string, matches []T, id func(T) string, label func(T) string) (T, error) {
+func Pick[T any](kind, r string, rows []T, id func(T) string, label func(T) string, named func(T) bool) (T, error) {
+	var matches []T
+	for _, row := range rows {
+		if Names(id(row), r) {
+			matches = append(matches, row)
+		}
+	}
+	if len(matches) == 0 {
+		for _, row := range rows {
+			if named(row) {
+				matches = append(matches, row)
+			}
+		}
+	}
 	var zero T
 	switch len(matches) {
 	case 0:
@@ -29,4 +33,40 @@ func Pick[T any](kind, r string, matches []T, id func(T) string, label func(T) s
 		}
 		return zero, &errs.Ambiguous{Kind: kind, Ref: r, Candidates: cands}
 	}
+}
+
+func Names(full, r string) bool {
+	if full == r {
+		return true
+	}
+	if !idShaped(r) {
+		return false
+	}
+	fulls, _ := Split(full)
+	parts, _ := Split(r)
+	switch {
+	case len(parts) == len(fulls):
+		for i := range parts {
+			if !Matches(fulls[i], parts[i]) {
+				return false
+			}
+		}
+		return true
+	case len(parts) == 1:
+		return Matches(fulls[len(fulls)-1], parts[0])
+	}
+	return false
+}
+
+func idShaped(r string) bool {
+	parts, occurrence := Split(r)
+	if occurrence != "" {
+		return false
+	}
+	for _, p := range parts {
+		if !Short(p) && !Full(p) {
+			return false
+		}
+	}
+	return true
 }

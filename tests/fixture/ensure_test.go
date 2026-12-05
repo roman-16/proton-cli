@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // recorder stands in for the CLI, answering with rows a test states and
@@ -308,5 +309,68 @@ func TestEnsureReportsADuplicateItCannotRemove(t *testing.T) {
 	}
 	if len(r.ran) != 0 {
 		t.Errorf("the paid account was written to: %v", r.ran)
+	}
+}
+
+func events() Collection {
+	return Collection{
+		What: "event", List: []string{"calendar", "events", "list"}, Key: "title",
+		IDKeys: []string{"calendar_id", "event_id"}, Remove: []string{"calendar", "events", "delete"},
+		EndKey: "end",
+		Pins: []Pin{{
+			ID:     "Standup",
+			Create: []string{"calendar", "events", "create", "--title", "Standup"},
+		}},
+	}
+}
+
+func occurrence(event string, end time.Time) map[string]any {
+	return map[string]any{"title": "Standup", "calendar_id": "cal", "event_id": event, "end": end.Format(time.RFC3339)}
+}
+
+func TestEnsureRemakesAPinThatIsOver(t *testing.T) {
+	past := time.Now().AddDate(0, 0, -30)
+	r := &recorder{rows: []map[string]any{occurrence("old", past), occurrence("old", past.AddDate(0, 0, 7))}}
+	listed := r.rows
+	r.rows = []map[string]any{occurrence("new", time.Now().AddDate(0, 0, 3))}
+	row, err := Ensure(r.run, "primary", events(), events().Pins[0], listed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Str(row["event_id"]) != "new" {
+		t.Errorf("row = %v, want the series made again", row)
+	}
+	var deleted, created int
+	for _, args := range r.ran {
+		if slices.Contains(args, "delete") {
+			deleted++
+			if !slices.Contains(args, "cal/old") {
+				t.Errorf("deleted %v, want the series that is over", args)
+			}
+		}
+		if slices.Contains(args, "create") {
+			created++
+		}
+	}
+	if deleted != 1 || created != 1 {
+		t.Errorf("deleted %d and created %d, want the old series deleted once and one made", deleted, created)
+	}
+}
+
+func TestEnsureKeepsASeriesWithAnOccurrenceToCome(t *testing.T) {
+	r := &recorder{rows: []map[string]any{
+		occurrence("weekly", time.Now().AddDate(0, 0, -7)),
+		occurrence("weekly", time.Now().AddDate(0, 0, 7)),
+		occurrence("weekly", time.Now().AddDate(0, 0, 14)),
+	}}
+	row, err := Ensure(r.run, "primary", events(), events().Pins[0], r.rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Str(row["event_id"]) != "weekly" {
+		t.Errorf("row = %v", row)
+	}
+	if len(r.ran) != 0 {
+		t.Errorf("ran %v, want nothing: the occurrences of one series are one fixture", r.ran)
 	}
 }

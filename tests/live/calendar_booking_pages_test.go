@@ -11,6 +11,7 @@ import (
 )
 
 func TestCalendarBookingPagesOfferTimesToAnybody(t *testing.T) {
+	lane(t)
 	calendar := testID() + "-bookings"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create", "--name", calendar)
 	if code != 0 {
@@ -114,6 +115,7 @@ func openedAsAGuest(t *testing.T, link string) map[string]interface{} {
 }
 
 func TestCalendarBookingPagesNeedAPaidPlan(t *testing.T) {
+	lane(t)
 	if rows := runJSONArray(t, "calendar", "booking-pages", "list"); len(rows) != 0 {
 		t.Errorf("a free account lists %d booking pages", len(rows))
 	}

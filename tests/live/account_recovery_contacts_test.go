@@ -8,6 +8,7 @@ import "testing"
 // sealed copy of the keys, then takes it back, so the account ends as it began.
 
 func TestAccountRecoveryContacts(t *testing.T) {
+	lane(t)
 	contact := accountEmail(t, runJSONSecondary)
 
 	_, stderr := runOKStderr(t, "account", "settings", "recovery-contacts", "add", contact)

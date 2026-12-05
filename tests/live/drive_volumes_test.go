@@ -13,6 +13,7 @@ import "testing"
 // internal/service/drive/volumes_test.go.
 
 func TestDriveVolumesListsTheActiveVolume(t *testing.T) {
+	lane(t)
 	volumes := runJSONArray(t, "drive", "volumes", "list")
 	if len(volumes) == 0 {
 		t.Fatal("an account with files has at least one volume")
@@ -47,6 +48,7 @@ func TestDriveVolumesListsTheActiveVolume(t *testing.T) {
 // The columns are what somebody decides from, so the text listing names the
 // state and what the volume holds.
 func TestDriveVolumesListNamesTheStateAndKind(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "drive", "volumes", "list")
 	for _, want := range []string{"ID", "TYPE", "STATE", "USED", "CREATED", "active", "files"} {
 		assertContains(t, stdout, want)
@@ -56,6 +58,7 @@ func TestDriveVolumesListNamesTheStateAndKind(t *testing.T) {
 // Restoring and deleting are for a volume a password reset locked. Pointed at
 // the volume in use they are refused from the listing, before anything is sent.
 func TestDriveVolumesRefuseAnActiveVolume(t *testing.T) {
+	lane(t)
 	var id string
 	for _, v := range runJSONArray(t, "drive", "volumes", "list") {
 		row, _ := v.(map[string]interface{})
@@ -80,6 +83,7 @@ func TestDriveVolumesRefuseAnActiveVolume(t *testing.T) {
 // With nothing named and no --all, a verb that acts on a volume says so rather
 // than reading an empty command line as every volume there is.
 func TestDriveVolumesRefuseABareCommandLine(t *testing.T) {
+	lane(t)
 	for _, verb := range []string{"restore", "delete"} {
 		_, stderr, code := run(t, "drive", "volumes", verb)
 		if code != 1 {
@@ -93,6 +97,7 @@ func TestDriveVolumesRefuseABareCommandLine(t *testing.T) {
 // An account with nothing locked has nothing --all can act on, and a change of
 // nothing is reported as such rather than refused.
 func TestDriveVolumesRestoreAllWithNothingLocked(t *testing.T) {
+	lane(t)
 	stdout, stderr := runOKStderr(t, "drive", "volumes", "restore", "--all")
 	assertContains(t, stdout+stderr, "Nothing to restore.")
 }

@@ -134,24 +134,35 @@ tally() {
         /^=== RUN   / {
             if ($3 !~ /\//) {
                 started[$3] = NR
-                current = $3
+                state[$3] = "acting"
             }
             next
         }
-        /^--- PASS: / { passed++; current = ""; next }
-        /^--- SKIP: / { skipped++; current = ""; next }
-        /^--- FAIL: / {
-            failed++
-            current = ""
-            failures[++broken] = $3 " " started[$3] " " NR
+        /^=== PAUSE / { state[$3] = "waiting"; next }
+        /^=== CONT  / { if (!($3 in state)) next; state[$3] = "waiting"; next }
+        /^lane: / { started[$2] = NR; state[$2] = "acting"; next }
+        /^--- (PASS|SKIP|FAIL): / {
+            if ($2 == "PASS:") passed++
+            if ($2 == "SKIP:") skipped++
+            if ($2 == "FAIL:") {
+                failed++
+                failures[++broken] = $3 " " started[$3] " " NR
+            }
+            delete state[$3]
             next
         }
+        /^slowest: / { slowest = substr($0, 10) }
         /^EXIT [0-9]+$/ { code = $2 }
         END {
+            acting = 0
+            for (name in state) if (state[name] == "acting") { acting++; current = name }
             print "passed=" passed + 0
             print "failed=" failed + 0
             print "skipped=" skipped + 0
-            print "running=" current
+            if (acting == 1) print "running=" current
+            else if (acting > 1) print "running=\"" acting " tests\""
+            else print "running="
+            print "slowest=\"" slowest "\""
             print "code=" code
             for (i = 1; i <= broken; i++) print "failure=" failures[i]
         }
@@ -200,7 +211,7 @@ causes() {
 }
 
 verdict() {
-    local report headline line ran elapsed passed failed skipped running code
+    local report headline line ran elapsed passed failed skipped running slowest code
     report=$(tally)
     eval "$(printf '%s\n' "$report" | grep --invert-match '^failure=')"
     ran=$((passed + failed + skipped))
@@ -215,6 +226,9 @@ verdict() {
         line="$line · $skipped skipped"
     fi
     printf '%s · of %s · %s\n' "$line" "$(plan_get total)" "$elapsed"
+    if [ -n "$slowest" ]; then
+        printf 'slowest: %s\n' "$slowest"
+    fi
     printf '%s\n' "$report" | sed --quiet 's/^failure=//p' | while read -r name start stop; do
         printf '  FAIL %s · log lines %s-%s\n' "$name" "$start" "$stop"
     done
@@ -245,7 +259,7 @@ cmd_tests() {
 }
 
 progress() {
-    local total passed failed skipped running code ran percent elapsed idle line
+    local total passed failed skipped running slowest code ran percent elapsed idle line
     total=$(plan_get total)
     eval "$(tally | grep --invert-match '^failure=')"
     ran=$((passed + failed + skipped))

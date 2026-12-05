@@ -120,6 +120,37 @@ func requirePaidFixtures() {
 	sweepForwardings()
 }
 
+func sweepLeftoverEvents() {
+	events, ok := freeCollection("event")
+	if !ok {
+		fmt.Fprintln(os.Stderr, "the fixture declares no events, so nothing sweeps the calendars")
+		os.Exit(1)
+	}
+	var jobs []func()
+	for _, a := range account.Free() {
+		profile := a.Profile
+		jobs = append(jobs, func() {
+			rows, err := fixture.Rows(suiteRunner, profile,
+				"calendar", "events", "list", "--keyword", fixture.TestPrefix, "--limit", "0")
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "could not look for events an earlier run left on the %s account: %v\n", profile, err)
+				return
+			}
+			fixture.Sweep(suiteRunner, profile, events, rows)
+		})
+	}
+	atOnce(jobs)
+}
+
+func freeCollection(what string) (fixture.Collection, bool) {
+	for _, c := range fixture.Free("") {
+		if c.What == what {
+			return c, true
+		}
+	}
+	return fixture.Collection{}, false
+}
+
 // sweepForwardings takes down whatever a run that did not come back left
 // forwarding from the fixture address.
 //

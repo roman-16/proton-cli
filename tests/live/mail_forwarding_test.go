@@ -19,6 +19,7 @@ import (
 
 // Both directions come back as one collection, whichever account is asking.
 func TestMailForwardingListsBothDirections(t *testing.T) {
+	lane(t)
 	for _, row := range runJSONArray(t, "mail", "settings", "forwarding", "list") {
 		f, _ := row.(map[string]interface{})
 		switch f["direction"] {
@@ -37,6 +38,7 @@ func TestMailForwardingListsBothDirections(t *testing.T) {
 // would mean a forwarding set up per verb, and each of those has Proton write to
 // somebody's inbox.
 func TestMailForwardingRoundTrip(t *testing.T) {
+	alone(t)
 	from, to := paidForwarder(t), selfEmail()
 
 	stdout := runOKPaid(t, "mail", "settings", "forwarding", "create", from, to)
@@ -142,6 +144,7 @@ func forwardingKeyAdded(t *testing.T, before map[string]bool) string {
 // the address gives its own encryption up for as long as the arrangement lasts,
 // and taking the arrangement down gives it back.
 func TestMailForwardingOutsideProtonTurnsEncryptionOffAndBackOn(t *testing.T) {
+	lane(t)
 	from := paidForwarder(t)
 	// Reserved by the IETF and accepts no mail, so the confirmation Proton sends
 	// reaches nobody and the forwarding stays pending, which is all this needs.
@@ -168,6 +171,7 @@ func TestMailForwardingOutsideProtonTurnsEncryptionOffAndBackOn(t *testing.T) {
 // Setting one up needs a plan, and an account without one is told so before
 // anything of its own is touched.
 func TestMailForwardingNeedsAPaidMailPlan(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "mail", "settings", "forwarding", "create", selfEmail(), secondaryEmail())
 	if code == 0 {
 		t.Fatal("a free account set a forwarding up")

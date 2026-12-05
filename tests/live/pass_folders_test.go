@@ -56,6 +56,7 @@ func itemsIn(t *testing.T, args ...string) map[string]map[string]interface{} {
 // filled, listed at one level and below it, emptied by a move, renamed, and
 // deleted with what it holds.
 func TestPassFoldersFileItems(t *testing.T) {
+	inLane(t, passVaultsLane)
 	shareID, vault := aVaultTheRunMade(t, "folders")
 	banking := folderMade(t, vault, vault+"/Banking", "--name", "Banking", "--vault", vault)
 	if !strings.HasPrefix(banking, shareID+"/") {
@@ -129,6 +130,7 @@ func TestPassFoldersFileItems(t *testing.T) {
 
 // A plan without folders cannot make one, and says so before anything is sent.
 func TestPassFoldersNeedAPaidPlan(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "pass", "folders", "create", "--name", testID())
 	if code == 0 {
 		t.Fatal("a free account made a folder")

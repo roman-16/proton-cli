@@ -28,6 +28,7 @@ func mailViewMode(t *testing.T) int {
 // Named values are the point of the typed key table: nobody should have to
 // remember that "conversations" is zero.
 func TestMailSettingsSetByName(t *testing.T) {
+	alone(t)
 	orig := mailViewMode(t)
 	origName, targetName, targetValue := "conversations", "messages", 1
 	if orig == 1 {
@@ -52,6 +53,7 @@ func TestMailSettingsSetByName(t *testing.T) {
 // With no arguments, `set` lists the writable keys grouped by the settings page
 // they come from.
 func TestMailSettingsSetListsKeysByPage(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "settings", "list")
 	for _, want := range []string{"Messages and composing", "Email privacy", "view-mode", "hide-remote-images"} {
 		assertContains(t, stdout, want)
@@ -59,6 +61,7 @@ func TestMailSettingsSetListsKeysByPage(t *testing.T) {
 }
 
 func TestMailSettingsSetDryRun(t *testing.T) {
+	lane(t)
 	orig := mailViewMode(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "settings", "set", "view-mode", "messages")
 	assertContains(t, stderr, "Dry run")
@@ -69,6 +72,7 @@ func TestMailSettingsSetDryRun(t *testing.T) {
 
 // A display name belongs to an address, not to the mail settings page.
 func TestMailSettings(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "settings", "get")
 	for _, want := range []string{"Page Size", "View Mode", "Draft Type", "Auto-reply"} {
 		assertContains(t, stdout, want)
@@ -76,6 +80,7 @@ func TestMailSettings(t *testing.T) {
 }
 
 func TestMailSettingsRoundTripNames(t *testing.T) {
+	alone(t)
 	for key, values := range map[string][2]string{
 		"block-sender-confirmation": {"on", "off"},
 		"category-view":             {"on", "off"},
@@ -133,6 +138,7 @@ func putImageProxyBit(t *testing.T, bit, action int) error {
 }
 
 func TestMailSettingsImageProxyOffAlsoClearsStoringRemoteContent(t *testing.T) {
+	alone(t)
 	original := imageProxyBits(t)
 	cleanup(t, fmt.Sprintf("Restore the image proxy: proton api PUT /mail/v4/settings/imageproxy for ImageProxy %d",
 		original), func() error {
@@ -160,6 +166,7 @@ func TestMailSettingsImageProxyOffAlsoClearsStoringRemoteContent(t *testing.T) {
 }
 
 func TestMailSettingsDailyNotifications(t *testing.T) {
+	alone(t)
 	recovery, _ := runJSON(t, "account", "settings", "recovery-email", "get")["address"].(string)
 	if recovery == "" {
 		_, stderr, code := run(t, "mail", "settings", "set", "daily-notifications", "on")

@@ -9,6 +9,7 @@ import (
 // the ones a calendar event makes, so the rooms are made on the second account
 // and the meetings on the first.
 func TestMeetRoomsLifecycle(t *testing.T) {
+	lane(t)
 	title := testID() + "-room"
 	made := runJSONSecondary(t, "meet", "rooms", "create", "--title", title)
 	id, _ := made["id"].(string)
@@ -50,6 +51,7 @@ func personalRoom(t *testing.T) map[string]interface{} {
 }
 
 func TestMeetRoomsPersonal(t *testing.T) {
+	lane(t)
 	room := personalRoom(t)
 	if room["type"] != "personal" {
 		t.Errorf("personal answered %v", room)

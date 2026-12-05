@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -106,22 +107,36 @@ func paidCameBack() bool {
 }
 
 func takePhotograph() paid.Photograph {
+	var mu sync.Mutex
 	out := paid.Photograph{}
-	for _, c := range collections {
-		rows, ok := readRows(c.args, c.id, c.fields)
+	var unreadable []string
+	keep := func(name string, rows []string, ok bool) {
+		mu.Lock()
+		defer mu.Unlock()
 		if !ok {
-			fmt.Fprintf(os.Stderr, "could not read %s from the paid account\n", c.name)
-			return nil
+			unreadable = append(unreadable, name)
+			return
 		}
-		out[c.name] = rows
+		out[name] = rows
+	}
+	var jobs []func()
+	for _, c := range collections {
+		jobs = append(jobs, func() {
+			rows, ok := readRows(c.args, c.id, c.fields)
+			keep(c.name, rows, ok)
+		})
 	}
 	for _, page := range settingsPages {
-		body, _, code, err := runAs(account.Paid, nil, asJSON(page)...)
-		if err != nil || code != 0 {
-			fmt.Fprintf(os.Stderr, "could not read %v from the paid account\n", page)
-			return nil
-		}
-		out[strings.Join(page, " ")] = []string{strings.Join(strings.Fields(body), " ")}
+		jobs = append(jobs, func() {
+			body, _, code, err := runAs(account.Paid, nil, asJSON(page)...)
+			keep(strings.Join(page, " "), []string{strings.Join(strings.Fields(body), " ")}, err == nil && code == 0)
+		})
+	}
+	atOnce(jobs)
+	if len(unreadable) > 0 {
+		sort.Strings(unreadable)
+		fmt.Fprintf(os.Stderr, "could not read %s from the paid account\n", strings.Join(unreadable, ", "))
+		return nil
 	}
 	return out
 }
@@ -245,6 +260,7 @@ func sweepFrom(sender string) int {
 }
 
 func TestThePaidAccountWasPhotographed(t *testing.T) {
+	lane(t)
 	if len(before) == 0 {
 		t.Fatal("nothing was photographed before the run")
 	}

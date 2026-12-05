@@ -55,6 +55,7 @@ func uploadedPhotoNamed(t *testing.T, name string) (id, path string) {
 }
 
 func TestDrivePhotosUploadLeavesAPhotoTheLibraryHoldsAlone(t *testing.T) {
+	lane(t)
 	photoID, img := uploadedPhotoNamed(t, testID()+"-IMG.PNG")
 	held := photoLinkIDs(t)
 
@@ -80,6 +81,7 @@ func TestDrivePhotosUploadLeavesAPhotoTheLibraryHoldsAlone(t *testing.T) {
 }
 
 func TestDrivePhotosUploadKeepsADifferentPhotoOfTheSameName(t *testing.T) {
+	lane(t)
 	firstID, img := uploadedPhotoNamed(t, testID()+"-IMG.PNG")
 	held := photoLinkIDs(t)
 	f, err := os.Create(img)
@@ -154,6 +156,7 @@ func photoLinkIDs(t *testing.T) map[string]bool {
 }
 
 func TestDrivePhotosWriteLifecycle(t *testing.T) {
+	lane(t)
 	photoID := uploadedPhoto(t)
 	dir := t.TempDir()
 
@@ -216,6 +219,7 @@ func favoritePhotoTags(t *testing.T, photoID string) []string {
 }
 
 func TestDrivePhotosTrash(t *testing.T) {
+	lane(t)
 	photoID := uploadedPhoto(t)
 
 	runOK(t, "drive", "photos", "trash", "--", photoID)
@@ -225,6 +229,7 @@ func TestDrivePhotosTrash(t *testing.T) {
 }
 
 func TestDrivePhotosFavoriteRoundTrip(t *testing.T) {
+	lane(t)
 	before := photoLinkIDs(t)
 
 	dir := t.TempDir()
@@ -286,11 +291,13 @@ func TestDrivePhotosFavoriteRoundTrip(t *testing.T) {
 }
 
 func TestDrivePhotosListTags(t *testing.T) {
+	lane(t)
 	uploadedPhoto(t)
 	runOK(t, "drive", "photos", "list", "--tag", "videos")
 }
 
 func TestDrivePhotoAlbumCover(t *testing.T) {
+	lane(t)
 	name := testID() + "-cover"
 	albumID := strings.TrimSpace(runOK(t, "drive", "photos", "albums", "create", "--name", name))
 	cleanupRun(t, fmt.Sprintf("Delete album: proton drive photos albums delete %s", albumID),
@@ -311,6 +318,7 @@ func TestDrivePhotoAlbumCover(t *testing.T) {
 }
 
 func TestDriveAlbumShareMemberRoundTrip(t *testing.T) {
+	lane(t)
 	invitee := secondaryEmail()
 	albumID := createdAlbum(t, testID()+"-shared-album")
 	runOK(t, "drive", "photos", "albums", "add", albumID, uploadedPhoto(t))
@@ -333,6 +341,7 @@ func TestDriveAlbumShareMemberRoundTrip(t *testing.T) {
 }
 
 func TestDriveAlbumSharedWithAnotherAccount(t *testing.T) {
+	lane(t)
 	invitee := secondaryEmail()
 	albumName := testID() + "-album-rt"
 	albumID := createdAlbum(t, albumName)
@@ -400,6 +409,7 @@ func TestDriveAlbumSharedWithAnotherAccount(t *testing.T) {
 }
 
 func TestDrivePhotoSharedWithAnAddress(t *testing.T) {
+	lane(t)
 	invitee := secondaryEmail()
 	photoID := uploadedPhoto(t)
 
@@ -416,6 +426,7 @@ func TestDrivePhotoSharedWithAnAddress(t *testing.T) {
 }
 
 func TestDrivePhotoLinkLifecycle(t *testing.T) {
+	lane(t)
 	photoID := uploadedPhoto(t)
 
 	url := strings.TrimSpace(runOK(t, "drive", "photos", "links", "create", "--", photoID))
@@ -433,6 +444,7 @@ func TestDrivePhotoLinkLifecycle(t *testing.T) {
 }
 
 func TestDrivePhotoLinkRefusesAnAlbum(t *testing.T) {
+	lane(t)
 	albumID := createdAlbum(t, testID()+"-album-nolink")
 
 	_, stderr, code := run(t, "drive", "photos", "links", "create", "--", albumID)
@@ -443,6 +455,7 @@ func TestDrivePhotoLinkRefusesAnAlbum(t *testing.T) {
 }
 
 func TestDrivePhotosDownloadSeveralAtOnce(t *testing.T) {
+	lane(t)
 	first := uploadedPhoto(t)
 	second := uploadedPhoto(t)
 

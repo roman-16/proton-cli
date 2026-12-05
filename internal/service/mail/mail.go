@@ -321,6 +321,8 @@ func (s *Service) Resolve(ctx context.Context, r string) (string, error) {
 	return m.ID, nil
 }
 
+func foundBySearch[T any](T) bool { return true }
+
 func (s *Service) FindMessage(ctx context.Context, r string) (Message, error) {
 	if ref.Full(r) {
 		msgs, _, err := s.List(ctx, ListOptions{ID: r, Folder: labelAllMail, PageSize: 1})
@@ -336,7 +338,7 @@ func (s *Service) FindMessage(ctx context.Context, r string) (Message, error) {
 	if err != nil {
 		return Message{}, err
 	}
-	return ref.Pick("message", r, msgs, msgID, msgLabel)
+	return ref.Pick("message", r, msgs, msgID, msgLabel, foundBySearch[Message])
 }
 
 func (s *Service) ResolveScheduled(ctx context.Context, r string) (string, error) {
@@ -358,7 +360,7 @@ func (s *Service) resolveIn(ctx context.Context, folder, kind, r string) (string
 	if err != nil {
 		return "", err
 	}
-	m, err := ref.Pick(kind, r, msgs, msgID, msgLabel)
+	m, err := ref.Pick(kind, r, msgs, msgID, msgLabel, foundBySearch[Message])
 	if err != nil {
 		return "", err
 	}
@@ -393,5 +395,6 @@ func (s *Service) FindConversation(ctx context.Context, r string) (Conversation,
 	}
 	return ref.Pick("conversation", r, convs,
 		func(c Conversation) string { return c.ID },
-		func(c Conversation) string { return convSenderAddr(c) + "  " + c.Subject })
+		func(c Conversation) string { return convSenderAddr(c) + "  " + c.Subject },
+		foundBySearch[Conversation])
 }

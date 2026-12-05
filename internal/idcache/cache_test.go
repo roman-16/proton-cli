@@ -371,3 +371,20 @@ func TestContainerGivesAnIDOnItsOwnItsFirstHalfBack(t *testing.T) {
 		t.Errorf("a first half gave %q, want nothing", got)
 	}
 }
+
+func TestTwoCommandsSavingKeepWhatEachSaw(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cache.json")
+	first, second := New(path), New(path)
+	first.load()
+	second.load()
+	if err := first.Save(mail("a")...); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.Save(mail("b")...); err != nil {
+		t.Fatal(err)
+	}
+	got := refs(New(path).load())
+	if !equalSlice(got, []string{"a", "b"}) {
+		t.Errorf("after two commands saved, the cache holds %v, want [a b]", got)
+	}
+}

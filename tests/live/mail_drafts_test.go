@@ -10,6 +10,7 @@ import (
 )
 
 func TestMailDraftsLifecycle(t *testing.T) {
+	lane(t)
 	subject := testID() + "-draft"
 
 	stdout := runOK(t, "mail", "drafts", "create",
@@ -55,6 +56,7 @@ func TestMailDraftsLifecycle(t *testing.T) {
 }
 
 func TestMailDraftsCreateDryRunCreatesNothing(t *testing.T) {
+	lane(t)
 	subject := testID() + "-draft-dry"
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "drafts", "create",
 		"--to", selfEmail(), "--subject", subject, "--body", "x")
@@ -65,6 +67,7 @@ func TestMailDraftsCreateDryRunCreatesNothing(t *testing.T) {
 }
 
 func TestMailDraftsAttachAndDetach(t *testing.T) {
+	lane(t)
 	subject := testID() + "-draft-attach"
 	dir := t.TempDir()
 	path := filepath.Join(dir, "note.txt")
@@ -84,6 +87,7 @@ func TestMailDraftsAttachAndDetach(t *testing.T) {
 }
 
 func TestMailDraftsEditRejectsASentMessage(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 	for _, args := range [][]string{
 		{"mail", "drafts", "update", "--body", "nope", "--", subject},
@@ -100,6 +104,7 @@ func TestMailDraftsEditRejectsASentMessage(t *testing.T) {
 }
 
 func TestMailDraftsSendRequiresARecipient(t *testing.T) {
+	lane(t)
 	subject := testID() + "-draft-norecipient"
 	id := strings.TrimSpace(runOK(t, "mail", "drafts", "create", "--subject", subject, "--body", "x"))
 	cleanupRun(t, "Delete draft: proton mail messages delete "+id,
@@ -113,6 +118,7 @@ func TestMailDraftsSendRequiresARecipient(t *testing.T) {
 }
 
 func TestMailMessagesReply(t *testing.T) {
+	lane(t)
 	subject := testID() + "-reply-parent"
 	parentID := sendTestMail(t, subject)
 
@@ -147,6 +153,7 @@ func TestMailMessagesReply(t *testing.T) {
 }
 
 func TestMailMessagesReplyNoQuote(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	id := strings.TrimSpace(runOK(t, "mail", "messages", "reply",
 		"--body", "Terse.", "--no-quote", "--", msgID))
@@ -159,6 +166,7 @@ func TestMailMessagesReplyNoQuote(t *testing.T) {
 }
 
 func TestMailMessagesReplyAsDraft(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 	stdout, stderr := runOKStderr(t, "mail", "messages", "reply",
 		"--body", "Later.", "--draft", "--", msgID)
@@ -177,6 +185,7 @@ func TestMailMessagesReplyAsDraft(t *testing.T) {
 }
 
 func TestMailMessagesReplyDryRun(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "reply",
 		"--body", "x", "--", msgID)
@@ -185,6 +194,7 @@ func TestMailMessagesReplyDryRun(t *testing.T) {
 }
 
 func TestMailMessagesForwardCarriesAttachmentsToTheAltAccount(t *testing.T) {
+	lane(t)
 	msgID, _, _, attName := attachedMail(t)
 	marker := testID() + "-forwarded"
 
@@ -224,6 +234,7 @@ func TestMailMessagesForwardCarriesAttachmentsToTheAltAccount(t *testing.T) {
 }
 
 func TestMailMessagesForwardWithoutAttachments(t *testing.T) {
+	lane(t)
 	msgID, _, _, attName := attachedMail(t)
 	subject := testID() + "-fwd-noatt"
 
@@ -241,6 +252,7 @@ func TestMailMessagesForwardWithoutAttachments(t *testing.T) {
 }
 
 func TestMailMessagesForwardRequiresTo(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	_, stderr, code := run(t, "mail", "messages", "forward", "--body", "x", "--", msgID)
 	if code == 0 {
@@ -250,6 +262,7 @@ func TestMailMessagesForwardRequiresTo(t *testing.T) {
 }
 
 func TestMailSendFromRejectsAnAddressYouDoNotOwn(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "mail", "messages", "send",
 		"--from", "someone@not-your-account.invalid",
 		"--to", selfEmail(), "--subject", testID(), "--body", "x")
@@ -261,6 +274,7 @@ func TestMailSendFromRejectsAnAddressYouDoNotOwn(t *testing.T) {
 }
 
 func TestMailSendFromAcceptsYourOwnAddress(t *testing.T) {
+	lane(t)
 	subject := testID() + "-from"
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "send",
 		"--from", selfEmail(), "--to", selfEmail(), "--subject", subject, "--body", "x")
@@ -269,6 +283,7 @@ func TestMailSendFromAcceptsYourOwnAddress(t *testing.T) {
 }
 
 func TestMailSignatureIsAppliedAndSuppressible(t *testing.T) {
+	lane(t)
 	addrID := primaryAddressID(t)
 	original := addressSignature(t, addrID)
 	marker := testID() + "-sig"
@@ -300,6 +315,7 @@ func TestMailSignatureIsAppliedAndSuppressible(t *testing.T) {
 }
 
 func TestMailSendWithInlineImage(t *testing.T) {
+	lane(t)
 	subject := testID() + "-inline"
 	dir := t.TempDir()
 	img := filepath.Join(dir, "pixel.png")
@@ -338,6 +354,7 @@ func TestMailSendWithInlineImage(t *testing.T) {
 }
 
 func TestMailSendWithAttachment(t *testing.T) {
+	lane(t)
 	subject := testID() + "-attach"
 	dir := t.TempDir()
 	path := filepath.Join(dir, "note.txt")
@@ -379,6 +396,7 @@ func TestMailSendWithAttachment(t *testing.T) {
 }
 
 func TestMailSendHTMLSetsHTMLMimeType(t *testing.T) {
+	lane(t)
 	subject := testID() + "-html"
 	runOK(t, "mail", "messages", "send",
 		"--to", selfEmail(), "--subject", subject,
@@ -406,6 +424,7 @@ func TestMailSendHTMLSetsHTMLMimeType(t *testing.T) {
 }
 
 func TestMailSendPrintsMessageID(t *testing.T) {
+	lane(t)
 	subject := testID() + "-sendid"
 	stdout, stderr := runOKStderr(t, "mail", "messages", "send",
 		"--to", selfEmail(), "--subject", subject, "--body", "id on stdout")
@@ -424,6 +443,7 @@ func TestMailSendPrintsMessageID(t *testing.T) {
 }
 
 func TestMailMessagesScheduledSendAndUnschedule(t *testing.T) {
+	lane(t)
 	subject := testID() + "-scheduled"
 	sendAt := time.Now().Add(3 * time.Hour)
 	stdout, stderr := runOKStderr(t, "mail", "messages", "send",
@@ -475,6 +495,7 @@ func TestMailMessagesScheduledSendAndUnschedule(t *testing.T) {
 }
 
 func TestMailSendScheduledDryRunEchoesTime(t *testing.T) {
+	lane(t)
 	subject := testID() + "-scheddry"
 	sendAt := time.Now().Add(5 * time.Hour)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "send",
@@ -488,11 +509,13 @@ func TestMailSendScheduledDryRunEchoesTime(t *testing.T) {
 }
 
 func TestMailMessagesUnscheduleByAllDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "unschedule", "--all")
 	assertContains(t, stderr, "Dry run")
 }
 
 func TestMailSendExpiringHasExpirationTime(t *testing.T) {
+	lane(t)
 	subject := testID() + "-expires"
 	runOK(t, "mail", "messages", "send",
 		"--to", selfEmail(), "--subject", subject,
@@ -528,6 +551,7 @@ func eoPasswordFile(t *testing.T) string {
 }
 
 func TestMailSendEncryptedForOutsideDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "send",
 		"--to", externalRecipient(t), "--subject", testID()+"-eo-dry",
 		"--body", "secret", "--eo-password-file", eoPasswordFile(t), "--eo-password-hint", "the usual")
@@ -535,6 +559,7 @@ func TestMailSendEncryptedForOutsideDryRun(t *testing.T) {
 }
 
 func TestMailSendEncryptedForOutside(t *testing.T) {
+	lane(t)
 	subject := testID() + "-eo-real"
 
 	runOK(t, "mail", "messages", "send",
@@ -557,6 +582,7 @@ func TestMailSendEncryptedForOutside(t *testing.T) {
 }
 
 func TestMailCrossAccountDelivery(t *testing.T) {
+	lane(t)
 	subject := testID() + "-x2acct"
 	body := "cross-account e2ee body for " + subject
 	runOK(t, "mail", "messages", "send", "--to", secondaryEmail(), "--subject", subject, "--body", body)

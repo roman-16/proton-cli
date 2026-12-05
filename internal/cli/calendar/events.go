@@ -923,16 +923,16 @@ func guests(attendees []string) int {
 }
 
 func listedCalendars(c *kit.Invocation, ref string) ([]string, error) {
+	cals, err := c.App.Calendar.CalendarsWithKeys(c.Ctx)
+	if err != nil {
+		return nil, err
+	}
 	if ref != "" {
 		id, err := resolveCalendar(c, ref)
 		if err != nil {
 			return nil, err
 		}
 		return []string{id}, nil
-	}
-	cals, err := c.App.Calendar.CalendarsList(c.Ctx)
-	if err != nil {
-		return nil, err
 	}
 	ids := make([]string, 0, len(cals))
 	for _, cal := range cals {
@@ -960,6 +960,9 @@ func targetCalendar(c *kit.Invocation, ref string) (cal calsvc.Calendar, chosen 
 	}
 	expanded, err := kit.Expand(c.App, ref)
 	if err != nil {
+		return cal, false, err
+	}
+	if _, err := c.App.Calendar.CalendarsWithKeys(c.Ctx); err != nil {
 		return cal, false, err
 	}
 	if cal, err = calendarList(c).Find(c.Ctx, expanded); err != nil {

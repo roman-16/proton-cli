@@ -11,7 +11,7 @@ just test         # that, then the live suite against all three accounts
 
 Nothing else decides a tier. A subscription is a property of an *account*, not of a question, so the tests that need one act as the paid account like any other and run in the same pass. There is no build tag, no `-run` filter, no "this needs a plan" skip.
 
-**An agent starts `just test-fast` by itself and nothing else.** The live suite takes the best part of an hour, spends allowances Proton meters by the hour, and acts on real accounts - one of them somebody's own. A live run is the user's decision, put to them through the `live-test` skill (`.agents/skills/live-test/SKILL.md`), which names the tests a change points at and starts nothing until they pick one.
+**An agent starts `just test-fast` by itself and nothing else.** The live suite takes about a quarter of an hour, spends allowances Proton meters by the hour, and acts on real accounts - one of them somebody's own. A live run is the user's decision, put to them through the `live-test` skill (`.agents/skills/live-test/SKILL.md`), which names the tests a change points at and starts nothing until they pick one.
 
 **The trap is `go test` with a wildcard.** `./...` and `./tests/...` both match `tests/live`, and matching it is starting it: the nine variables live in the shell a developer already works in, so `TestMain` finds them, signs all three accounts in and runs whatever the pattern selected. Nothing prompts, and the first sign of it is the sign-in. That is why `test-fast` is a recipe rather than a command worth remembering - the safe set is "everything except one package", which only `go list` can spell:
 
@@ -21,7 +21,7 @@ go test ./internal/... ./tests/offline  # naming packages is safe too
 go test ./tests/...                     # a live run, against real accounts
 ```
 
-**Never pipe a run that reaches Proton.** `go test … | head` ends it on the first SIGPIPE, part-way through whatever test was running: `t.Cleanup` never fires, so what that test made is left on a real account, and the closing photograph of the paid account never runs. An interrupted run leaves `proton-cli-test-*` artifacts behind, which `just seed` is what sweeps.
+**Never pipe a run that reaches Proton.** `go test … | head` ends it on the first SIGPIPE, part-way through whatever tests were running: `t.Cleanup` never fires, so what they made is left on a real account, and the closing photograph of the paid account never runs. An interrupted run leaves `proton-cli-test-*` artifacts behind, which `just seed` is what sweeps.
 
 ## Layout
 
@@ -47,6 +47,7 @@ The harness, one file per job:
 | --- | --- |
 | `main_test.go` | `TestMain`, the credential check, the password files, the sign-in |
 | `run_test.go` | `runAs` and every named runner, the child environment, the 429 tripwire |
+| `lane_test.go` | `lane`, `inLane` and `alone`, the lanes collections share, and what the runner refuses outside them |
 | `watch_test.go` | the commands that stay attached until told to stop |
 | `fixture_test.go` | the accessors: `plainMail`, `mutableMail`, `alias`, `pinned` |
 | `assert_test.go` | the assertions, `testID`, the reference-shape checks |
@@ -137,11 +138,19 @@ There are no plan-gated skips, and `tests/rules` fails on one. A skip in place o
 
 **A skip is for something about the world that no run can arrange**, such as an address that has actually been in a breach, or a recovery method the account happens to hold. Everything else is a `t.Fatal`: a message that never arrived, an invitation that never came, a fixture that is not there. A test that quietly did nothing is a worse answer than a red one.
 
-## The suite runs one test at a time
+## Lanes
 
-It is bound by waiting for Proton, so overlapping would be faster - but what gives out first is whatever the free plan meters hardest, and rate limiting arrives before any time is saved. So nothing calls `t.Parallel()`, and `TestNoTestAsksToRunInParallel` says so.
+Tests overlap in **lanes**, four at a time. A test's lane is its collection - the file it is in - and collections that write the same thing share one: every calendar file writes the Default calendar, the Pass vault files take the one vault a free account has to spare, and label and folder tests read their order whole. Only one test of a lane runs at a time, and the lane with the most tests still waiting goes first. Overlap stops at the lane because Proton rate-limits writes to one calendar made at once.
 
-The one safeguard that remains is the one that does something: **a single 429 fails the run.** The client backs off and would very likely succeed, so the suite would otherwise pass and teach nobody anything. Proton's first sign of displeasure stops the run and says to give the account a few minutes.
+Every test says first where it runs, and `TestEveryTestStartsByNamingItsLane` checks it:
+
+- `lane(t)` - its collection's lane.
+- `inLane(t, calendarLane)` - another lane, for a test that writes that lane's resource from a file of its own.
+- `alone(t)` - for a test that changes the whole account (its keys, its passwords, two-factor, the recovery phrase, the mail settings, a trash it empties) or exports all of it and compares two exports. These run first, one after another, with nothing else running.
+
+The runner holds tests to it: a shared write outside its lane, or an account-wide command or export in a test that is not `alone`, fails the test and names what to call instead. Both lists are in `lane_test.go`. A `--dry-run` changes nothing and is never refused.
+
+**A single 429 fails the test that saw it, and no test starts after it.** The client backs off and would very likely succeed, so the suite would otherwise pass and teach nobody anything. The tests already running finish and clean up, the rest are skipped as not started, and the verdict says to give the account a few minutes.
 
 ## Fixtures, and the sending allowance
 
@@ -176,6 +185,7 @@ Proton Meet has an allowance of its own: a free account makes about **4 meetings
 
 ```go
 func TestDriveItemsFoo(t *testing.T) {
+    lane(t)
     folder := "/" + testID() + "-foo"
     runOK(t, "drive", "items", "create", folder)
     cleanupRun(t, "Delete: proton drive items delete "+folder,
@@ -204,7 +214,7 @@ One place keeps the requirement earlier, on purpose: **a dry run of a mutation t
 
 ## What a run costs, and how to know
 
-A run is spent almost entirely **inside invocations of the binary** - measured, 100% of the wall clock. So there are two ways to make it faster: fewer invocations, or cheaper ones. An invocation's cost is the **depth of its request graph**, not the number of assertions. Do not guess - measure:
+A run is spent almost entirely **inside invocations of the binary**: measured, 96% of the wall clock, and nearly all of that waiting on Proton. The lanes already overlap them, so what is left is fewer invocations, or cheaper ones. Every run ends by naming its five slowest tests. An invocation's cost is the **depth of its request graph**, not the number of assertions. Do not guess - measure:
 
 ```bash
 just test-report                 # per command: invocations, time, requests, overlap

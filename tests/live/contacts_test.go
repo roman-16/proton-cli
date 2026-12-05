@@ -15,11 +15,13 @@ import (
 // trip through a vCard file.
 
 func TestContactsList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "contacts", "list")
 	assertContains(t, stdout, "NAME")
 }
 
 func TestContactsCRUD(t *testing.T) {
+	lane(t)
 	name := testID() + "-contact"
 	email := "test+" + name + "@example.invalid"
 
@@ -48,6 +50,7 @@ func TestContactsCRUD(t *testing.T) {
 }
 
 func TestContactsGetByNameRef(t *testing.T) {
+	lane(t)
 	name := testID() + "-refname"
 	stdout := runOK(t, "contacts", "create", "--name", name, "--email", "t@x.invalid")
 	id := strings.TrimSpace(stdout)
@@ -59,6 +62,7 @@ func TestContactsGetByNameRef(t *testing.T) {
 }
 
 func TestContactsGetByEmailRef(t *testing.T) {
+	lane(t)
 	name := testID() + "-refmail"
 	email := "t+" + name + "@x.invalid"
 	stdout := runOK(t, "contacts", "create", "--name", name, "--email", email)
@@ -71,6 +75,7 @@ func TestContactsGetByEmailRef(t *testing.T) {
 }
 
 func TestContactsDeleteByRef(t *testing.T) {
+	lane(t)
 	name := testID() + "-refdel"
 	runOK(t, "contacts", "create", "--name", name, "--email", "t@x.invalid")
 
@@ -82,6 +87,7 @@ func TestContactsDeleteByRef(t *testing.T) {
 }
 
 func TestContactsNotFound(t *testing.T) {
+	lane(t)
 	_, _, code := run(t, "contacts", "get", "no-such-contact-"+testID())
 	if code != 3 {
 		t.Errorf("expected exit 3 for unknown contact, got %d", code)
@@ -89,6 +95,7 @@ func TestContactsNotFound(t *testing.T) {
 }
 
 func TestContactsAmbiguous(t *testing.T) {
+	lane(t)
 	prefix := testID() + "-ambig"
 	for i := 0; i < 2; i++ {
 		stdout := runOK(t, "contacts", "create",
@@ -105,6 +112,7 @@ func TestContactsAmbiguous(t *testing.T) {
 }
 
 func TestContactsMultiValue(t *testing.T) {
+	lane(t)
 	name := testID() + "-mv"
 	e1 := testID() + "-1@example.com"
 	e2 := testID() + "-2@example.com"
@@ -124,6 +132,7 @@ func TestContactsMultiValue(t *testing.T) {
 // Export and import are each other's inverse, which is the only thing that makes
 // an export a backup.
 func TestContactsExportAndImportRoundTrip(t *testing.T) {
+	lane(t)
 	name := testID() + "-vcf"
 	email := testID() + "@example.com"
 	id := strings.TrimSpace(runOK(t, "contacts", "create",
@@ -182,6 +191,7 @@ func TestContactsExportAndImportRoundTrip(t *testing.T) {
 // A property this tool has no flag for still has to survive the trip, since the
 // stored card goes out and in whole.
 func TestContactsImportKeepsAPropertyTheCLICannotSet(t *testing.T) {
+	lane(t)
 	name := testID() + "-related"
 	card := strings.Join([]string{
 		"BEGIN:VCARD", "VERSION:4.0",
@@ -215,6 +225,7 @@ func TestContactsImportKeepsAPropertyTheCLICannotSet(t *testing.T) {
 // A card with nothing to file it under is skipped and named, and the rest of the
 // file still lands.
 func TestContactsImportSkipsWhatItCannotFile(t *testing.T) {
+	lane(t)
 	name := testID() + "-partial"
 	file := filepath.Join(t.TempDir(), "partial.vcf")
 	content := strings.Join([]string{
@@ -242,6 +253,7 @@ func TestContactsImportSkipsWhatItCannotFile(t *testing.T) {
 
 // Every field the CLI can set comes back the way it was written, kinds included.
 func TestContactsCarryEveryFieldTheyAreGiven(t *testing.T) {
+	lane(t)
 	name := testID() + "-fields"
 	id := strings.TrimSpace(runOK(t, "contacts", "create",
 		"--name", name,
@@ -287,6 +299,7 @@ func TestContactsCarryEveryFieldTheyAreGiven(t *testing.T) {
 // Editing one field must not drop the rest - including properties this tool has
 // no flag for, which are read off the stored card and written back.
 func TestContactsUpdateKeepsWhatItDoesNotMention(t *testing.T) {
+	lane(t)
 	name := testID() + "-keep"
 	id := strings.TrimSpace(runOK(t, "contacts", "create",
 		"--name", name, "--email", testID()+"@example.com",
@@ -311,6 +324,7 @@ func TestContactsUpdateKeepsWhatItDoesNotMention(t *testing.T) {
 // A contact holds as many notes and organizations as it is given, and a clear
 // takes one detail away without touching the rest.
 func TestContactsHoldSeveralValuesAndClearOne(t *testing.T) {
+	lane(t)
 	name := testID() + "-several"
 	id := strings.TrimSpace(runOK(t, "contacts", "create",
 		"--name", name, "--email", testID()+"@example.com",
@@ -337,6 +351,7 @@ func TestContactsHoldSeveralValuesAndClearOne(t *testing.T) {
 // A photo from a file is fitted and stored in the contact, a web address is
 // stored as given, and either comes out again with the card.
 func TestContactsPhoto(t *testing.T) {
+	lane(t)
 	img := image.NewRGBA(image.Rect(0, 0, 600, 400))
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
@@ -372,6 +387,7 @@ func TestContactsPhoto(t *testing.T) {
 // compounds: one rename leaving a second copy of the address means the next
 // leaves a third. The export is where a contact's stored cards are visible.
 func TestContactsUpdateDoesNotDuplicateWhatItRewrites(t *testing.T) {
+	lane(t)
 	name := testID() + "-once"
 	id := strings.TrimSpace(runOK(t, "contacts", "create",
 		"--name", name, "--email", testID()+"@example.com", "--note", "Likes tea"))
@@ -392,6 +408,7 @@ func TestContactsUpdateDoesNotDuplicateWhatItRewrites(t *testing.T) {
 // A merge folds duplicates into the oldest, which keeps its identity so anything
 // referring to it still does.
 func TestContactsMergeFoldsDuplicatesIntoTheKeptOne(t *testing.T) {
+	lane(t)
 	shared := testID() + "@example.com"
 	keepName := testID() + "-keep"
 	first := strings.TrimSpace(runOK(t, "contacts", "create",

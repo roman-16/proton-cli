@@ -191,12 +191,11 @@ func (s *Service) sealed(ctx context.Context, u *keys.Unlocked, nm NewMeeting) (
 
 func (s *Service) List(ctx context.Context) ([]Meeting, error) {
 	var r struct{ Meetings []rawMeeting }
-	if err := s.C.Decode(ctx, proton.Request{
-		Method: "GET", Path: "/meet/v1/meetings/upcoming", Door: proton.MeetDoor,
-	}, &r); err != nil {
-		return nil, err
-	}
-	u, err := s.keys(ctx)
+	u, err := s.keys.Alongside(ctx, func(ctx context.Context) error {
+		return s.C.Decode(ctx, proton.Request{
+			Method: "GET", Path: "/meet/v1/meetings/upcoming", Door: proton.MeetDoor,
+		}, &r)
+	})
 	if err != nil {
 		return nil, err
 	}

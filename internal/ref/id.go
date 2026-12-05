@@ -106,9 +106,10 @@ func Full(s string) bool {
 //
 // The predicate is deliberately loose: plenty of search terms ("Personal",
 // "invoice-2024") match it. That costs nothing, because a lookup is only used
-// when it hits - a miss falls through to the original text, which the service
-// layer then treats as a name to search for. A leading dash is the one thing it
-// rules out, because Shorten never writes one.
+// when it hits - a miss falls through to the original text, which Pick then
+// matches against the IDs of what the service lists and, failing that, the
+// names. A leading dash is the one thing it rules out, because Shorten never
+// writes one.
 func Short(s string) bool {
 	return len(s) >= ShortLen && s[0] != '-' && !Full(s) && len(s) < 60 &&
 		!strings.HasSuffix(s, "==") && isBase64URL(s)

@@ -310,19 +310,9 @@ func (s *Service) ResolveRemovedAttachment(ctx context.Context, shareID, itemID,
 // pickAttachment matches a reference against a set of files: the ID outright,
 // or the name regardless of case.
 func pickAttachment(reference string, files []Attachment, label func(Attachment) string) (*Attachment, error) {
-	for _, a := range files {
-		if a.ID == reference {
-			return &a, nil
-		}
-	}
-	matches := make([]Attachment, 0, 1)
-	for _, a := range files {
-		if strings.EqualFold(a.Name, reference) {
-			matches = append(matches, a)
-		}
-	}
-	got, err := ref.Pick("attachment", reference, matches,
-		func(a Attachment) string { return a.ID }, label)
+	got, err := ref.Pick("attachment", reference, files,
+		func(a Attachment) string { return a.ID }, label,
+		func(a Attachment) bool { return strings.EqualFold(a.Name, reference) })
 	if err != nil {
 		return nil, err
 	}

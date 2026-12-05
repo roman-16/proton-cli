@@ -14,6 +14,7 @@ import (
 // seconds after it is deleted, which is what createVault waits out.
 
 func TestPassVaultsList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "pass", "vaults", "list")
 	assertContains(t, stdout, "ID")
 }
@@ -56,6 +57,7 @@ func createVault(t *testing.T, name string) string {
 }
 
 func TestPassVaultsCRUD(t *testing.T) {
+	lane(t)
 	name := testID() + "-vault"
 	shareID := assertBareID(t, createVault(t, name), "vaults create")
 	cleanupRun(t, fmt.Sprintf("Delete vault: proton pass vaults delete -- %s", shareID),
@@ -67,6 +69,7 @@ func TestPassVaultsCRUD(t *testing.T) {
 
 // A vault is renamed by the name it has, which is how anybody reaches one.
 func TestPassVaultRename(t *testing.T) {
+	lane(t)
 	name := testID() + "-vault"
 	sid := createVault(t, name)
 	cleanupRun(t, fmt.Sprintf("Delete vault: proton pass vaults delete %s", sid),
@@ -85,6 +88,7 @@ func TestPassVaultRename(t *testing.T) {
 // of what a name is looked for in; naming the vault, or an item's ID, still
 // reaches it.
 func TestPassVaultsHideAndUnhide(t *testing.T) {
+	lane(t)
 	name := testID() + "-hidden"
 	sid := createVault(t, name)
 	cleanupRun(t, fmt.Sprintf("Delete vault: proton pass vaults delete -- %s", sid),

@@ -14,6 +14,7 @@ import (
 // Raw api escape-hatch tests.
 
 func TestAPIGet(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "api", "GET", "/core/v4/users")
 	var v map[string]interface{}
 	if err := json.Unmarshal([]byte(stdout), &v); err != nil {
@@ -25,6 +26,7 @@ func TestAPIGet(t *testing.T) {
 }
 
 func TestAPIGetWithQuery(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "api", "GET", "/mail/v4/messages",
 		"--query", "Page=0", "--query", "PageSize=1")
 	var v map[string]interface{}
@@ -37,6 +39,7 @@ func TestAPIGetWithQuery(t *testing.T) {
 }
 
 func TestAPIPostDeleteRoundTrip(t *testing.T) {
+	lane(t)
 	name := testID() + "-api"
 	body := fmt.Sprintf(`{"Name":%q,"Color":"#8080FF","Type":1}`, name)
 	stdout := runOK(t, "api", "POST", "/core/v4/labels", "--body", body)

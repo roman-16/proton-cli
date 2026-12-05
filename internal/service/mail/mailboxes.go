@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/roman-16/proton-cli/internal/errs"
+	"github.com/roman-16/proton-cli/internal/ref"
 )
 
 // Mailboxes: the one ID space behind three ideas.
@@ -121,43 +122,21 @@ func Emptiable(ref string) bool {
 // Built-in folders resolve without a request, except `all`, which is All mail as
 // the almost-all-mail setting shapes it. Anything else is looked up among the
 // account's own folders and labels.
-func (s *Service) ResolveMailbox(ctx context.Context, ref string) (Mailbox, error) {
-	if ref == "" {
+func (s *Service) ResolveMailbox(ctx context.Context, r string) (Mailbox, error) {
+	if r == "" {
 		return Mailbox{}, errs.Problemf("No mailbox given.")
 	}
-	if b, ok := builtInNamed(ref); ok {
+	if b, ok := builtInNamed(r); ok {
 		return s.builtInMailbox(ctx, b)
 	}
-
 	all, err := s.ownMailboxes(ctx)
 	if err != nil {
 		return Mailbox{}, err
 	}
-
-	// An exact ID wins over a name, so an ID is never mistaken for a label whose
-	// name happens to match it.
-	for _, m := range all {
-		if m.ID == ref {
-			return m, nil
-		}
-	}
-	var matches []Mailbox
-	for _, m := range all {
-		if strings.EqualFold(m.Name, ref) {
-			matches = append(matches, m)
-		}
-	}
-	switch len(matches) {
-	case 1:
-		return matches[0], nil
-	case 0:
-		return Mailbox{}, &errs.NotFound{Kind: "folder or label", Ref: ref}
-	}
-	cands := make([]errs.Candidate, 0, len(matches))
-	for _, m := range matches {
-		cands = append(cands, errs.Candidate{ID: m.ID, Label: m.Kind()})
-	}
-	return Mailbox{}, &errs.Ambiguous{Kind: "folder or label", Ref: ref, Candidates: cands}
+	return ref.Pick("folder or label", r, all,
+		func(m Mailbox) string { return m.ID },
+		func(m Mailbox) string { return m.Kind() },
+		func(m Mailbox) bool { return strings.EqualFold(m.Name, r) })
 }
 
 func (s *Service) builtInMailbox(ctx context.Context, b builtIn) (Mailbox, error) {

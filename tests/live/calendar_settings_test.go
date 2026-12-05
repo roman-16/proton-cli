@@ -14,12 +14,14 @@ import (
 // the endpoint behind a re-authentication the client performs when asked.
 
 func TestCalendarCalendarsList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "calendar", "settings", "calendars", "list")
 	assertContains(t, stdout, "NAME")
 	assertContains(t, stdout, "COLOR")
 }
 
 func TestCalendarCalendarsListColorPopulated(t *testing.T) {
+	lane(t)
 	cals := runJSONArray(t, "calendar", "settings", "calendars", "list")
 	if len(cals) == 0 {
 		t.Fatal("an account always has a calendar, and this one lists none")
@@ -39,6 +41,7 @@ func TestCalendarCalendarsListColorPopulated(t *testing.T) {
 }
 
 func TestCalendarCalendarsCreateAndDelete(t *testing.T) {
+	lane(t)
 	name := testID() + "-cal"
 	id := assertBareID(t, runOK(t, "calendar", "settings", "calendars", "create",
 		"--name", name, "--color", "#8080FF"), "calendars create")
@@ -54,6 +57,7 @@ func TestCalendarCalendarsCreateAndDelete(t *testing.T) {
 }
 
 func TestCalendarCalendarsRename(t *testing.T) {
+	lane(t)
 	name := testID() + "-cal"
 	calID := strings.TrimSpace(runOK(t, "calendar", "settings", "calendars", "create", "--name", name, "--color", "#8080FF"))
 	cleanupRun(t, fmt.Sprintf("Delete calendar: proton calendar settings calendars delete %s", calID),
@@ -67,6 +71,7 @@ func TestCalendarCalendarsRename(t *testing.T) {
 // TestCalendarCreateUsable proves a freshly created calendar is provisioned
 // with keys (setupCalendar) by creating an event in it.
 func TestCalendarCreateUsable(t *testing.T) {
+	lane(t)
 	name := testID() + "-usable"
 	calID := strings.TrimSpace(runOK(t, "calendar", "settings", "calendars", "create", "--name", name, "--color", "#8080FF"))
 	cleanupRun(t, fmt.Sprintf("Delete calendar: proton calendar settings calendars delete %s", calID),
@@ -85,6 +90,7 @@ func TestCalendarCreateUsable(t *testing.T) {
 // Proton keeps it: a work calendar can open half-hour meetings with a reminder
 // while a personal one does not.
 func TestCalendarDefaultsAreReadAndWritten(t *testing.T) {
+	lane(t)
 	before := runJSON(t, "calendar", "settings", "calendars", "get", "Default")
 	defaults, _ := before["defaults"].(map[string]interface{})
 	if defaults == nil {
@@ -139,6 +145,7 @@ func onOff(b bool) string {
 // It makes its own calendar and deletes it again, so the account comes back as
 // it was - and the canary checks that rather than taking this test's word.
 func TestCalendarSubscriptionIsFilledFromAnAddress(t *testing.T) {
+	lane(t)
 	// An address Proton can actually fetch, so what is being tested is
 	// subscribing rather than the address being unreachable. Checked by hand
 	// against the validate endpoint, which answers 0 for it.
@@ -165,6 +172,7 @@ func TestCalendarSubscriptionIsFilledFromAnAddress(t *testing.T) {
 // An address Proton cannot read is refused before the calendar is made, so
 // nobody is left with an empty calendar that never fills.
 func TestCalendarSubscriptionRefusesAnAddressItCannotRead(t *testing.T) {
+	lane(t)
 	name := testID() + "-bad-feed"
 	_, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create",
 		"--name", name, "--url", "https://example.com/not-a-calendar.ics")
@@ -188,6 +196,7 @@ func TestCalendarSubscriptionRefusesAnAddressItCannotRead(t *testing.T) {
 // The calendar is this test's own and is deleted at the end, so nothing of the
 // account's own is shared even for a moment.
 func TestCalendarSharingRoundTrip(t *testing.T) {
+	lane(t)
 	name := testID() + "-shared"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create", "--name", name)
 	if code != 0 {
@@ -272,6 +281,7 @@ func TestCalendarSharingRoundTrip(t *testing.T) {
 // nobody but its owner shares it, gives it a default duration or deletes it - and
 // it is given up with leave, after which its owner no longer lists you.
 func TestCalendarSharedCalendarIsReadOnlyAndLeft(t *testing.T) {
+	lane(t)
 	name := testID() + "-left"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create", "--name", name)
 	if code != 0 {
@@ -378,6 +388,7 @@ func acceptedCalendar(t *testing.T, name string) map[string]interface{} {
 // An offer can be taken back before it is answered, which is a different
 // endpoint from ending a membership somebody is already using.
 func TestCalendarSharingWithdrawnBeforeAnswer(t *testing.T) {
+	lane(t)
 	name := testID() + "-withdrawn"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create", "--name", name)
 	if code != 0 {
@@ -404,6 +415,7 @@ func TestCalendarSharingWithdrawnBeforeAnswer(t *testing.T) {
 // encrypted to the recipient's key, and an address Proton holds no keys for has
 // none to encrypt to.
 func TestCalendarSharingNeedsAProtonAddress(t *testing.T) {
+	lane(t)
 	name := testID() + "-outside"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create", "--name", name)
 	if code != 0 {
@@ -428,11 +440,13 @@ func TestCalendarSharingNeedsAProtonAddress(t *testing.T) {
 }
 
 func TestCalendarSettings(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "calendar", "settings", "get")
 	assertContains(t, stdout, "Primary Time Zone")
 }
 
 func TestCalendarSettingsSetListsKeys(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "calendar", "settings", "list")
 	assertContains(t, stdout, "primary-timezone")
 	assertContains(t, stdout, "week-numbers")

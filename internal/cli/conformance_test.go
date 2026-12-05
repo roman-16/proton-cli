@@ -1210,7 +1210,7 @@ var layers = map[string][]string{
 	"crypto/pgp":  {},
 	"skip":        {},
 	"runlog":      {},
-	"idcache":     {"ref"},
+	"idcache":     {"localfile", "ref"},
 	"ref":         {"errs"},
 	"changelog":   {},
 	"contentline": {},

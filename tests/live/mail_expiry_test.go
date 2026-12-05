@@ -15,6 +15,7 @@ import (
 // Proton stores the moment, not the duration, so a message counting down reports
 // when.
 func TestMailMessagesExpireAndStop(t *testing.T) {
+	lane(t)
 	subject := testID() + "-expire"
 	msgID := sentToSelfPaid(t, subject)
 
@@ -33,6 +34,7 @@ func TestMailMessagesExpireAndStop(t *testing.T) {
 }
 
 func TestMailConversationsExpireAndStop(t *testing.T) {
+	lane(t)
 	subject := testID() + "-thread-expire"
 	msgID := sentToSelfPaid(t, subject)
 	thread := messageOf(t, msgID).conversation
@@ -67,6 +69,7 @@ func TestMailConversationsExpireAndStop(t *testing.T) {
 }
 
 func TestMailConversationsExpiryKeepsWhatTheSenderSet(t *testing.T) {
+	lane(t)
 	subject := testID() + "-sender-expiry"
 	inboxID := sentToSelfPaid(t, subject, "--expires", "7d")
 	inbox := messageOf(t, inboxID)

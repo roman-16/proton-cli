@@ -26,6 +26,7 @@ func emailRow(t *testing.T, ref, email string) map[string]interface{} {
 // The settings land in the signed card, and survive an edit of something else
 // and a key being trusted and untrusted.
 func TestContactsEmailsUpdate(t *testing.T) {
+	lane(t)
 	email := "settings-" + testID() + "@example.invalid"
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-settings", "--email", email))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),
@@ -61,6 +62,7 @@ func TestContactsEmailsUpdate(t *testing.T) {
 // A Proton address is always encrypted and signed, so only its format is
 // anybody's to choose.
 func TestContactsEmailsRefuseToSignAProtonAddress(t *testing.T) {
+	lane(t)
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-proton", "--email", secondaryEmail()))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),
 		"contacts", "delete", "--", id)
@@ -74,6 +76,7 @@ func TestContactsEmailsRefuseToSignAProtonAddress(t *testing.T) {
 // An address set to plain text is sent plain text, even when the message was
 // written in HTML.
 func TestContactsEmailsPlainTextReachesTheRecipient(t *testing.T) {
+	lane(t)
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-plain", "--email", secondaryEmail()))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),
 		"contacts", "delete", "--", id)
@@ -111,6 +114,7 @@ func TestContactsEmailsPlainTextReachesTheRecipient(t *testing.T) {
 // Mail to an address outside Proton that asks to be signed goes out as a
 // PGP/MIME-signed message, which Proton has to accept.
 func TestContactsEmailsSignedMailGoesOutside(t *testing.T) {
+	lane(t)
 	outsider := externalRecipient(t)
 	id := strings.TrimSpace(runOK(t, "contacts", "create", "--name", testID()+"-signed", "--email", outsider))
 	cleanupRun(t, fmt.Sprintf("Delete contact: proton contacts delete %s", id),

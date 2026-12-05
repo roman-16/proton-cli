@@ -13,11 +13,13 @@ import (
 )
 
 func TestCalendarEventsList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "calendar", "events", "list", "--calendar", "Default")
 	_ = stdout
 }
 
 func TestCalendarEventsCRUDByIDs(t *testing.T) {
+	lane(t)
 	title := testID() + "-event"
 	start := time.Now().Add(48 * time.Hour).Format("2006-01-02T15:04")
 
@@ -42,6 +44,7 @@ func TestCalendarEventsCRUDByIDs(t *testing.T) {
 }
 
 func TestCalendarEventsGetByTitleRef(t *testing.T) {
+	lane(t)
 	title := testID() + "-ref"
 	start := time.Now().Add(48 * time.Hour).Format("2006-01-02T15:04")
 	idOut := runOK(t, "calendar", "events", "create",
@@ -58,6 +61,7 @@ func TestCalendarEventsGetByTitleRef(t *testing.T) {
 }
 
 func TestCalendarEventsDeleteByTitleRef(t *testing.T) {
+	lane(t)
 	title := testID() + "-refdel"
 	start := time.Now().Add(48 * time.Hour).Format("2006-01-02T15:04")
 	runOK(t, "calendar", "events", "create",
@@ -75,6 +79,7 @@ func TestCalendarEventsDeleteByTitleRef(t *testing.T) {
 }
 
 func TestCalendarEventsNotFound(t *testing.T) {
+	lane(t)
 	_, _, code := run(t, "calendar", "events", "get", "no-such-event-"+testID())
 	if code != 3 {
 		t.Errorf("expected exit 3 for unknown event, got %d", code)
@@ -133,6 +138,7 @@ func firstCalendarID(t *testing.T) string {
 }
 
 func TestCalendarEventRecurrenceAndDescription(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 
 	title := testID() + "-evt"
@@ -149,6 +155,7 @@ func TestCalendarEventRecurrenceAndDescription(t *testing.T) {
 }
 
 func TestCalendarEventReminderNotification(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 
 	title := testID() + "-remind"
@@ -175,6 +182,7 @@ func TestCalendarEventReminderNotification(t *testing.T) {
 }
 
 func TestCalendarEventWithProtonAttendee(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 
 	title := testID() + "-attendee"
@@ -192,6 +200,7 @@ func TestCalendarEventWithProtonAttendee(t *testing.T) {
 }
 
 func TestCalendarEventWithAttendeeOutsideProton(t *testing.T) {
+	lane(t)
 	guest := externalRecipient(t)
 	calID := firstCalendarID(t)
 
@@ -259,6 +268,7 @@ func createSeries(t *testing.T, title, start, rule string, extra ...string) stri
 }
 
 func TestCalendarRecurringSeriesAppearsOnEveryOccurrence(t *testing.T) {
+	lane(t)
 	title := testID() + "-weekly"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=5")
 
@@ -286,6 +296,7 @@ func TestCalendarRecurringSeriesAppearsOnEveryOccurrence(t *testing.T) {
 }
 
 func TestCalendarAllDayEventAppearsInAList(t *testing.T) {
+	lane(t)
 	title := testID() + "-allday"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -305,6 +316,7 @@ func TestCalendarAllDayEventAppearsInAList(t *testing.T) {
 }
 
 func TestCalendarAllDayEventLastsAWholeDay(t *testing.T) {
+	lane(t)
 	title := testID() + "-allday-span"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -336,6 +348,7 @@ func TestCalendarAllDayEventLastsAWholeDay(t *testing.T) {
 }
 
 func TestCalendarAllDayEventGainsAndLosesItsTimeOfDay(t *testing.T) {
+	lane(t)
 	title := testID() + "-allday-toggle"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -364,6 +377,7 @@ func TestCalendarAllDayEventGainsAndLosesItsTimeOfDay(t *testing.T) {
 }
 
 func TestCalendarAllDayEventEndsOnTheDayNamed(t *testing.T) {
+	lane(t)
 	title := testID() + "-allday-through"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -381,6 +395,7 @@ func TestCalendarAllDayEventEndsOnTheDayNamed(t *testing.T) {
 }
 
 func TestCalendarEventWithNoLengthTakesTheCalendarsDefault(t *testing.T) {
+	lane(t)
 	before := runJSON(t, "calendar", "settings", "calendars", "get", "Default")
 	defaults, _ := before["defaults"].(map[string]interface{})
 	restore, _ := defaults["default_duration_minutes"].(float64)
@@ -402,6 +417,7 @@ func TestCalendarEventWithNoLengthTakesTheCalendarsDefault(t *testing.T) {
 }
 
 func TestCalendarListStopsAtTheLastDayNamed(t *testing.T) {
+	lane(t)
 	series := testID() + "-leak-series"
 	seriesRef := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", series,
@@ -426,6 +442,7 @@ func TestCalendarListStopsAtTheLastDayNamed(t *testing.T) {
 }
 
 func TestCalendarListIncludesTheLastDayNamed(t *testing.T) {
+	lane(t)
 	title := testID() + "-lastday"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -439,6 +456,7 @@ func TestCalendarListIncludesTheLastDayNamed(t *testing.T) {
 }
 
 func TestCalendarListCoversMoreDaysThanProtonAnswersAtOnce(t *testing.T) {
+	lane(t)
 	prefix := testID() + "-wide"
 	ends := []struct{ name, day string }{
 		{name: "early", day: "2027-09-02"},
@@ -467,6 +485,7 @@ func TestCalendarListCoversMoreDaysThanProtonAnswersAtOnce(t *testing.T) {
 }
 
 func TestCalendarUpdatingAnEventKeepsItsReminders(t *testing.T) {
+	lane(t)
 	title := testID() + "-remind"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -493,6 +512,7 @@ func TestCalendarUpdatingAnEventKeepsItsReminders(t *testing.T) {
 }
 
 func TestCalendarAnEventKeepsTheColourItWasGiven(t *testing.T) {
+	lane(t)
 	title := testID() + "-colour"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -529,6 +549,7 @@ func TestCalendarAnEventKeepsTheColourItWasGiven(t *testing.T) {
 }
 
 func TestCalendarAColourReachesWhatTheReferenceNames(t *testing.T) {
+	lane(t)
 	const pacific, strawberry, carrot = "#179FD9", "#EC3E7C", "#F78400"
 	last := "2027-03-29"
 	title := testID() + "-colour-series"
@@ -602,6 +623,7 @@ func triggersOf(t *testing.T, ref string) []string {
 }
 
 func TestCalendarOccurrenceUpdateLeavesTheSeriesAlone(t *testing.T) {
+	lane(t)
 	title := testID() + "-single"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=4")
 
@@ -636,6 +658,7 @@ func TestCalendarOccurrenceUpdateLeavesTheSeriesAlone(t *testing.T) {
 }
 
 func TestCalendarOccurrenceDeleteLeavesTheSeriesAloneAndSticks(t *testing.T) {
+	lane(t)
 	title := testID() + "-cancel"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=4")
 
@@ -660,6 +683,7 @@ func TestCalendarOccurrenceDeleteLeavesTheSeriesAloneAndSticks(t *testing.T) {
 }
 
 func TestCalendarSeriesUpdateKeepsItsExclusions(t *testing.T) {
+	lane(t)
 	title := testID() + "-exdate"
 	ref := createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=4")
 
@@ -682,6 +706,7 @@ func TestCalendarSeriesUpdateKeepsItsExclusions(t *testing.T) {
 }
 
 func TestCalendarOnwardsEndsTheSeriesAtAnOccurrence(t *testing.T) {
+	lane(t)
 	title := testID() + "-onwards"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=5")
 
@@ -703,6 +728,7 @@ func TestCalendarOnwardsEndsTheSeriesAtAnOccurrence(t *testing.T) {
 }
 
 func TestCalendarOnwardsUpdateSplitsTheSeries(t *testing.T) {
+	lane(t)
 	title := testID() + "-split"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=5")
 
@@ -751,6 +777,7 @@ func TestCalendarOnwardsUpdateSplitsTheSeries(t *testing.T) {
 }
 
 func TestCalendarOnwardsRefusesTheFirstOccurrence(t *testing.T) {
+	lane(t)
 	title := testID() + "-firstocc"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=3")
 
@@ -766,6 +793,7 @@ func TestCalendarOnwardsRefusesTheFirstOccurrence(t *testing.T) {
 }
 
 func TestCalendarDeletingASeriesRemovesEveryOccurrence(t *testing.T) {
+	lane(t)
 	title := testID() + "-whole"
 	ref := createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=4")
 
@@ -779,6 +807,7 @@ func TestCalendarDeletingASeriesRemovesEveryOccurrence(t *testing.T) {
 }
 
 func TestCalendarRecurringSeriesKeepsItsWallClockAcrossADaylightSavingChange(t *testing.T) {
+	lane(t)
 	title := testID() + "-dst"
 	createSeries(t, title, "2027-10-28T09:00", "FREQ=DAILY;COUNT=6", "--zone", "Europe/Vienna")
 
@@ -798,6 +827,7 @@ func TestCalendarRecurringSeriesKeepsItsWallClockAcrossADaylightSavingChange(t *
 }
 
 func TestCalendarSeriesRuleCanBeChanged(t *testing.T) {
+	lane(t)
 	title := testID() + "-rerule"
 	ref := createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=3")
 
@@ -811,6 +841,7 @@ func TestCalendarSeriesRuleCanBeChanged(t *testing.T) {
 }
 
 func TestCalendarEventEndIsTheSameAsADuration(t *testing.T) {
+	lane(t)
 	title := testID() + "-end"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -827,6 +858,7 @@ func TestCalendarEventEndIsTheSameAsADuration(t *testing.T) {
 }
 
 func TestCalendarEventEmailReminderRoundTrips(t *testing.T) {
+	lane(t)
 	title := testID() + "-remind-email"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -867,6 +899,7 @@ func TestCalendarEventEmailReminderRoundTrips(t *testing.T) {
 }
 
 func TestCalendarEventsExportWritesAnICSFile(t *testing.T) {
+	lane(t)
 	title := testID() + "-export"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -898,6 +931,7 @@ func TestCalendarEventsExportWritesAnICSFile(t *testing.T) {
 }
 
 func TestCalendarEventStatusIsStoredAndRead(t *testing.T) {
+	lane(t)
 	title := testID() + "-status"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -916,6 +950,7 @@ func TestCalendarEventStatusIsStoredAndRead(t *testing.T) {
 }
 
 func TestCalendarEventWithoutAStatusIsConfirmed(t *testing.T) {
+	lane(t)
 	title := testID() + "-nostatus"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -943,6 +978,7 @@ func editEventNamed(t *testing.T, ics, title, line string) string {
 }
 
 func TestCalendarEventsImportRoundTripsAnExport(t *testing.T) {
+	lane(t)
 	title := testID() + "-roundtrip"
 	day := "2027-10-04"
 	runOK(t, "calendar", "events", "create",
@@ -1003,6 +1039,7 @@ func eventsTitled(t *testing.T, day, title string) []string {
 }
 
 func TestCalendarNewEventsGoToTheDefaultCalendar(t *testing.T) {
+	lane(t)
 	was, _ := runJSON(t, "calendar", "settings", "get")["default_calendar"].(string)
 	restore := was
 	if restore == "" {
@@ -1050,6 +1087,7 @@ func meetLinkOf(t *testing.T, ref string) string {
 }
 
 func TestCalendarEventsMeetLink(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 	title := testID() + "-meet"
 	stdout, stderr := runOKStderr(t, "calendar", "events", "create",
@@ -1094,6 +1132,7 @@ func TestCalendarEventsMeetLink(t *testing.T) {
 }
 
 func TestCalendarEventsAutoAddMeetLinks(t *testing.T) {
+	lane(t)
 	before, _ := runJSON(t, "calendar", "settings", "get")["auto_add_meet_links"].(string)
 	runOK(t, "calendar", "settings", "set", "auto-add-meet-links", "on")
 	cleanupRun(t, "Restore: proton calendar settings set auto-add-meet-links "+before,
@@ -1119,6 +1158,7 @@ func TestCalendarEventsAutoAddMeetLinks(t *testing.T) {
 }
 
 func TestCalendarEventsExportAllTakesEveryDay(t *testing.T) {
+	lane(t)
 	title := testID() + "-whole"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", "Default", "--title", title,
@@ -1144,6 +1184,7 @@ func TestCalendarEventsExportAllTakesEveryDay(t *testing.T) {
 // What a listing prints as an event's id is what every command takes, and so is
 // the event's own ID on its own: an agent reading JSON pastes one or the other.
 func TestCalendarEventsTakeTheIDTheirListingPrints(t *testing.T) {
+	lane(t)
 	title := testID() + "-listed-id"
 	start := time.Now().Add(48 * time.Hour)
 	runOK(t, "calendar", "events", "create", "--calendar", "Default", "--title", title,
@@ -1174,6 +1215,7 @@ func TestCalendarEventsTakeTheIDTheirListingPrints(t *testing.T) {
 // A title names the coming event first, and an event that has been when nothing
 // coming matches.
 func TestCalendarEventsFindAPastEventByItsTitle(t *testing.T) {
+	lane(t)
 	title := testID() + "-past"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create", "--calendar", "Default", "--title", title,
 		"--start", time.Now().AddDate(0, 0, -3).Format("2006-01-02T15:04"), "--duration", "30m"))
@@ -1186,6 +1228,7 @@ func TestCalendarEventsFindAPastEventByItsTitle(t *testing.T) {
 // A title that matches several occurrences of one series offers the series and
 // each occurrence, and every one of them is a reference a command takes.
 func TestCalendarEventsOfferEveryOccurrenceOfARepeatingTitle(t *testing.T) {
+	lane(t)
 	title := testID() + "-weekly"
 	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create", "--calendar", "Default", "--title", title,
 		"--start", time.Now().Add(48*time.Hour).Format("2006-01-02T15:04"), "--duration", "15m",

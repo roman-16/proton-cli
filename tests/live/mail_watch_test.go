@@ -19,6 +19,7 @@ import (
 // already there does not. That means one real send, which is what the arrival
 // path is.
 func TestMailMessagesWatchReportsAnArrival(t *testing.T) {
+	lane(t)
 	subject := testID() + "-watched"
 	w, err := watchAs(account.Primary, "mail", "messages", "watch", "--folder", "inbox")
 	if err != nil {
@@ -45,6 +46,7 @@ func TestMailMessagesWatchReportsAnArrival(t *testing.T) {
 // A watch that starts after a message exists never re-opens that message: the
 // first thing it reports is what arrives after it began.
 func TestMailMessagesWatchDoesNotReplayThePast(t *testing.T) {
+	lane(t)
 	// A message that exists before any watcher starts.
 	early := testID() + "-early"
 	sendTestMailSecondary(t, early)
@@ -98,6 +100,7 @@ func notifiedAbout(t *testing.T) string {
 }
 
 func TestMailMessagesWatchCoversWhatProtonNotifiesAbout(t *testing.T) {
+	alone(t)
 	for _, view := range []string{"off", "on"} {
 		t.Run("categories "+view, func(t *testing.T) {
 			withCategoryView(t, view)

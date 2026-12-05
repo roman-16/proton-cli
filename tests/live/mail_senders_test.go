@@ -11,6 +11,7 @@ import (
 // Proton's three lists are one record with a destination on it, so one listing
 // answers "what have I decided about whom".
 func TestMailSendersBlockAllowAndForget(t *testing.T) {
+	lane(t)
 	addr := testID() + "@example.com"
 
 	runOK(t, "mail", "settings", "senders", "block", addr)
@@ -32,6 +33,7 @@ func TestMailSendersBlockAllowAndForget(t *testing.T) {
 
 // A whole domain is a rule too, written with the @.
 func TestMailSendersTakeAWholeDomain(t *testing.T) {
+	lane(t)
 	domain := "@" + testID() + ".example.com"
 
 	runOK(t, "mail", "settings", "senders", "block", domain)

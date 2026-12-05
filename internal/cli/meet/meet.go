@@ -88,7 +88,8 @@ func (k collection) resolve(c *kit.Invocation) (*meetsvc.Meeting, error) {
 	}
 	m, err := ref.Pick(k.noun, c.Args[0], mine,
 		func(m meetsvc.Meeting) string { return m.Name },
-		func(m meetsvc.Meeting) string { return m.Title })
+		func(m meetsvc.Meeting) string { return m.Title },
+		func(meetsvc.Meeting) bool { return true })
 	if err != nil {
 		return nil, err
 	}

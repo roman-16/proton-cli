@@ -69,6 +69,7 @@ func showCategory(t *testing.T, c category, shown bool) {
 }
 
 func TestMailCategoriesListTheSixInTheWebsOrder(t *testing.T) {
+	lane(t)
 	var names []string
 	for _, c := range requireCategories(t) {
 		names = append(names, c.name)
@@ -83,6 +84,7 @@ func TestMailCategoriesListTheSixInTheWebsOrder(t *testing.T) {
 }
 
 func TestMailCategoriesShowAndHideRoundTrip(t *testing.T) {
+	alone(t)
 	all := requireCategories(t)
 	withCategoryView(t, "on")
 	target := all[1]
@@ -99,6 +101,7 @@ func TestMailCategoriesShowAndHideRoundTrip(t *testing.T) {
 }
 
 func TestMailCategoriesNotifyRoundTrip(t *testing.T) {
+	alone(t)
 	requireCategories(t)
 	withCategoryView(t, "on")
 	showCategory(t, categoryNamed(t, "social"), true)
@@ -115,6 +118,7 @@ func TestMailCategoriesNotifyRoundTrip(t *testing.T) {
 }
 
 func TestMailCategoriesRefuseNotifyOnAHiddenOne(t *testing.T) {
+	alone(t)
 	requireCategories(t)
 	withCategoryView(t, "on")
 	showCategory(t, categoryNamed(t, "promotions"), true)
@@ -128,6 +132,7 @@ func TestMailCategoriesRefuseNotifyOnAHiddenOne(t *testing.T) {
 }
 
 func TestMailCategoriesRefuseHidingTheLastOneBesidesPrimary(t *testing.T) {
+	alone(t)
 	all := requireCategories(t)
 	withCategoryView(t, "on")
 	showCategory(t, all[1], true)
@@ -143,6 +148,7 @@ func TestMailCategoriesRefuseHidingTheLastOneBesidesPrimary(t *testing.T) {
 }
 
 func TestMailCategoriesRefuseChangesWhileCategoriesAreOff(t *testing.T) {
+	alone(t)
 	requireCategories(t)
 	withCategoryView(t, "off")
 	_, stderr, code := run(t, "mail", "settings", "categories", "enable", "updates")
@@ -155,6 +161,7 @@ func TestMailCategoriesRefuseChangesWhileCategoriesAreOff(t *testing.T) {
 }
 
 func TestMailCategoriesAnAccountWithoutAnyRefusesToChangeThem(t *testing.T) {
+	alone(t)
 	if len(categories(t)) > 0 {
 		t.Skip("the account has inbox categories, so there is nothing here to refuse for want of them")
 	}

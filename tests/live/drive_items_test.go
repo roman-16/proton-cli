@@ -18,6 +18,7 @@ import (
 )
 
 func TestDriveItemsList(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-list"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete %s", folder),
@@ -29,6 +30,7 @@ func TestDriveItemsList(t *testing.T) {
 }
 
 func TestDriveItemsListJSONFieldNames(t *testing.T) {
+	lane(t)
 	pinned(t, account.Primary, "drive", "Documents")
 	data := runJSONArray(t, "drive", "items", "list")
 	if len(data) == 0 {
@@ -43,6 +45,7 @@ func TestDriveItemsListJSONFieldNames(t *testing.T) {
 }
 
 func TestDriveItemsInfo(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-info"
 	tmp := t.TempDir()
 	src := filepath.Join(tmp, "doc.pdf")
@@ -76,6 +79,7 @@ func TestDriveItemsInfo(t *testing.T) {
 }
 
 func TestDriveItemsInfoFolder(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-infodir"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -88,6 +92,7 @@ func TestDriveItemsInfoFolder(t *testing.T) {
 }
 
 func TestDriveItemsUploadDownload(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-upload"
 	tmp := t.TempDir()
 	src := filepath.Join(tmp, "payload.txt")
@@ -111,6 +116,7 @@ func TestDriveItemsUploadDownload(t *testing.T) {
 }
 
 func TestDriveItemsUploadFromStdin(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-stdin"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -138,6 +144,7 @@ func TestDriveItemsUploadFromStdin(t *testing.T) {
 }
 
 func TestDriveItemsUploadFromStdinNamed(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-stdin-named"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -164,6 +171,7 @@ func TestDriveItemsUploadFromStdinNamed(t *testing.T) {
 }
 
 func TestDriveItemsUploadFromStdinMissingParent(t *testing.T) {
+	lane(t)
 	missing := testID() + "-nope"
 	_, stderr, code := runWithStdin(t, strings.NewReader("x\n"),
 		"drive", "items", "upload", "-", "/"+missing+"/note.txt")
@@ -179,6 +187,7 @@ func TestDriveItemsUploadFromStdinMissingParent(t *testing.T) {
 }
 
 func TestDriveItemsDownloadBehaviors(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-dl"
 	tmp := t.TempDir()
 	aSrc := filepath.Join(tmp, "a.txt")
@@ -234,6 +243,7 @@ func TestDriveItemsDownloadBehaviors(t *testing.T) {
 }
 
 func TestDriveItemsDownloadsAFolder(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-dltree"
 	tmp := t.TempDir()
 	tree := filepath.Join(tmp, "tree")
@@ -276,6 +286,7 @@ func TestDriveItemsDownloadsAFolder(t *testing.T) {
 }
 
 func TestDriveItemsUploadRecursive(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-rec"
 	tmp := t.TempDir()
 	tree := filepath.Join(tmp, "tree")
@@ -308,6 +319,7 @@ func TestDriveItemsUploadRecursive(t *testing.T) {
 }
 
 func TestDriveItemsUploadMultiBlock(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-big"
 	tmp := t.TempDir()
 	src := filepath.Join(tmp, "big.bin")
@@ -337,6 +349,7 @@ func TestDriveItemsUploadMultiBlock(t *testing.T) {
 }
 
 func TestDriveItemsUploadManyBlocks(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-many"
 	tmp := t.TempDir()
 	src := filepath.Join(tmp, "many.bin")
@@ -366,6 +379,7 @@ func TestDriveItemsUploadManyBlocks(t *testing.T) {
 }
 
 func TestDriveItemsRename(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-rn"
 	tmp := t.TempDir()
 	_ = os.WriteFile(filepath.Join(tmp, "orig.txt"), []byte("renameme"), 0644)
@@ -395,6 +409,7 @@ func TestDriveItemsRename(t *testing.T) {
 }
 
 func TestDriveItemsMove(t *testing.T) {
+	lane(t)
 	src := "/" + testID() + "-src"
 	dst := "/" + testID() + "-dst"
 	tmp := t.TempDir()
@@ -429,6 +444,7 @@ func TestDriveItemsMove(t *testing.T) {
 }
 
 func TestDriveItemsUploadRefusesADuplicate(t *testing.T) {
+	lane(t)
 	folder, src := uploadedTwice(t, "first")
 
 	stdout, stderr, code := run(t, "drive", "items", "upload", src, folder)
@@ -442,6 +458,7 @@ func TestDriveItemsUploadRefusesADuplicate(t *testing.T) {
 }
 
 func TestDriveItemsUploadIfExistsSkipLeavesItAlone(t *testing.T) {
+	lane(t)
 	folder, src := uploadedTwice(t, "first")
 	if err := os.WriteFile(src, []byte("second"), 0o600); err != nil {
 		t.Fatal(err)
@@ -454,6 +471,7 @@ func TestDriveItemsUploadIfExistsSkipLeavesItAlone(t *testing.T) {
 }
 
 func TestDriveItemsUploadIfExistsRenameKeepsBoth(t *testing.T) {
+	lane(t)
 	folder, src := uploadedTwice(t, "first")
 	if err := os.WriteFile(src, []byte("second"), 0o600); err != nil {
 		t.Fatal(err)
@@ -471,6 +489,7 @@ func TestDriveItemsUploadIfExistsRenameKeepsBoth(t *testing.T) {
 }
 
 func TestDriveItemsUploadIfExistsReplaceKeepsHistory(t *testing.T) {
+	lane(t)
 	folder, src := uploadedTwice(t, "first")
 	if err := os.WriteFile(src, []byte("second"), 0o600); err != nil {
 		t.Fatal(err)
@@ -503,6 +522,7 @@ func TestDriveItemsUploadIfExistsReplaceKeepsHistory(t *testing.T) {
 }
 
 func TestDriveRevisionsDownloadLeavesTheFileAlone(t *testing.T) {
+	lane(t)
 	folder, path, earlier := fileWithHistory(t)
 
 	out := filepath.Join(t.TempDir(), "earlier.txt")
@@ -520,6 +540,7 @@ func TestDriveRevisionsDownloadLeavesTheFileAlone(t *testing.T) {
 }
 
 func TestDriveRevisionsDeleteDropsOneVersion(t *testing.T) {
+	lane(t)
 	_, path, earlier := fileWithHistory(t)
 
 	runOK(t, "drive", "items", "revisions", "delete", path, earlier)
@@ -532,6 +553,7 @@ func TestDriveRevisionsDeleteDropsOneVersion(t *testing.T) {
 }
 
 func TestDriveRevisionsRefuseTheCurrentVersion(t *testing.T) {
+	lane(t)
 	_, path, _ := fileWithHistory(t)
 	current := currentRevision(t, path)
 
@@ -549,6 +571,7 @@ func TestDriveRevisionsRefuseTheCurrentVersion(t *testing.T) {
 }
 
 func TestDriveRevisionsUnknownReferenceExitsNotFound(t *testing.T) {
+	lane(t)
 	_, path, _ := fileWithHistory(t)
 
 	_, _, code := run(t, "drive", "items", "revisions", "restore", path, "nosuchrevision")
@@ -625,6 +648,7 @@ func assertReads(t *testing.T, path, want string) {
 }
 
 func TestDriveItemsUploadTreeIfExistsReplaceMerges(t *testing.T) {
+	lane(t)
 	dest, local := uploadedTree(t)
 	writeLocal(t, filepath.Join(local, "a.txt"), "second")
 	writeLocal(t, filepath.Join(local, "c.txt"), "new")
@@ -638,6 +662,7 @@ func TestDriveItemsUploadTreeIfExistsReplaceMerges(t *testing.T) {
 }
 
 func TestDriveItemsUploadTreeIfExistsRenameKeepsBoth(t *testing.T) {
+	lane(t)
 	dest, local := uploadedTree(t)
 	writeLocal(t, filepath.Join(local, "a.txt"), "second")
 
@@ -650,6 +675,7 @@ func TestDriveItemsUploadTreeIfExistsRenameKeepsBoth(t *testing.T) {
 }
 
 func TestDriveItemsUploadTreeIfExistsSkipWritesNothing(t *testing.T) {
+	lane(t)
 	dest, local := uploadedTree(t)
 	writeLocal(t, filepath.Join(local, "c.txt"), "new")
 
@@ -662,6 +688,7 @@ func TestDriveItemsUploadTreeIfExistsSkipWritesNothing(t *testing.T) {
 }
 
 func TestDriveItemsUploadTreeRefusesAFileWhereAFolderGoes(t *testing.T) {
+	lane(t)
 	dest := "/" + testID() + "-mismatch"
 	runOK(t, "drive", "items", "create", dest)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", dest),
@@ -723,6 +750,7 @@ func childNames(t *testing.T, folder string) []string {
 }
 
 func TestDriveBatchDeletePatternDryRun(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-pat"
 	tmp := t.TempDir()
 	for _, n := range []string{"a.log", "b.log", "keep.txt"} {
@@ -744,6 +772,7 @@ func TestDriveBatchDeletePatternDryRun(t *testing.T) {
 }
 
 func TestDriveBatchDeleteAllNeedsConfirming(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "drive", "items", "delete", "--all")
 	if code != 1 {
 		t.Fatalf("--all alone must be stopped for confirmation, got exit %d: %s", code, stderr)
@@ -754,6 +783,7 @@ func TestDriveBatchDeleteAllNeedsConfirming(t *testing.T) {
 }
 
 func TestDriveFoldersCreate(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-folder"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -773,6 +803,7 @@ func TestDriveFoldersCreate(t *testing.T) {
 }
 
 func TestDriveFoldersCreateMakesTheFoldersAboveIt(t *testing.T) {
+	lane(t)
 	top := "/" + testID() + "-nested"
 	deep := top + "/season/episode"
 	_, stderr := runOKStderr(t, "drive", "items", "create", deep)
@@ -784,6 +815,7 @@ func TestDriveFoldersCreateMakesTheFoldersAboveIt(t *testing.T) {
 }
 
 func TestDriveFoldersCreateRefusesANameAlreadyThere(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-taken"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete %s", folder),
@@ -797,6 +829,7 @@ func TestDriveFoldersCreateRefusesANameAlreadyThere(t *testing.T) {
 }
 
 func TestDriveItemsCopy(t *testing.T) {
+	lane(t)
 	base := "/" + testID() + "-copy-src"
 	dest := "/" + testID() + "-copy-dst"
 	runOK(t, "drive", "items", "create", base)
@@ -828,6 +861,7 @@ func TestDriveItemsCopy(t *testing.T) {
 }
 
 func TestDriveItemsRevisions(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-rev"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),
@@ -845,16 +879,19 @@ func TestDriveItemsRevisions(t *testing.T) {
 }
 
 func TestDriveSettings(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "drive", "settings", "get")
 	assertContains(t, stdout, "Version History")
 }
 
 func TestDriveSettingsSetListsKeys(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "drive", "settings", "list")
 	assertContains(t, stdout, "version-history")
 }
 
 func TestDriveItemsAbuseInSomethingSharedWithYou(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-abuse"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Delete: proton drive items delete %s", folder),
@@ -882,6 +919,7 @@ func TestDriveItemsAbuseInSomethingSharedWithYou(t *testing.T) {
 }
 
 func TestDriveItemsAbuseInALink(t *testing.T) {
+	lane(t)
 	_, url := sharedLink(t, "abuselink", "link-payload")
 
 	_, stderr := runOKStderrSecondary(t, "--dry-run", "drive", "items", "abuse",
@@ -891,6 +929,7 @@ func TestDriveItemsAbuseInALink(t *testing.T) {
 }
 
 func TestDriveItemsDownloadingAFolderAgainContinues(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-again"
 	tree := filepath.Join(t.TempDir(), "tree")
 	if err := os.MkdirAll(filepath.Join(tree, "sub"), 0o755); err != nil {
@@ -942,6 +981,7 @@ func TestDriveItemsDownloadingAFolderAgainContinues(t *testing.T) {
 // Every row carries its path, and the ID a listing prints names the item
 // wherever a command takes a path.
 func TestDriveItemsTakeTheIDTheirListingPrints(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-by-id"
 	runOK(t, "drive", "items", "create", folder+"/inner")
 	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete --permanent %s", folder),

@@ -30,6 +30,7 @@ func imapPassword(t *testing.T) string {
 // The listing answers whatever the account holds, including nothing, and says
 // so in the shape every other listing uses.
 func TestMailImportsList(t *testing.T) {
+	lane(t)
 	stdout, stderr := runOKStderr(t, "mail", "settings", "imports", "list")
 	if stdout == "" {
 		assertContains(t, stderr, "No imports")
@@ -59,6 +60,7 @@ func TestMailImportsList(t *testing.T) {
 // A dry run says what it would do and connects to nothing: it is the one way to
 // see which server an import would reach before handing Proton a password.
 func TestMailImportsCreateDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "mail", "settings", "imports", "create",
 		"--imap-password-file", imapPassword(t),
 		"--server", "imap.example.com", "--port", "993",
@@ -80,6 +82,7 @@ func TestMailImportsCreateDryRun(t *testing.T) {
 // Where Proton knows the provider, the server is looked up rather than typed.
 // Yahoo is one Easy Switch imports over IMAP, so Proton answers for it.
 func TestMailImportsFindsTheServerForAKnownProvider(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "mail", "settings", "imports", "create",
 		"--imap-password-file", imapPassword(t),
 		"--dry-run", "proton-cli-test@yahoo.com")
@@ -90,6 +93,7 @@ func TestMailImportsFindsTheServerForAKnownProvider(t *testing.T) {
 // A reference naming no import is not found, rather than a request built around
 // an ID nobody issued.
 func TestMailImportsRefusesAnImportNobodyHas(t *testing.T) {
+	lane(t)
 	for _, verb := range []string{"get", "cancel", "resume", "undo", "delete"} {
 		_, stderr, code := run(t, "mail", "settings", "imports", verb, "proton-cli-test@example.com")
 		if code != 3 {

@@ -21,6 +21,7 @@ import (
 // The life of a link: published, followed, listed, rebuilt, renamed and
 // revoked.
 func TestCalendarLinkPublishesACalendarToAnybody(t *testing.T) {
+	lane(t)
 	calendar := testID() + "-published"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars",
 		"create", "--name", calendar)

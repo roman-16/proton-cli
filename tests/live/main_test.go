@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/roman-16/proton-cli/tests/account"
@@ -85,10 +86,13 @@ func TestMain(m *testing.M) {
 	// hold, records what it looked like before anything touches it, and checks
 	// it came back afterwards.
 	requirePaidFixtures()
-	photographPaid()
+	atOnce([]func(){photographPaid, sweepLeftoverEvents})
 
 	code := m.Run()
 
+	if line := slowest(5); line != "" {
+		fmt.Println("slowest: " + line)
+	}
 	if !paidCameBack() {
 		code = 1
 	}
@@ -156,18 +160,33 @@ func writePasswordFiles() {
 // that has to sign in from scratch says which command can, rather than failing
 // with a page nobody is watching for.
 func signIn() {
+	var mu sync.Mutex
+	refused := map[string]string{}
+	var jobs []func()
 	for _, a := range account.All() {
 		name := a.Profile
-		a := accounts[name]
-		_, stderr, code, err := runAs(name, nil, loginArgs(a, a.Address())...)
-		if err == nil && code == 0 {
+		jobs = append(jobs, func() {
+			a := accounts[name]
+			_, stderr, code, err := runAs(name, nil, loginArgs(a, a.Address())...)
+			if err == nil && code == 0 {
+				return
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			refused[name] = stderr
+		})
+	}
+	atOnce(jobs)
+	for _, a := range account.All() {
+		stderr, ok := refused[a.Profile]
+		if !ok {
 			continue
 		}
 		fmt.Fprint(os.Stderr, stderr)
 		fmt.Fprintf(os.Stderr,
 			"\ncould not sign %s in without asking anything.\n"+
 				"Run `just login` once - it can open Proton's CAPTCHA page and wait for you -\n"+
-				"then run this again.\n", name)
+				"then run this again.\n", a.Profile)
 		os.Exit(1)
 	}
 }

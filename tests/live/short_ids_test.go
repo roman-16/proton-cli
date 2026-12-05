@@ -44,6 +44,7 @@ func shortID(id string) string {
 }
 
 func TestShortIDDisplayInTTY(t *testing.T) {
+	lane(t)
 	stdout, _, code := runWithEnv(t,
 		map[string]string{"PROTON_CLI_FORCE_TTY": "1"},
 		"mail", "messages", "list", "--limit", "3")
@@ -60,6 +61,7 @@ func TestShortIDDisplayInTTY(t *testing.T) {
 }
 
 func TestShortIDPipeFullIDs(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "messages", "list", "--limit", "3")
 	id := firstIDLineCell(stdout)
 	if len(id) <= 8 {
@@ -71,6 +73,7 @@ func TestShortIDPipeFullIDs(t *testing.T) {
 }
 
 func TestShortIDFullIDsFlagOverrides(t *testing.T) {
+	lane(t)
 	stdout, _, code := runWithEnv(t,
 		map[string]string{"PROTON_CLI_FORCE_TTY": "1"},
 		"--full-ids", "mail", "messages", "list", "--limit", "3")
@@ -84,6 +87,7 @@ func TestShortIDFullIDsFlagOverrides(t *testing.T) {
 }
 
 func TestShortIDJSONAlwaysFull(t *testing.T) {
+	lane(t)
 	// Even with TTY forced.
 	stdout, _, code := runWithEnv(t,
 		map[string]string{"PROTON_CLI_FORCE_TTY": "1"},
@@ -128,6 +132,7 @@ type cacheEntry struct {
 }
 
 func TestShortIDCacheFilePopulated(t *testing.T) {
+	lane(t)
 	// Run any list command to populate the cache.
 	runOK(t, "mail", "messages", "list", "--limit", "1")
 
@@ -161,6 +166,7 @@ func TestShortIDCacheFilePopulated(t *testing.T) {
 // show what it is offering and lets a subject be typed back in place of an ID.
 // Only a real listing proves the columns are marked where the handles are.
 func TestShortIDCacheRemembersSubjects(t *testing.T) {
+	lane(t)
 	_, _, subject := plainMail(t)
 	runOK(t, "mail", "messages", "list", "--keyword", subject)
 
@@ -186,6 +192,7 @@ func TestShortIDCacheRemembersSubjects(t *testing.T) {
 }
 
 func TestShortIDRoundTripMail(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 
 	// Run a list command so the cache learns the ID.
@@ -203,6 +210,7 @@ func TestShortIDRoundTripMail(t *testing.T) {
 }
 
 func TestShortIDPrefixCacheMissOK(t *testing.T) {
+	lane(t)
 	// On cache miss, ResolvePrefix passes the input through unchanged
 	// (so commands like `pass items list --vault Personal` work even
 	// when "Personal" looks short-ID-shaped). The downstream service
@@ -225,6 +233,7 @@ func TestShortIDPrefixCacheMissOK(t *testing.T) {
 }
 
 func TestShortIDAmbiguousErrors(t *testing.T) {
+	lane(t)
 	// Hand-craft a cache file with two IDs that share an 8-char prefix.
 	path := idcachePath(t)
 	backup := path + ".bak-" + testID()
@@ -264,6 +273,7 @@ func TestShortIDAmbiguousErrors(t *testing.T) {
 }
 
 func TestShortIDRoundTripContacts(t *testing.T) {
+	lane(t)
 	name := testID() + "-shortid-contact"
 	stdout := runOK(t, "contacts", "create",
 		"--name", name, "--email", "t+"+name+"@x.invalid")
@@ -282,6 +292,7 @@ func TestShortIDRoundTripContacts(t *testing.T) {
 }
 
 func TestShortIDRoundTripPass(t *testing.T) {
+	lane(t)
 	name := testID() + "-shortid-pass"
 	ref := createItem(t, "--type", "note", "--name", name, "--note", "x")
 	// Creating answers with SHARE_ID/ITEM_ID; a short ID works on either half.

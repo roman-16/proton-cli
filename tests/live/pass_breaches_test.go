@@ -16,6 +16,7 @@ import (
 // one, which no run can arrange.
 
 func TestPassBreachesAreListedAndRead(t *testing.T) {
+	lane(t)
 	rows := runJSONArrayPaid(t, "pass", "breaches", "list")
 	if len(rows) == 0 {
 		t.Fatal("the account owns addresses and holds aliases, so the listing cannot be empty")
@@ -89,6 +90,7 @@ func TestPassBreachesAreListedAndRead(t *testing.T) {
 // of, so it is asked for at an endpoint of its own. Reading one that has not been
 // breached is what proves the path is wired to the right alias.
 func TestPassBreachesReadAnAlias(t *testing.T) {
+	lane(t)
 	_, address := paidAlias(t)
 
 	shown := runJSONPaid(t, "pass", "breaches", "get", address)
@@ -111,6 +113,7 @@ func TestPassBreachesReadAnAlias(t *testing.T) {
 // failing on that quota rather than on anything real - and stay failing for the
 // best part of an hour. Adding the address spends the one email a run may.
 func TestPassBreachesWatchAnAddressAddedByHand(t *testing.T) {
+	lane(t)
 	// example.com is reserved and takes no mail, so the code Proton sends bounces
 	// at Proton's end rather than reaching a mailbox somebody reads. The address
 	// carries the test prefix, so an interrupted run leaves something findable.
@@ -168,6 +171,7 @@ func watched(t *testing.T, address string) map[string]interface{} {
 // they reach Proton, so nothing is sent on behalf of an address that could never
 // have taken it.
 func TestPassBreachesRefuseWhatOnlyACustomAddressAnswersTo(t *testing.T) {
+	lane(t)
 	_, alias := paidAlias(t)
 	for _, verb := range [][]string{
 		{"delete", alias},
@@ -189,6 +193,7 @@ func TestPassBreachesRefuseWhatOnlyACustomAddressAnswersTo(t *testing.T) {
 // same flag that leaves a login out of the password checks - so this is the one
 // test that proves the flag is written and read back.
 func TestPassBreachesPauseAnAlias(t *testing.T) {
+	lane(t)
 	_, address := paidAlias(t)
 	cleanupRunPaid(t, "Resume watching: proton pass breaches enable "+address,
 		"pass", "breaches", "enable", address)
@@ -208,6 +213,7 @@ func TestPassBreachesPauseAnAlias(t *testing.T) {
 // endpoint again. It is put back immediately, and the photograph compares each
 // watched address's state either side of the run.
 func TestPassBreachesPauseAnAddressOnTheAccount(t *testing.T) {
+	lane(t)
 	var address string
 	for _, row := range runJSONArrayPaid(t, "pass", "breaches", "list") {
 		m, _ := row.(map[string]interface{})
@@ -234,6 +240,7 @@ func TestPassBreachesPauseAnAddressOnTheAccount(t *testing.T) {
 }
 
 func TestPassBreachesPauseEveryAlias(t *testing.T) {
+	lane(t)
 	_, address := paidAlias(t)
 	row := runJSONPaid(t, "pass", "breaches", "get", address)
 	if monitored, _ := row["monitored"].(bool); !monitored {
@@ -287,6 +294,7 @@ func TestPassBreachesPauseEveryAlias(t *testing.T) {
 }
 
 func TestPassBreachesPausingEveryAliasNeedsAPaidPlan(t *testing.T) {
+	lane(t)
 	for _, verb := range []string{"disable", "enable"} {
 		_, stderr, code := run(t, "pass", "breaches", verb, "--type", "alias")
 		if code != 1 {
@@ -297,6 +305,7 @@ func TestPassBreachesPausingEveryAliasNeedsAPaidPlan(t *testing.T) {
 }
 
 func TestPassBreachesResolveRefusesAnAddressWithNothingOpen(t *testing.T) {
+	lane(t)
 	_, address := paidAlias(t)
 	_, stderr, code := runPaid(t, "pass", "breaches", "resolve", address)
 	if code != 1 {

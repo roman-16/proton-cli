@@ -461,26 +461,23 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 			}
 		}
 	}
-	var matches []Item
-	for _, it := range items {
-		if strings.Contains(strings.ToLower(it.Name), needle) {
-			matches = append(matches, it)
-			continue
-		}
-		if it.Alias != "" && strings.Contains(strings.ToLower(it.Alias), needle) {
-			matches = append(matches, it)
-			continue
-		}
-		for _, url := range it.URLs {
-			if strings.Contains(strings.ToLower(url), needle) {
-				matches = append(matches, it)
-				break
-			}
-		}
-	}
-	it, err := ref.Pick("item", args[0], matches,
+	it, err := ref.Pick("item", args[0], items,
 		func(i Item) string { return ref.Join(i.ShareID, i.ItemID) },
-		func(i Item) string { return i.Type + "  " + i.Name })
+		func(i Item) string { return i.Type + "  " + i.Name },
+		func(i Item) bool {
+			if strings.Contains(strings.ToLower(i.Name), needle) {
+				return true
+			}
+			if i.Alias != "" && strings.Contains(strings.ToLower(i.Alias), needle) {
+				return true
+			}
+			for _, url := range i.URLs {
+				if strings.Contains(strings.ToLower(url), needle) {
+					return true
+				}
+			}
+			return false
+		})
 	if err != nil {
 		return "", "", err
 	}

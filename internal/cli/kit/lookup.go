@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/roman-16/proton-cli/internal/errs"
+	"github.com/roman-16/proton-cli/internal/ref"
 	"github.com/roman-16/proton-cli/internal/ui"
 )
 
@@ -37,37 +37,19 @@ type Lookup[T any] struct {
 }
 
 // Find resolves one reference to its row.
-func (l *Lookup[T]) Find(ctx context.Context, ref string) (T, error) {
-	var zero T
+func (l *Lookup[T]) Find(ctx context.Context, r string) (T, error) {
 	if err := l.load(ctx); err != nil {
+		var zero T
 		return zero, err
 	}
-	for _, row := range l.rows {
-		if l.ID(row) == ref {
-			return row, nil
-		}
+	handle := l.Handle
+	if handle == nil {
+		handle = func(T) string { return "" }
 	}
-	if l.Handle == nil {
-		return zero, &errs.NotFound{Kind: l.Kind, Ref: ref}
-	}
-
-	var matches []T
-	for _, row := range l.rows {
-		if strings.EqualFold(strings.TrimSpace(l.Handle(row)), strings.TrimSpace(ref)) {
-			matches = append(matches, row)
-		}
-	}
-	switch len(matches) {
-	case 0:
-		return zero, &errs.NotFound{Kind: l.Kind, Ref: ref}
-	case 1:
-		return matches[0], nil
-	}
-	candidates := make([]errs.Candidate, 0, len(matches))
-	for _, row := range matches {
-		candidates = append(candidates, errs.Candidate{ID: l.ID(row), Label: l.Handle(row)})
-	}
-	return zero, &errs.Ambiguous{Kind: l.Kind, Ref: ref, Candidates: candidates}
+	want := strings.TrimSpace(r)
+	return ref.Pick(l.Kind, r, l.rows, l.ID, handle, func(row T) bool {
+		return l.Handle != nil && strings.EqualFold(strings.TrimSpace(l.Handle(row)), want)
+	})
 }
 
 // Rows returns the whole collection, loading it if it has not been loaded.

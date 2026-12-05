@@ -18,6 +18,7 @@ import (
 // export and the --eml import agree with each other.
 
 func TestMailMessagesExportToStdout(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 
 	stdout := runOK(t, "mail", "messages", "export", "--dest", "-", "--", msgID)
@@ -40,6 +41,7 @@ func TestMailMessagesExportToStdout(t *testing.T) {
 }
 
 func TestMailMessagesExportToFile(t *testing.T) {
+	lane(t)
 	msgID, _, subject := plainMail(t)
 	dest := filepath.Join(t.TempDir(), "message.eml")
 
@@ -57,6 +59,7 @@ func TestMailMessagesExportToFile(t *testing.T) {
 }
 
 func TestMailMessagesExportFolderToDirectory(t *testing.T) {
+	lane(t)
 	plainMail(t) // make sure the inbox has something to export
 	dir := t.TempDir()
 
@@ -83,6 +86,7 @@ func TestMailMessagesExportFolderToDirectory(t *testing.T) {
 }
 
 func TestMailMessagesExportMbox(t *testing.T) {
+	lane(t)
 	plainMail(t)
 	dest := filepath.Join(t.TempDir(), "inbox.mbox")
 
@@ -100,6 +104,7 @@ func TestMailMessagesExportMbox(t *testing.T) {
 }
 
 func TestMailMessagesExportRejectsAmbiguousOutput(t *testing.T) {
+	lane(t)
 	dest := filepath.Join(t.TempDir(), "one.eml")
 	_, stderr, code := run(t, "mail", "messages", "export",
 		"--folder", "inbox", "--limit", "5", "--all", "--dest", dest)
@@ -110,6 +115,7 @@ func TestMailMessagesExportRejectsAmbiguousOutput(t *testing.T) {
 }
 
 func TestMailMessagesExportDryRun(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 	dir := t.TempDir()
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "export",
@@ -122,6 +128,7 @@ func TestMailMessagesExportDryRun(t *testing.T) {
 }
 
 func TestMailConversationsExportWholeThread(t *testing.T) {
+	lane(t)
 	_, convID, subject := plainMail(t)
 	dest := filepath.Join(t.TempDir(), "thread.mbox")
 
@@ -140,6 +147,7 @@ func TestMailConversationsExportWholeThread(t *testing.T) {
 
 // The point of having both halves: what export writes, --eml reads back.
 func TestMailExportImportRoundTrip(t *testing.T) {
+	lane(t)
 	msgID, _, attID, attName := attachedMail(t)
 	_ = attID
 
@@ -159,6 +167,7 @@ func TestMailExportImportRoundTrip(t *testing.T) {
 }
 
 func TestMailSendFromEMLFile(t *testing.T) {
+	lane(t)
 	subject := testID() + "-eml-send"
 	path := filepath.Join(t.TempDir(), "message.eml")
 	doc := "From: " + selfEmail() + "\r\n" +

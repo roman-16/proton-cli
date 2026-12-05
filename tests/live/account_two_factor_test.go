@@ -27,6 +27,7 @@ import (
 const codeLife = 5 * time.Second
 
 func TestAccountTwoFactorRoundTrip(t *testing.T) {
+	alone(t)
 	if app := runJSON(t, "account", "settings", "two-factor", "get")["authenticator_app"]; app != "off" {
 		t.Fatalf("the primary account already asks for a code (authenticator_app = %v), "+
 			"which the rest of the suite does not expect", app)
@@ -76,6 +77,7 @@ func TestAccountTwoFactorRoundTrip(t *testing.T) {
 // What `get` says about an account with nothing registered, which is both free
 // accounts and is what the refusals are measured against.
 func TestAccountTwoFactorGetReportsBothMethods(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "settings", "two-factor", "get")
 	assertField(t, stdout, "Authenticator App:", "off")
 	assertField(t, stdout, "Security Keys:", "none")
@@ -89,6 +91,7 @@ func TestAccountTwoFactorGetReportsBothMethods(t *testing.T) {
 }
 
 func TestAccountTwoFactorRefusesTheStateItCannotActOn(t *testing.T) {
+	alone(t)
 	_, stderr, code := run(t, "account", "settings", "two-factor", "disable", "--totp", "123456")
 	if code != 1 {
 		t.Errorf("turning off what is off: exit %d, want 1\nstderr: %s", code, truncateOutput(stderr))
@@ -99,6 +102,7 @@ func TestAccountTwoFactorRefusesTheStateItCannotActOn(t *testing.T) {
 // With nobody to ask and no code, the run says which two commands do it
 // instead - before anything is minted.
 func TestAccountTwoFactorEnableWithoutACodeSaysHowToScriptIt(t *testing.T) {
+	alone(t)
 	_, stderr, code := run(t, "account", "settings", "two-factor", "enable")
 	if code != 2 {
 		t.Errorf("exit %d, want 2\nstderr: %s", code, truncateOutput(stderr))

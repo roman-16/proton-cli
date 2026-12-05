@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.8.0] - 2026-12-06
+
+### Highlights
+
+- **Short IDs from anywhere** - a short ID copied from another machine resolves for contacts, calendar events, Pass vaults and items, labels and the rest. Messages, conversations, Drive items, Pass folders and meetings still need a listing on this machine first.
+- **No silent cuts** - a bulk verb that stops at `--limit` says more may exist, naming more references than `--limit` is refused, and a listing too long to read whole fails instead of answering short.
+
+### Added
+
+- `"limited": true` in the JSON of a bulk verb that stopped at `--limit`, beside a note on screen that more may exist.
+
+### Changed
+
+- **Breaking.** On mail, `--older-than` and `--newer-than` match the exact moment instead of whole days, as on Drive and Pass.
+- **Breaking.** Naming more references than `--limit` is refused before anything runs. Raise `--limit`, or pass `0`.
+- A short ID this machine never printed resolves too, except for a message or conversation, a Drive item, a Pass folder and a meeting or room.
+- `calendar events` and `calendar reminders` commands, `meet meetings` and `meet rooms` commands, and `account export` answer up to half a second sooner.
+- The published `openapi.yaml` documents 6 more operations, for recovery devices and organization members without a recovery method.
+
+### Fixed
+
+- `mail drafts delete` permanently deleted any message whose full ID it was given, not only a draft. It refuses a message outside Drafts now, and `mail messages unschedule` one outside Scheduled.
+- `mail messages list --limit 0` and other listings longer than 1000 pages answered short as if complete. They fail now.
+- A TOTP secret with `=` padding was refused, and `pass import` dropped it without a word. It works now, and an import names a secret it cannot read.
+- A file name too long for the disk lost its extension or was cut mid-character, and `account export` then added another copy of such a Drive file on every run.
+- `account export` kept the old copy of a Drive file renamed and changed between two runs.
+- A short ID shown again was the first to be forgotten and the last Tab offered.
+- Two commands running at the same time could each forget the short IDs the other had just shown.
+
 ## [5.7.0] - 2026-11-29
 
 ### Highlights

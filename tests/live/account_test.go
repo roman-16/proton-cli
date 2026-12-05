@@ -10,6 +10,7 @@ import (
 )
 
 func TestAccountGetReportsBothHalves(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "get")
 	for _, want := range []string{"Email:", "Storage:", "Profile:", "Session:", "Unlocked:"} {
 		assertContains(t, stdout, want)
@@ -17,6 +18,7 @@ func TestAccountGetReportsBothHalves(t *testing.T) {
 }
 
 func TestAccountGetJSON(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "account", "get")
 	for _, key := range []string{"email", "used_space", "max_space", "profile", "session", "unlocked"} {
 		if _, ok := data[key]; !ok {
@@ -35,6 +37,7 @@ func TestAccountGetJSON(t *testing.T) {
 }
 
 func TestAccountGetReportsTheUsername(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "account", "get")
 	username, _ := data["username"].(string)
 	if username == "" || username == data["email"] {
@@ -44,6 +47,7 @@ func TestAccountGetReportsTheUsername(t *testing.T) {
 }
 
 func TestAccountDeleteDryRunAsksProtonFirst(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "account", "delete",
 		"--reason", "other", "--message", "Checking the preview")
 	assertContains(t, stderr, "Dry run - would delete account")
@@ -54,6 +58,7 @@ func TestAccountDeleteDryRunAsksProtonFirst(t *testing.T) {
 }
 
 func TestAccountGetStorageIsHumanReadable(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "get")
 	for _, line := range strings.Split(stdout, "\n") {
 		if strings.HasPrefix(line, "Storage:") {
@@ -67,6 +72,7 @@ func TestAccountGetStorageIsHumanReadable(t *testing.T) {
 }
 
 func TestAccountSettingsGetAndList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "settings", "get")
 	for _, want := range []string{"Locale:", "Date Format:", "Telemetry:"} {
 		assertContains(t, stdout, want)
@@ -94,6 +100,7 @@ func TestAccountSettingsGetAndList(t *testing.T) {
 }
 
 func TestAccountSettingsReportTwoPasswordMode(t *testing.T) {
+	lane(t)
 	if mode := runJSON(t, "account", "settings", "get")["two_password_mode"]; mode != "off" {
 		t.Errorf("the primary account's two_password_mode = %v, want off", mode)
 	}
@@ -104,6 +111,7 @@ func TestAccountSettingsReportTwoPasswordMode(t *testing.T) {
 }
 
 func TestAccountSettingsRoundTripsNames(t *testing.T) {
+	lane(t)
 	before := runJSON(t, "account", "settings", "get")
 	original, ok := before["week_start"].(string)
 	if !ok {
@@ -123,6 +131,7 @@ func TestAccountSettingsRoundTripsNames(t *testing.T) {
 }
 
 func TestThePaidAccountIsOnAPaidPlan(t *testing.T) {
+	lane(t)
 	scopes, _ := runJSONPaid(t, "account", "get")["scopes"].([]interface{})
 	for _, s := range scopes {
 		if s == "paid" {
@@ -134,6 +143,7 @@ func TestThePaidAccountIsOnAPaidPlan(t *testing.T) {
 }
 
 func TestProfileFromEnv(t *testing.T) {
+	lane(t)
 	acct := runJSONSecondary(t, "account", "get")
 	email, _ := acct["email"].(string)
 	if !strings.EqualFold(email, secondaryEmail()) {
@@ -142,6 +152,7 @@ func TestProfileFromEnv(t *testing.T) {
 }
 
 func TestProfileNotSignedInIsRefusedLocally(t *testing.T) {
+	lane(t)
 	_, stderr, code := runWithEnv(t, map[string]string{"PROTON_PROFILE": "no-such-" + testID()},
 		"mail", "messages", "list")
 	if code != 2 {
@@ -152,6 +163,7 @@ func TestProfileNotSignedInIsRefusedLocally(t *testing.T) {
 }
 
 func TestProfileSessionsAreSeparateFiles(t *testing.T) {
+	lane(t)
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		t.Fatalf("user config dir: %v", err)
@@ -165,6 +177,7 @@ func TestProfileSessionsAreSeparateFiles(t *testing.T) {
 }
 
 func TestProfilesListNamesEverySignedInAccount(t *testing.T) {
+	lane(t)
 	rows := runJSONArray(t, "account", "profiles", "list")
 	seen := map[string]string{}
 	for _, r := range rows {
@@ -199,6 +212,7 @@ func paidIdentity(t *testing.T) identity {
 }
 
 func TestSigningInAgainWithAnotherAddressOfTheAccountResumes(t *testing.T) {
+	lane(t)
 	address := paidForwarder(t)
 	before := paidIdentity(t)
 
@@ -212,6 +226,7 @@ func TestSigningInAgainWithAnotherAddressOfTheAccountResumes(t *testing.T) {
 }
 
 func TestSigningInAsAnotherAccountIsRefused(t *testing.T) {
+	lane(t)
 	before := paidIdentity(t)
 
 	_, stderr, code, err := runAs(account.Paid, nil, loginArgs(accounts[account.Secondary], secondaryEmail())...)
@@ -224,6 +239,7 @@ func TestSigningInAsAnotherAccountIsRefused(t *testing.T) {
 }
 
 func TestAccountSettings(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "settings", "get")
 	for _, want := range []string{"Locale", "Date Format", "Time Format", "Week Start"} {
 		assertContains(t, stdout, want)
@@ -231,6 +247,7 @@ func TestAccountSettings(t *testing.T) {
 }
 
 func TestAccountSettingsJSON(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "account", "settings", "get")
 	for _, want := range []string{"locale", "date_format", "week_start", "two_factor"} {
 		if _, ok := data[want]; !ok {
@@ -240,6 +257,7 @@ func TestAccountSettingsJSON(t *testing.T) {
 }
 
 func TestAccountSettingsListsKeys(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "account", "settings", "list")
 	for _, want := range []string{"Language and time", "locale", "week-start"} {
 		assertContains(t, stdout, want)
@@ -247,6 +265,7 @@ func TestAccountSettingsListsKeys(t *testing.T) {
 }
 
 func TestAccountExportWritesEachAppAndRunsAgain(t *testing.T) {
+	alone(t)
 	into := filepath.Join(t.TempDir(), "copy")
 	_, stderr := runOKStderr(t, "account", "export", "pass", "contacts", "calendar", "--dest-dir", into)
 	assertContains(t, stderr, "The Pass archive is not encrypted")
@@ -267,6 +286,7 @@ func TestAccountExportWritesEachAppAndRunsAgain(t *testing.T) {
 }
 
 func TestAccountExportKeepsWhatProtonDeleted(t *testing.T) {
+	alone(t)
 	title := testID() + "-kept-event"
 	eventID := strings.TrimSpace(runOK(t, "calendar", "events", "create", "--calendar", firstCalendarID(t),
 		"--title", title, "--start", "2027-05-04T09:00", "--duration", "30m"))
@@ -299,6 +319,7 @@ func TestAccountExportKeepsWhatProtonDeleted(t *testing.T) {
 }
 
 func TestAccountExportKeepsTheArchiveLockedWithItsPassphrase(t *testing.T) {
+	alone(t)
 	into := filepath.Join(t.TempDir(), "copy")
 	first := passwordFile(t, "the first backup passphrase")
 	runOK(t, "account", "export", "pass", "--dest-dir", into, "--passphrase-file", first)
@@ -323,6 +344,7 @@ func TestAccountExportKeepsTheArchiveLockedWithItsPassphrase(t *testing.T) {
 }
 
 func TestAccountExportMailIsLaidOutForRestoring(t *testing.T) {
+	alone(t)
 	msgID, _, subject := plainMail(t)
 	into := filepath.Join(t.TempDir(), "copy")
 	runOK(t, "account", "export", "mail", "--dest-dir", into)
@@ -362,6 +384,7 @@ func TestAccountExportMailIsLaidOutForRestoring(t *testing.T) {
 }
 
 func TestAccountExportDriveFollowsAMove(t *testing.T) {
+	alone(t)
 	folder := "/" + testID() + "-copy"
 	src := filepath.Join(t.TempDir(), "kept.txt")
 	if err := os.WriteFile(src, []byte("kept"), 0o644); err != nil {
@@ -393,6 +416,7 @@ func TestAccountExportDriveFollowsAMove(t *testing.T) {
 }
 
 func TestAccountExportRefusesAnotherAccountsCopy(t *testing.T) {
+	alone(t)
 	into := filepath.Join(t.TempDir(), "copy")
 	runOK(t, "account", "export", "contacts", "--dest-dir", into)
 	_, stderr, code := runSecondary(t, "account", "export", "contacts", "--dest-dir", into)
@@ -403,6 +427,7 @@ func TestAccountExportRefusesAnotherAccountsCopy(t *testing.T) {
 }
 
 func TestAccountLogoutAllEndsEverySessionOnThisMachine(t *testing.T) {
+	lane(t)
 	dir := t.TempDir()
 	var uids []string
 	for _, name := range []string{"first", "second"} {

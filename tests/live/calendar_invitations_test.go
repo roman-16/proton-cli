@@ -12,6 +12,7 @@ import (
 )
 
 func TestCalendarEventsRespondDryRun(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 	title := testID() + "-rsvp-dry"
 	start := time.Now().Add(48 * time.Hour).Format("2006-01-02T15:04")
@@ -28,6 +29,7 @@ func TestCalendarEventsRespondDryRun(t *testing.T) {
 }
 
 func TestCalendarEventsRespondRejectsOrganizer(t *testing.T) {
+	lane(t)
 	calID := firstCalendarID(t)
 	title := testID() + "-rsvp-org"
 	start := time.Now().Add(48 * time.Hour).Format("2006-01-02T15:04")
@@ -65,6 +67,7 @@ func answerOf(ev map[string]interface{}, email string) string {
 }
 
 func TestCalendarEventsRespondRoundTrip(t *testing.T) {
+	lane(t)
 	secondaryCals := runJSONArraySecondary(t, "calendar", "settings", "calendars", "list")
 	if len(secondaryCals) == 0 {
 		t.Fatal("the second account lists no calendar to organize an invitation in")
@@ -135,6 +138,7 @@ func TestCalendarEventsRespondRoundTrip(t *testing.T) {
 }
 
 func TestCalendarRespondRefusesAnOccurrenceReference(t *testing.T) {
+	lane(t)
 	title := testID() + "-rsvpocc"
 	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=2")
 
@@ -150,6 +154,7 @@ func TestCalendarRespondRefusesAnOccurrenceReference(t *testing.T) {
 }
 
 func TestCalendarInvitationDeclined(t *testing.T) {
+	lane(t)
 	name := testID() + "-declined"
 	out, stderr, code := runPaid(t, "--yes", "calendar", "settings", "calendars", "create", "--name", name)
 	if code != 0 {
@@ -187,6 +192,7 @@ func TestCalendarInvitationDeclined(t *testing.T) {
 }
 
 func TestCalendarAnEmailedAnswerIsRecordedWhenRead(t *testing.T) {
+	lane(t)
 	title := testID() + "-emailed-answer"
 	start := time.Now().Add(96 * time.Hour).Truncate(time.Minute)
 	eventID := strings.TrimSpace(runOK(t, "calendar", "events", "create",

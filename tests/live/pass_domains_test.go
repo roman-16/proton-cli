@@ -15,6 +15,7 @@ import (
 // Every domain is listed whatever state it is in: Proton's own with no state to
 // be in, and a custom one with the next thing its owner has to do.
 func TestPassSettingsDomainsListReportsEveryState(t *testing.T) {
+	lane(t)
 	stdout := runOKPaid(t, "pass", "settings", "domains", "list")
 	for _, header := range []string{"DOMAIN", "DEFAULT", "CUSTOM", "STATUS", "ALIASES"} {
 		assertContains(t, stdout, header)
@@ -44,6 +45,7 @@ func TestPassSettingsDomainsListReportsEveryState(t *testing.T) {
 // The default domain is written on the account, and put back exactly as it was
 // found: chosen again where one was chosen, and unchosen again where none was.
 func TestPassSettingsDomainsDefault(t *testing.T) {
+	lane(t)
 	var current, offered string
 	for _, row := range runJSONArrayPaid(t, "pass", "settings", "domains", "list") {
 		d, _ := row.(map[string]interface{})
@@ -96,6 +98,7 @@ func TestPassSettingsDomainsDefault(t *testing.T) {
 // Unchoosing a domain that is not the default is a command line that describes
 // nothing, and is refused as one.
 func TestPassSettingsDomainsOnlyTheDefaultCanBeUnchosen(t *testing.T) {
+	lane(t)
 	var other string
 	for _, row := range runJSONArrayPaid(t, "pass", "settings", "domains", "list") {
 		d, _ := row.(map[string]interface{})
@@ -159,6 +162,7 @@ func defaultAliasDomain() (string, error) {
 // An account with no plan cannot bring a domain of its own, and is told what is
 // missing before anything is sent to Proton about the domain.
 func TestPassSettingsDomainsNeedAPlan(t *testing.T) {
+	lane(t)
 	name := testID() + ".example.com"
 	_, stderr, code := run(t, "--yes", "pass", "settings", "domains", "create", name)
 	if code != 1 {

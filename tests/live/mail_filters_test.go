@@ -14,6 +14,7 @@ import (
 // would otherwise be invisible.
 
 func TestMailFiltersCRUD(t *testing.T) {
+	lane(t)
 	name := testID() + "-filter"
 	sieve := `require ["fileinto"]; if header :contains "Subject" "xyz-never-matches-` + testID() + `" { fileinto "Archive"; }`
 
@@ -42,6 +43,7 @@ func TestMailFiltersCRUD(t *testing.T) {
 // conditions, so what this really checks is that what it generated says what was
 // asked for - the one failure here that would be invisible.
 func TestMailFiltersFromConditions(t *testing.T) {
+	lane(t)
 	name := testID() + "-rule"
 
 	id := strings.TrimSpace(runOK(t, "mail", "settings", "filters", "create", "--name", name,
@@ -75,6 +77,7 @@ func TestMailFiltersFromConditions(t *testing.T) {
 // filter wins, so the alternative - delete and recreate - moves the filter to
 // the end and changes what happens to mail.
 func TestMailFiltersRewriteARuleInPlace(t *testing.T) {
+	lane(t)
 	name := testID() + "-rewrite"
 
 	id := strings.TrimSpace(runOK(t, "mail", "settings", "filters", "create", "--name", name,
@@ -103,6 +106,7 @@ func TestMailFiltersRewriteARuleInPlace(t *testing.T) {
 // A script nothing in the CLI's grammar can describe is shown as itself, rather
 // than as words that would not rebuild it.
 func TestMailFiltersShowAScriptItCannotDescribe(t *testing.T) {
+	lane(t)
 	name := testID() + "-script"
 	sieve := `require ["fileinto"];` + "\n" + `if header :contains "X-Custom-Header" "` + testID() + `" { fileinto "Archive"; }`
 
@@ -176,6 +180,7 @@ func inertFilter(t *testing.T, name string, flags ...string) string {
 }
 
 func TestMailFiltersUpdate(t *testing.T) {
+	lane(t)
 	name := testID() + "-filter"
 	sieve := `require ["fileinto"]; if header :contains "Subject" "` + name + `" { fileinto "Archive"; }`
 	id := strings.TrimSpace(runOK(t, "mail", "settings", "filters", "create", "--name", name, "--sieve", sieve))
@@ -190,6 +195,7 @@ func TestMailFiltersUpdate(t *testing.T) {
 // A filter ordinarily acts once, as mail arrives. Running it again over what is
 // already here is the catching-up.
 func TestMailFiltersApplyToExistingMail(t *testing.T) {
+	lane(t)
 	id := inertFilter(t, testID()+"-apply")
 
 	// One apply, not two. Proton runs this over the whole mailbox as a background
@@ -206,6 +212,7 @@ func TestMailFiltersApplyToExistingMail(t *testing.T) {
 // Both filters are created turned off, because Proton will have only one filter
 // running on a free account and the order is over every filter either way.
 func TestMailFiltersReorderMovesTheNamedFilterToTheFront(t *testing.T) {
+	lane(t)
 	inertFilter(t, testID()+"-order-ahead", "--disabled")
 	last := inertFilter(t, testID()+"-order-behind", "--disabled")
 

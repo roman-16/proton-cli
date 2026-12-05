@@ -17,6 +17,7 @@ import (
 // A free account has no organization at all, and Unlimited has one with room
 // for one: both are told which plans they would need.
 func TestCalendarBusyTimesNeedAPlanForSeveralPeople(t *testing.T) {
+	lane(t)
 	for _, tc := range []struct {
 		account string
 		run     func(*testing.T, ...string) (string, string, int)

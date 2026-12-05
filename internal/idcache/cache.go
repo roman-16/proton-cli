@@ -10,11 +10,18 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/roman-16/proton-cli/internal/localfile"
 	"github.com/roman-16/proton-cli/internal/ref"
 )
 
 const MaxEntries = 10000
+
+const (
+	claimPoll = 10 * time.Millisecond
+	claimWait = time.Second
+)
 
 var ErrNotFound = errors.New("idcache: prefix not found")
 
@@ -58,7 +65,13 @@ func (c *Cache) Save(entries ...Entry) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	release, err := c.claim()
+	if err != nil {
+		return err
+	}
+	defer release()
 
+	c.loaded = false
 	seen := append(c.load(), entries...)
 	out := make([]Entry, 0, len(seen))
 	kept := make(map[string]bool, len(seen))
@@ -171,6 +184,23 @@ func (c *Cache) Clear() error {
 		return err
 	}
 	return nil
+}
+
+func (c *Cache) claim() (func(), error) {
+	if err := os.MkdirAll(filepath.Dir(c.path), 0700); err != nil {
+		return nil, err
+	}
+	deadline := time.Now().Add(claimWait)
+	for {
+		lock, err := localfile.Claim(c.path + ".lock")
+		if err == nil {
+			return lock.Release, nil
+		}
+		if !errors.Is(err, localfile.ErrBusy) || time.Now().After(deadline) {
+			return nil, err
+		}
+		time.Sleep(claimPoll)
+	}
 }
 
 func (c *Cache) load() []Entry {

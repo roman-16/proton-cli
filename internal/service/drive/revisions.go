@@ -97,17 +97,12 @@ func (s *Service) FindRevision(ctx context.Context, dc *Context, path, r string)
 	if err != nil {
 		return nil, err
 	}
-	var matches []Revision
-	for _, rev := range revs {
-		if ref.Matches(rev.ID, r) {
-			matches = append(matches, rev)
-		}
-	}
-	rev, err := ref.Pick("revision", r, matches,
+	rev, err := ref.Pick("revision", r, revs,
 		func(rev Revision) string { return rev.ID },
 		func(rev Revision) string {
 			return fmt.Sprintf("%s  %s", units.Time(rev.CreateTime), units.Size(rev.Size))
-		})
+		},
+		func(rev Revision) bool { return ref.Matches(rev.ID, r) })
 	if err != nil {
 		return nil, err
 	}

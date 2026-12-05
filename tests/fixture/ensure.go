@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 )
@@ -100,6 +101,7 @@ type Collection struct {
 	// Parent is set on a collection the CLI addresses by path rather than by ID:
 	// Drive names a thing by where it sits in the tree.
 	Parent string
+	EndKey string
 	Pins   []Pin
 }
 
@@ -137,7 +139,11 @@ func (c Collection) Pin(id string) (Pin, bool) {
 // It judges the listing it is handed rather than making one, because a caller
 // that swept the collection already has it. Only a create costs a second read.
 func Ensure(run Runner, profile string, c Collection, p Pin, list []map[string]any) (map[string]any, error) {
-	rows, err := theOnlyOne(run, profile, c, p, FindAll(list, c.Key, p.ID))
+	rows, err := withoutPassed(run, profile, c, p, FindAll(list, c.Key, p.ID), time.Now())
+	if err != nil {
+		return nil, err
+	}
+	rows, err = theOnlyOne(run, profile, c, p, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -270,6 +276,7 @@ func FindAll(list []map[string]any, key, want string) []map[string]any {
 // collection with no way to remove one says so instead, for the same reason it
 // refuses to replace a row that disagrees.
 func theOnlyOne(run Runner, profile string, c Collection, p Pin, rows []map[string]any) ([]map[string]any, error) {
+	rows = c.oncePerThing(rows)
 	if len(rows) < 2 {
 		return rows, nil
 	}
@@ -295,6 +302,59 @@ func theOnlyOne(run Runner, profile string, c Collection, p Pin, rows []map[stri
 		}
 	}
 	return rows[keep : keep+1], nil
+}
+
+func withoutPassed(run Runner, profile string, c Collection, p Pin, rows []map[string]any, now time.Time) ([]map[string]any, error) {
+	if c.EndKey == "" {
+		return rows, nil
+	}
+	ongoing := map[string]bool{}
+	for _, r := range rows {
+		until, err := time.Parse(time.RFC3339, Str(r[c.EndKey]))
+		if err != nil || until.After(now) {
+			ongoing[c.thing(r)] = true
+		}
+	}
+	var kept []map[string]any
+	removed := map[string]bool{}
+	for _, r := range rows {
+		thing := c.thing(r)
+		if ongoing[thing] {
+			kept = append(kept, r)
+			continue
+		}
+		if removed[thing] {
+			continue
+		}
+		removed[thing] = true
+		target := append(append([]string{"--yes"}, c.Remove...), c.Target(r, p.ID))
+		if _, err := run(profile, target...); err != nil {
+			return nil, fmt.Errorf("%s: %s: a copy that is over could not be removed: %w", c.What, p.ID, err)
+		}
+	}
+	return kept, nil
+}
+
+func (c Collection) thing(row map[string]any) string {
+	parts := make([]string, 0, len(c.IDKeys))
+	for _, k := range c.IDKeys {
+		parts = append(parts, Str(row[k]))
+	}
+	return strings.Join(parts, "/")
+}
+
+func (c Collection) oncePerThing(rows []map[string]any) []map[string]any {
+	out := make([]map[string]any, 0, len(rows))
+	seen := map[string]bool{}
+	for _, r := range rows {
+		thing := c.thing(r)
+		if seen[thing] {
+			continue
+		}
+		seen[thing] = true
+		out = append(out, r)
+	}
+	return out
 }
 
 // Str renders a JSON value for comparison. Numbers arrive as float64, and a

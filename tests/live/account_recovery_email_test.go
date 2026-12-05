@@ -12,6 +12,7 @@ import (
 // What cannot be acted on is refused before the network where the command line
 // says so, and after one read where the account does.
 func TestAccountRecoveryEmailRefusesWhatItCannotAct(t *testing.T) {
+	lane(t)
 	_, stderr, code := run(t, "account", "settings", "recovery-email", "set", "not-an-address")
 	if code != 1 {
 		t.Errorf("a malformed address: exit %d, want 1\nstderr: %s", code, truncateOutput(stderr))
@@ -30,6 +31,7 @@ func TestAccountRecoveryEmailRefusesWhatItCannotAct(t *testing.T) {
 }
 
 func TestAccountRecoveryEmailDryRunAsksForNothing(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "account", "settings", "recovery-email", "set",
 		externalRecipient(t), "--dry-run")
 	assertContains(t, stderr, "Dry run")

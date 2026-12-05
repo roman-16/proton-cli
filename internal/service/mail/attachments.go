@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"mime/multipart"
 	"os"
@@ -82,27 +83,18 @@ type sealedAttachment struct {
 }
 
 func MatchAttachment[T any](where, reference string, atts []T, describe func(T) Attachment) (T, error) {
-	for _, a := range atts {
-		if describe(a).ID == reference {
-			return a, nil
-		}
-	}
-	matches := make([]T, 0, 1)
-	for _, a := range atts {
-		if strings.EqualFold(describe(a).Name, reference) {
-			matches = append(matches, a)
-		}
-	}
-	if len(matches) == 0 {
-		var zero T
-		return zero, &errs.NotFound{Kind: "attachment", Where: where, Ref: reference}
-	}
-	return ref.Pick("attachment", reference, matches,
+	got, err := ref.Pick("attachment", reference, atts,
 		func(a T) string { return describe(a).ID },
 		func(a T) string {
 			at := describe(a)
 			return fmt.Sprintf("%s (%s)", at.Name, units.Size(at.Size))
-		})
+		},
+		func(a T) bool { return strings.EqualFold(describe(a).Name, reference) })
+	var missing *errs.NotFound
+	if errors.As(err, &missing) {
+		missing.Where = where
+	}
+	return got, err
 }
 
 func (s *Service) AttachmentDownload(ctx context.Context, msgID, reference string) ([]byte, string, error) {

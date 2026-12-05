@@ -13,6 +13,7 @@ import (
 
 // The link is made against an item this test creates, and both are removed again.
 func TestPassSecureLinkShowsOneItemToAnybody(t *testing.T) {
+	lane(t)
 	name := testID() + "-link"
 	out, stderr, code := runPaid(t, "--yes", "pass", "items", "create",
 		"--name", name, "--username", "jane",

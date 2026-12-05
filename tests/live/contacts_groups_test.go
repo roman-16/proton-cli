@@ -11,6 +11,7 @@ import (
 // one are covered: the whole contact, and one of their addresses.
 
 func TestContactsGroups(t *testing.T) {
+	lane(t)
 	gname := testID() + "-group"
 	group := strings.TrimSpace(runOKPaid(t, "contacts", "groups", "create",
 		"--name", gname, "--color", "#8080FF"))

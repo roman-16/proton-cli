@@ -19,6 +19,7 @@ import (
 // account is ever left without an extra password, because the coverage of
 // unlocking Pass would otherwise be gone with nothing saying so.
 func TestPassExtraPasswordProtectsTheSecondaryAccount(t *testing.T) {
+	lane(t)
 	extra := runJSONSecondary(t, "pass", "settings", "extra-password", "get")
 	if on, _ := extra["enabled"].(bool); !on {
 		t.Fatal("the secondary account has no extra password, so nothing here covers unlocking Pass with one")
@@ -42,6 +43,7 @@ func TestPassExtraPasswordProtectsTheSecondaryAccount(t *testing.T) {
 
 // The primary account has none, and says so rather than asking for one.
 func TestPassExtraPasswordGetReportsEachAccount(t *testing.T) {
+	lane(t)
 	if on, _ := runJSON(t, "pass", "settings", "extra-password", "get")["enabled"].(bool); on {
 		t.Error("the primary account has an extra password, which the rest of the suite does not expect")
 	}
@@ -52,6 +54,7 @@ func TestPassExtraPasswordGetReportsEachAccount(t *testing.T) {
 // for anything: the suite runs with nothing on standard input, so a prompt here
 // would fail rather than hang.
 func TestPassExtraPasswordRefusesTheStateItCannotActOn(t *testing.T) {
+	alone(t)
 	_, stderr, code := runSecondary(t, "pass", "settings", "extra-password", "enable")
 	if code != 1 {
 		t.Errorf("enabling one that is already on: exit %d, want 1\nstderr: %s", code, truncateOutput(stderr))
@@ -76,6 +79,7 @@ func TestPassExtraPasswordRefusesTheStateItCannotActOn(t *testing.T) {
 // protected with a password, and the only thing that can take it off is knowing
 // which one. Reading it out of this file is what makes that recoverable by hand.
 func TestPassExtraPasswordRoundTrip(t *testing.T) {
+	alone(t)
 	const password = "round-trip-extra-password"
 	file := filepath.Join(t.TempDir(), "extra")
 	if err := os.WriteFile(file, []byte(password), 0o600); err != nil {
@@ -118,6 +122,7 @@ func TestPassExtraPasswordRoundTrip(t *testing.T) {
 // A preview asks for nothing, which is what makes it safe to suggest to somebody
 // who has not decided yet.
 func TestPassExtraPasswordDryRunsAskForNothing(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "pass", "settings", "extra-password", "enable", "--dry-run")
 	assertContains(t, stderr, "Dry run")
 	if strings.Contains(stderr, "Extra password:") {

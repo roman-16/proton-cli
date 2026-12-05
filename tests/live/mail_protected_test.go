@@ -15,6 +15,7 @@ import (
 // internal/service/mail.
 
 func TestMailProtectedSaysWhenThereIsNothingBehindTheLink(t *testing.T) {
+	lane(t)
 	stdout, stderr, code := run(t, "mail", "protected", "get",
 		"--eo-password-file", eoPasswordFile(t), testID()+"-nothing")
 	if code != 3 {

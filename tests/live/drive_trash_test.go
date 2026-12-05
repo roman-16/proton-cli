@@ -14,6 +14,7 @@ import (
 // photo library's included.
 
 func TestDriveItemsDeleteAndTrashRestore(t *testing.T) {
+	lane(t)
 	folder := "/" + testID() + "-trash"
 	runOK(t, "drive", "items", "create", folder)
 	cleanupRun(t, fmt.Sprintf("Final delete: proton drive items delete --permanent %s", folder),
@@ -69,6 +70,7 @@ func TestDriveItemsDeleteAndTrashRestore(t *testing.T) {
 // takes the trash to itself: another test restoring something would find it
 // permanently gone.
 func TestDriveTrashEmpty(t *testing.T) {
+	alone(t)
 	folder := "/" + testID() + "-emptytrash"
 	runOK(t, "drive", "items", "create", folder)
 	linkID, _ := runJSON(t, "drive", "items", "get", folder)["id"].(string)

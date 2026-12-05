@@ -8,6 +8,7 @@ import (
 )
 
 func TestAccountBreachesListOnAFreePlan(t *testing.T) {
+	lane(t)
 	stdout, stderr := runOKStderr(t, "account", "breaches", "list")
 	answer := stdout + stderr
 	if !strings.Contains(answer, "No breaches.") && !strings.Contains(answer, "SEVERITY") {
@@ -19,6 +20,7 @@ func TestAccountBreachesListOnAFreePlan(t *testing.T) {
 }
 
 func TestAccountBreachesAreListedAndRead(t *testing.T) {
+	lane(t)
 	rows := runJSONArrayPaid(t, "account", "breaches", "list")
 	resolvedSeen := false
 	for _, row := range rows {
@@ -67,6 +69,7 @@ func assertBreachRow(t *testing.T, row interface{}) map[string]interface{} {
 }
 
 func TestAccountBreachesResolveAndReopen(t *testing.T) {
+	lane(t)
 	var id, state string
 	for _, row := range runJSONArrayPaid(t, "account", "breaches", "list") {
 		m, _ := row.(map[string]interface{})
@@ -116,6 +119,7 @@ func stateOfBreach(t *testing.T, id string) string {
 }
 
 func TestAccountBreachesNeedThePlan(t *testing.T) {
+	lane(t)
 	for _, args := range [][]string{
 		{"account", "breaches", "enable"},
 		{"account", "breaches", "enable", "--emails"},
@@ -129,6 +133,7 @@ func TestAccountBreachesNeedThePlan(t *testing.T) {
 }
 
 func TestAccountBreachesSwitchAndPutBack(t *testing.T) {
+	lane(t)
 	switchFeatureAndPutBack(t, []string{"account", "settings", "get"}, []string{"account", "breaches"},
 		"dark_web_monitoring", "breach_emails")
 }

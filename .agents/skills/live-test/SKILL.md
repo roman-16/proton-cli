@@ -47,7 +47,7 @@ One `questionnaire` question. **Full test** and **Full coverage** are always the
 | --- | --- |
 | Test run | `just test-one 'PATTERN'` - the N above, records nothing |
 | Coverage run | `just coverage-one 'PATTERN'` - the N above, and adds what they reached to `tests/api-coverage.golden` |
-| Full test | `just test` - all N, about an hour, records nothing |
+| Full test | `just test` - all N, about a quarter of an hour, records nothing |
 | Full coverage | `just coverage` - all N, and rewrites `tests/api-coverage.golden` from what they reached |
 
 The prompt carries the list: one line per test, the name and what it proves about this change, then the pattern itself on its own line. With no subset to offer, the prompt says why in one line - nothing in the working tree points at a live test, or the change sits under every command and only a full run answers it.
@@ -56,13 +56,13 @@ Leave `allowOther` on. Free text is a correction to the selection: apply it and 
 
 ## 3. Run it
 
-One call, and it lasts as long as the run does. Make it bare, with the bash tool's timeout set to two hours (7200 seconds):
+One call, and it lasts as long as the run does. Make it bare, with the bash tool's timeout set to one hour (3600 seconds):
 
 ```bash
 .agents/skills/live-test/scripts/live-test.sh run coverage-one 'TestContactsMatchingTrustedKeyStillDelivers|TestPassExportAndImportRoundTrip'
 ```
 
-Bare means no pipe and no redirect - not `| tail`, not `| grep`, not `> file`. The progress lines are for the user to watch, and a pipe holds every one of them back until the run ends, which for the full suite is the best part of an hour of nothing on screen. Two hours outlasts the recipe's own `liveTimeout` in the justfile, so the run always ends before the call does; a shorter timeout aborts the call partway, and a longer one holds nothing.
+Bare means no pipe and no redirect - not `| tail`, not `| grep`, not `> file`. The progress lines are for the user to watch, and a pipe holds every one of them back until the run ends, which for the full suite is a quarter of an hour of nothing on screen. An hour outlasts the recipe's own `liveTimeout` in the justfile, so the run always ends before the call does; a shorter timeout aborts the call partway, and a longer one holds nothing.
 
 ```
 started just coverage-one (2 tests) in zellij session proton-cli-live
@@ -76,7 +76,7 @@ A line a minute, the verdict the moment the run ends, and nothing owed from you 
 
 The run lives in its own session, so an interrupted call costs nothing: `watch` rejoins it, prints where it is and follows it the same way. `check` answers in one line without waiting, and `stop` ends the run and keeps the log.
 
-**Stuck:** after five silent minutes the script says so beside the progress line and names the test. The user can end it with `stop` from their own terminal, or attach with the command the first line printed.
+**Stuck:** after five silent minutes the script says so beside the progress line and names what is running. The user can end it with `stop` from their own terminal, or attach with the command the first line printed.
 
 ## 4. Report, then stop
 
@@ -84,6 +84,7 @@ The call's last lines are the verdict; the session is already gone and the log s
 
 ```
 finished · exit 1 · 3 passed · 1 failed · of 4 · 2m41s
+slowest: TestPassExportAndImportRoundTrip 1m04s · TestContactsMatchingTrustedKeyStillDelivers 22s · …
   FAIL TestPassExportAndImportRoundTrip · log lines 188-241
 api-coverage.golden untouched - the recipe records only a run that passed
 log: /tmp/proton-cli-live/log · session proton-cli-live removed
@@ -99,6 +100,7 @@ Pass on what it says in a line or two, and let the cause line decide the advice:
 | `hit the recipe's timeout` | a test hung, or the suite has outgrown `liveTimeout` in the justfile; name where it stopped, and that its cleanup never ran |
 | `the paid account did not come back` | somebody's real account holds something the run left; the box in the log says what |
 | `api-coverage.golden: N lines added` | read that diff with them; it is committed with the change |
+| `slowest:` naming a test far slower than the rest | say so: a test that suddenly takes a minute is usually an account that has filled up with leftovers, which slows every run |
 
 Then stop. Reading the failures and fixing them is the next thing the user asks for, and `/tmp/proton-cli-live/log` is where the output is.
 
@@ -108,6 +110,6 @@ Then stop. Reading the failures and fixing them is the next thing the user asks 
 - Run `just test`, `just coverage`, `just test-one`, `just coverage-one` or `go test ./tests/live/…` any other way.
 - Poll `check` in a loop. `run` and `watch` already report once a minute.
 - Pipe or redirect the script's output. Every line it prints is the user's to see as it is printed.
-- Give the `run` or `watch` call a timeout other than two hours.
+- Give the `run` or `watch` call a timeout other than one hour.
 - Touch a multiplexer session other than `proton-cli-live`.
 - Start a second run while one is going.

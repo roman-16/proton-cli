@@ -18,6 +18,7 @@ import (
 // exercised on a thread.
 
 func TestMailConversationsListFromZeroResultsHint(t *testing.T) {
+	lane(t)
 	needle := "no-such-sender-" + testID()
 	_, stderr := runOKStderr(t, "mail", "conversations", "list", "--folder", "all", "--from", needle)
 	if !strings.Contains(stderr, "--from matches the address only") {
@@ -29,11 +30,13 @@ func TestMailConversationsListFromZeroResultsHint(t *testing.T) {
 }
 
 func TestMailConversationsList(t *testing.T) {
+	lane(t)
 	stdout := runOK(t, "mail", "conversations", "list", "--limit", "5")
 	assertContains(t, stdout, "SUBJECT")
 }
 
 func TestMailConversationsListJSONShape(t *testing.T) {
+	lane(t)
 	data := runJSON(t, "mail", "conversations", "list", "--limit", "3")
 	if _, ok := data["total"]; !ok {
 		t.Error("expected 'total' key")
@@ -66,6 +69,7 @@ func findConversationFor(t *testing.T, msgID string) string {
 }
 
 func TestMailConversationsRead(t *testing.T) {
+	lane(t)
 	_, convID, subject := plainMail(t)
 
 	stdout := runOK(t, "mail", "conversations", "get", "--", convID)
@@ -76,6 +80,7 @@ func TestMailConversationsRead(t *testing.T) {
 }
 
 func TestMailConversationsReadMsgIDRedirects(t *testing.T) {
+	lane(t)
 	msgID, _, _ := plainMail(t)
 
 	_, stderr, code := run(t, "mail", "conversations", "get", "--", msgID)
@@ -88,12 +93,14 @@ func TestMailConversationsReadMsgIDRedirects(t *testing.T) {
 }
 
 func TestMailConversationsBulkDryRun(t *testing.T) {
+	lane(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "conversations", "trash",
 		"--unread", "--limit", "3")
 	assertContains(t, stderr, "Dry run")
 }
 
 func TestMailConversationsTrashRoundTrip(t *testing.T) {
+	lane(t)
 	convID := findConversationFor(t, mutableMail(t))
 
 	runOK(t, "mail", "conversations", "trash", "--", convID)
@@ -111,6 +118,7 @@ func TestMailConversationsTrashRoundTrip(t *testing.T) {
 // marking a thread read is a different request from marking each message in it
 // read. So the thread-level verbs are exercised on a thread.
 func TestMailConversationsMarkAndStar(t *testing.T) {
+	lane(t)
 	convID := findConversationFor(t, mutableMail(t))
 
 	runOK(t, "mail", "conversations", "mark", "unread", "--", convID)
@@ -148,6 +156,7 @@ func conversationListed(t *testing.T, convID string, filters ...string) bool {
 // one nothing else reads: a draft is a thread of its own, and making one sends
 // nothing.
 func TestMailConversationsDeleteTakesTheWholeThread(t *testing.T) {
+	lane(t)
 	subject := testID() + "-conv-delete"
 	id := strings.TrimSpace(runOK(t, "mail", "drafts", "create",
 		"--to", selfEmail(), "--subject", subject, "--body", "a thread of one"))
@@ -163,6 +172,7 @@ func TestMailConversationsDeleteTakesTheWholeThread(t *testing.T) {
 }
 
 func TestMailConversationsReadSummary(t *testing.T) {
+	lane(t)
 	_, convID, _ := plainMail(t)
 
 	data := runJSON(t, "--full-ids", "mail", "conversations", "get", convID)
@@ -193,6 +203,7 @@ func TestMailConversationsReadSummary(t *testing.T) {
 }
 
 func TestMailConversationsReadSummaryAttachmentTag(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 	stdout := runOK(t, "mail", "conversations", "get", "--summary", convID)
 	// A row carrying attachments says how many, in the FLAGS column.
@@ -203,6 +214,7 @@ func TestMailConversationsReadSummaryAttachmentTag(t *testing.T) {
 }
 
 func TestMailConversationsReadStripQuotesKeepsLayout(t *testing.T) {
+	lane(t)
 	_, convID, _ := plainMail(t)
 
 	stdout := runOK(t, "mail", "conversations", "get", "--strip-quotes", convID)
@@ -216,6 +228,7 @@ func TestMailConversationsReadStripQuotesKeepsLayout(t *testing.T) {
 }
 
 func TestMailConversationsReadBodyOnly(t *testing.T) {
+	lane(t)
 	_, convID, subject := plainMail(t)
 
 	stdout := runOK(t, "mail", "conversations", "get", "--body-only", convID)
@@ -240,6 +253,7 @@ func TestMailConversationsReadBodyOnly(t *testing.T) {
 }
 
 func TestMailConversationsReadShowsAttachmentsPerMessage(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 	stdout := runOK(t, "mail", "conversations", "get", convID)
 	assertContains(t, stdout, "Attachments")
@@ -247,6 +261,7 @@ func TestMailConversationsReadShowsAttachmentsPerMessage(t *testing.T) {
 }
 
 func TestMailConversationsReadIncludeInline(t *testing.T) {
+	lane(t)
 	_, convID, _, _ := attachedMail(t)
 
 	default1 := runOK(t, "mail", "conversations", "get", convID)
@@ -263,6 +278,7 @@ func TestMailConversationsReadIncludeInline(t *testing.T) {
 // A thread leaves the inbox as a whole and returns as a whole, which is why
 // snooze is on threads and not on messages.
 func TestMailConversationsSnoozeAndBringBack(t *testing.T) {
+	lane(t)
 	convID := findConversationFor(t, mutableMail(t))
 
 	runOK(t, "mail", "conversations", "snooze", "--until", "3d", "--", convID)
@@ -292,6 +308,7 @@ func conversationHasLabel(convID, labelID string) bool {
 }
 
 func TestMailConversationsListReadAndWithAttachments(t *testing.T) {
+	lane(t)
 	for _, row := range runJSONArray(t, "mail", "conversations", "list", "--folder", "all", "--read", "--limit", "20") {
 		c, _ := row.(map[string]interface{})
 		if unread, _ := c["num_unread"].(float64); unread != 0 {
@@ -310,6 +327,7 @@ func TestMailConversationsListReadAndWithAttachments(t *testing.T) {
 // Threads are counted as threads, and the count is the total the folder's own
 // listing reports.
 func TestMailConversationsCount(t *testing.T) {
+	lane(t)
 	row, ok := countRows(t, "mail", "conversations", "count", "--folder", "sent")["sent"]
 	if !ok {
 		t.Fatal("no row for sent")

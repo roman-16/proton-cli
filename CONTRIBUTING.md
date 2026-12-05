@@ -114,7 +114,7 @@ There are two tiers, and one thing separates them: **does answering the question
 just test-fast
 ```
 
-`just test` is that, then the suite under `tests/live` - **integration tests against the live Proton API**. They create and delete real data on three accounts and take the best part of an hour.
+`just test` is that, then the suite under `tests/live` - **integration tests against the live Proton API**. They create and delete real data on three accounts and take about a quarter of an hour.
 
 ```bash
 just test-one TestMailMessagesList   # a single live test
