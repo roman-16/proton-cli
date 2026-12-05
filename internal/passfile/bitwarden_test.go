@@ -70,8 +70,6 @@ func TestABitwardenExportIsRead(t *testing.T) {
 	}
 }
 
-// A folder is where an item is filed inside the vault it lands in, and an item
-// in none is filed at the top.
 func TestABitwardenFolderFilesTheItem(t *testing.T) {
 	doc := opened(t, bitwardenExportFile(t), "bitwarden", nil)
 	if len(doc.Vaults) != 1 || doc.Vaults[0].Name != "" {
@@ -87,8 +85,6 @@ func TestABitwardenFolderFilesTheItem(t *testing.T) {
 	}
 }
 
-// An organisation's export files items in collections and leaves every folder
-// empty, and a name with a / in it is a folder inside another.
 func TestABitwardenOrganisationExportFollowsItsCollections(t *testing.T) {
 	body := `{"encrypted":false,"folders":[],"collections":[{"id":"c-1","name":"Engineering / Keys"}],
 		"items":[{"id":"i-1","type":2,"name":"A note","folderId":null,"collectionIds":["c-1"]}]}`
@@ -99,8 +95,6 @@ func TestABitwardenOrganisationExportFollowsItsCollections(t *testing.T) {
 	}
 }
 
-// An address Bitwarden fills under a rule of its own keeps that rule, and one
-// that is an app rather than a site is not an address at all.
 func TestABitwardenLoginIsRead(t *testing.T) {
 	entry := itemNamed(t, opened(t, bitwardenExportFile(t), "bitwarden", nil), "Proton")
 	login := entry.Item.GetContent().GetLogin()
@@ -117,7 +111,6 @@ func TestABitwardenLoginIsRead(t *testing.T) {
 	if urls[0].GetMode() != pb.AutofillUrl_Default || urls[1].GetMode() != pb.AutofillUrl_Never {
 		t.Errorf("the autofill rules came back as %v", urls)
 	}
-	// Only the ones that fill anywhere are repeated for an older client.
 	if len(login.GetUrls()) != 1 {
 		t.Errorf("the plain URLs came back as %v", login.GetUrls())
 	}
@@ -144,7 +137,6 @@ func TestABitwardenCustomFieldKeepsItsKind(t *testing.T) {
 	}
 }
 
-// Bitwarden keeps three lines of a street address and Pass keeps one.
 func TestABitwardenIdentityJoinsItsAddressLines(t *testing.T) {
 	idn := itemNamed(t, opened(t, bitwardenExportFile(t), "bitwarden", nil), "Jane").
 		Item.GetContent().GetIdentity()
@@ -170,7 +162,6 @@ func TestABitwardenSSHKeyIsRead(t *testing.T) {
 	}
 }
 
-// The archive holds the items and a folder of attachments per item.
 func TestABitwardenArchiveCarriesTheAttachments(t *testing.T) {
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
@@ -214,7 +205,15 @@ func TestABitwardenArchiveCarriesTheAttachments(t *testing.T) {
 	}
 }
 
-// An export nothing can read without the password it was locked with says so.
+func TestAnUnreadableTOTPSecretIsNamed(t *testing.T) {
+	export := strings.Replace(bitwardenExport, `"totp": "JBSWY3DPEHPK3PXP"`, `"totp": "not-a-secret!"`, 1)
+	doc := opened(t, written(t, "bitwarden.json", []byte(export)), "bitwarden", nil)
+	want := `Left the TOTP secret off "Proton": it is not valid base32.`
+	if !slices.Contains(doc.Warnings, want) {
+		t.Errorf("warnings = %q, want %q", doc.Warnings, want)
+	}
+}
+
 func TestAnEncryptedBitwardenExportIsRefused(t *testing.T) {
 	path := written(t, "locked.json", []byte(`{"encrypted":true,"items":[]}`))
 	_, err := Open(path, "bitwarden", nil)

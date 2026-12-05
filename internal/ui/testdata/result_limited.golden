@@ -1,0 +1,4 @@
+== stdout ==
+== stderr ==
+✓ Moved 150 messages to archive.
+! More may exist; raise --limit, or pass 0 for no cap.

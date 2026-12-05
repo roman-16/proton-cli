@@ -9,13 +9,6 @@ import (
 	"time"
 )
 
-// Composing: a draft, a reply, a forward, and every shape of send.
-//
-// They all go through one path, so these cover it end to end. Each distinct send
-// shape keeps exactly one test, because that is what makes a change to Proton's
-// send path fail something - and because the free plan meters what a run may
-// send, which is what decides how often the suite can run at all.
-
 func TestMailDraftsLifecycle(t *testing.T) {
 	subject := testID() + "-draft"
 
@@ -28,7 +21,6 @@ func TestMailDraftsLifecycle(t *testing.T) {
 	cleanupRun(t, "Delete draft: proton mail drafts delete "+id,
 		"mail", "messages", "delete", "--", id)
 
-	// It shows up as a draft, listed by the dedicated command.
 	list := runJSON(t, "mail", "drafts", "list", "--limit", "50")
 	drafts, _ := list["drafts"].([]interface{})
 	found := false
@@ -41,7 +33,6 @@ func TestMailDraftsLifecycle(t *testing.T) {
 		t.Error("the new draft did not appear in `mail drafts list`")
 	}
 
-	// Editing replaces only what was passed.
 	runOK(t, "mail", "drafts", "update", "--body", "second version", "--", id)
 	read := runOK(t, "mail", "messages", "get", "--", id)
 	assertContains(t, read, "second version")
@@ -53,7 +44,6 @@ func TestMailDraftsLifecycle(t *testing.T) {
 	assertContains(t, read, subject+"-renamed")
 	assertContains(t, read, "second version")
 
-	// Sending it delivers the stored body.
 	runOK(t, "mail", "drafts", "send", "--", id)
 	inboxID := findMessage(t, "inbox", subject+"-renamed")
 	if inboxID == "" {
@@ -89,21 +79,23 @@ func TestMailDraftsAttachAndDetach(t *testing.T) {
 
 	assertContains(t, runOK(t, "mail", "messages", "attachments", "list", id), "note.txt")
 
-	// --detach takes the file name, not just an ID.
 	runOK(t, "mail", "drafts", "update", "--detach", "note.txt", "--", id)
 	assertNotContains(t, runOK(t, "mail", "messages", "attachments", "list", id), "note.txt")
 }
 
 func TestMailDraftsEditRejectsASentMessage(t *testing.T) {
-	_, _, subject := plainMail(t)
-	// REF resolution for drafts is scoped to the Drafts folder, so a sent
-	// message's subject must not resolve.
-	_, stderr, code := run(t, "mail", "drafts", "update", "--body", "nope", subject)
-	// Exit 4 means something in Drafts answered to this subject, and which
-	// messages those were is the whole story - stderr names them.
-	if code != 3 {
-		t.Errorf("expected exit 3 for a subject that is not a draft, got %d\nstderr: %s",
-			code, truncateOutput(stderr))
+	msgID, _, subject := plainMail(t)
+	for _, args := range [][]string{
+		{"mail", "drafts", "update", "--body", "nope", "--", subject},
+		{"mail", "drafts", "update", "--body", "nope", "--", msgID},
+		{"--dry-run", "mail", "drafts", "send", "--", msgID},
+		{"--dry-run", "mail", "drafts", "delete", "--", msgID},
+	} {
+		_, stderr, code := run(t, args...)
+		if code != 3 {
+			t.Errorf("%v: expected exit 3 for a message that is not a draft, got %d\nstderr: %s",
+				args, code, truncateOutput(stderr))
+		}
 	}
 }
 
@@ -138,19 +130,16 @@ func TestMailMessagesReply(t *testing.T) {
 	assertContains(t, body, "wrote:")
 	assertContains(t, body, "> Integration test body")
 
-	// --strip-quotes removes exactly the quote we just wrote.
 	stripped := runOK(t, "mail", "messages", "get", "--strip-quotes", "--", replyID)
 	assertContains(t, stripped, "My answer here.")
 	assertNotContains(t, stripped, "> Integration test body")
 
-	// The parent is flagged as replied to, which is what ParentID + Action buy.
 	data := runJSON(t, "api", "GET", "/mail/v4/messages/"+parentID)
 	msg, _ := data["Message"].(map[string]interface{})
 	if replied, _ := msg["IsReplied"].(float64); replied != 1 {
 		t.Errorf("parent IsReplied = %v, want 1", msg["IsReplied"])
 	}
 
-	// The inbox copy needs cleaning up too.
 	if inbox := findMessage(t, "inbox", "Re: "+subject); inbox != "" && inbox != replyID {
 		cleanupRun(t, "Delete reply inbox copy: proton mail messages delete "+inbox,
 			"mail", "messages", "delete", "--", inbox)
@@ -181,7 +170,6 @@ func TestMailMessagesReplyAsDraft(t *testing.T) {
 		"mail", "messages", "delete", "--", id)
 	assertContains(t, stderr, "draft")
 
-	// It is a draft, not a sent message.
 	if messageIDInFolder("drafts", "Re: "+subject) == "" {
 		t.Error("--draft did not leave the reply in Drafts")
 	}
@@ -192,8 +180,6 @@ func TestMailMessagesReplyDryRun(t *testing.T) {
 	msgID, _, _ := plainMail(t)
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "reply",
 		"--body", "x", "--", msgID)
-	// A reply is a send, so it reports as one - naming the message it would put
-	// on the wire rather than the verb that composed it.
 	assertContains(t, stderr, "would send message")
 	assertContains(t, stderr, "Re: ")
 }
@@ -207,13 +193,11 @@ func TestMailMessagesForwardCarriesAttachmentsToTheAltAccount(t *testing.T) {
 	cleanupRun(t, "Delete forward: proton mail messages delete "+fwdID,
 		"mail", "messages", "delete", "--", fwdID)
 
-	// The sent copy carries the forwarded headers and the original's attachment.
 	sent := runOK(t, "mail", "messages", "get", "--", fwdID)
 	assertContains(t, sent, marker)
 	assertContains(t, sent, "Forwarded Message")
 	assertContains(t, sent, attName)
 
-	// The second account receives it, attachment and all.
 	var recvID string
 	waitFor(45*time.Second, 3*time.Second, func() bool {
 		recvID = secondaryMailContaining(t, selfEmail(), marker)
@@ -228,7 +212,6 @@ func TestMailMessagesForwardCarriesAttachmentsToTheAltAccount(t *testing.T) {
 	atts := runOKSecondary(t, "mail", "messages", "attachments", "list", recvID)
 	assertContains(t, atts, attName)
 
-	// And the bytes survived the re-keying rather than the upload.
 	dir := t.TempDir()
 	runOKSecondary(t, "mail", "messages", "attachments", "download", "--dest-dir", dir, recvID)
 	got, err := os.ReadFile(filepath.Join(dir, attName))
@@ -285,8 +268,6 @@ func TestMailSendFromAcceptsYourOwnAddress(t *testing.T) {
 	assertContains(t, stderr, subject)
 }
 
-// Signatures are applied automatically, matching the web client, so a message
-// composed with one set carries it and --no-signature suppresses it.
 func TestMailSignatureIsAppliedAndSuppressible(t *testing.T) {
 	addrID := primaryAddressID(t)
 	original := addressSignature(t, addrID)
@@ -318,10 +299,6 @@ func TestMailSignatureIsAppliedAndSuppressible(t *testing.T) {
 	assertNotContains(t, runOK(t, "mail", "messages", "get", "--", bare), marker)
 }
 
-// An inline image is a distinct thing to put on the wire: it is embedded in the
-// HTML body by Content-ID, which is what makes Proton record the part as inline
-// rather than as an attachment. The tests that tell the two dispositions apart
-// read a seeded message, so the sending of one is asserted here.
 func TestMailSendWithInlineImage(t *testing.T) {
 	subject := testID() + "-inline"
 	dir := t.TempDir()
@@ -342,8 +319,6 @@ func TestMailSendWithInlineImage(t *testing.T) {
 			"mail", "messages", "delete", "--", inbox)
 	}
 
-	// The image is recorded as inline and the note as an attachment, so the
-	// default listing shows one of the two and --include-inline both.
 	regular := runJSONArray(t, "mail", "messages", "attachments", "list", id)
 	if len(regular) != 1 {
 		t.Fatalf("the default listing shows %d attachments, want only the regular one", len(regular))
@@ -386,7 +361,6 @@ func TestMailSendWithAttachment(t *testing.T) {
 	cleanupRun(t, fmt.Sprintf("Delete inbox mail: proton mail messages delete %s", inboxID),
 		"mail", "messages", "delete", "--", inboxID)
 
-	// The attachment must be listed and decrypt back to the original bytes.
 	atts := runOK(t, "mail", "messages", "attachments", "list", inboxID)
 	assertContains(t, atts, "note.txt")
 
@@ -442,21 +416,13 @@ func TestMailSendPrintsMessageID(t *testing.T) {
 	cleanupRun(t, "Delete sent mail: proton mail messages delete "+id,
 		"mail", "messages", "delete", "--", id)
 	assertContains(t, stderr, "Sent")
-	// The returned ID resolves via read.
 	assertContains(t, runOK(t, "mail", "messages", "get", "--", id), subject)
-	// Clean the inbox copy too (distinct ID).
 	if inbox := findMessage(t, "inbox", subject); inbox != "" && inbox != id {
 		cleanupRun(t, "Delete inbox mail: proton mail messages delete "+inbox,
 			"mail", "messages", "delete", "--", inbox)
 	}
 }
 
-// A scheduled send is one behaviour, so it is one test: the message is queued
-// rather than sent, it answers with the ID it was queued under, it carries the
-// delivery time it was given, and it can be taken back out of the queue.
-//
-// Sending it once rather than three times is not only faster - a free plan meters
-// what the suite may send, and that is what decides how often it can be run.
 func TestMailMessagesScheduledSendAndUnschedule(t *testing.T) {
 	subject := testID() + "-scheduled"
 	sendAt := time.Now().Add(3 * time.Hour)
@@ -468,12 +434,10 @@ func TestMailMessagesScheduledSendAndUnschedule(t *testing.T) {
 	if !looksLikeID(id) {
 		t.Fatalf("a scheduled send should print a bare message ID, got %q", stdout)
 	}
-	// cancel_send keeps the same message ID, so this covers it in either state.
 	cleanupRun(t, "Delete scheduled mail: proton mail messages delete "+id,
 		"mail", "messages", "delete", "--", id)
 	assertContains(t, stderr, "Scheduled")
 
-	// It is queued rather than sent, under exactly the ID that was reported.
 	var schedID string
 	waitFor(30*time.Second, 1*time.Second, func() bool {
 		schedID = messageIDInFolder("scheduled", subject)
@@ -483,7 +447,6 @@ func TestMailMessagesScheduledSendAndUnschedule(t *testing.T) {
 		t.Errorf("the scheduled folder holds %q, want the ID the send reported, %q", schedID, id)
 	}
 
-	// It carries its future delivery time; an immediate send would be about now.
 	data := runJSON(t, "api", "GET", "/mail/v4/messages/"+id)
 	msg, _ := data["Message"].(map[string]interface{})
 	msgTime, _ := msg["Time"].(float64)
@@ -491,14 +454,12 @@ func TestMailMessagesScheduledSendAndUnschedule(t *testing.T) {
 		t.Errorf("scheduled Time = %d, want a delivery time near %d", int64(msgTime), sendAt.Unix())
 	}
 
-	// A dry run does not take it out of the queue.
 	_, stderr = runOKStderr(t, "--dry-run", "mail", "messages", "unschedule", "--", id)
 	assertContains(t, stderr, "Dry run")
 	if messageIDInFolder("scheduled", subject) == "" {
 		t.Error("--dry-run unscheduled the message")
 	}
 
-	// Taking it back out returns it to Drafts.
 	runOK(t, "mail", "messages", "unschedule", "--", id)
 	var draftID string
 	waitFor(30*time.Second, 1*time.Second, func() bool {
@@ -527,7 +488,6 @@ func TestMailSendScheduledDryRunEchoesTime(t *testing.T) {
 }
 
 func TestMailMessagesUnscheduleByAllDryRun(t *testing.T) {
-	// --all with --dry-run is safe: it previews without touching the queue.
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "messages", "unschedule", "--all")
 	assertContains(t, stderr, "Dry run")
 }
@@ -558,8 +518,6 @@ func TestMailSendExpiringHasExpirationTime(t *testing.T) {
 	}
 }
 
-// eoPasswordFile is the password a recipient outside Proton types, delivered the
-// way every secret is: a file only its owner can read, never a flag value.
 func eoPasswordFile(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "eo-password")
@@ -576,11 +534,6 @@ func TestMailSendEncryptedForOutsideDryRun(t *testing.T) {
 	assertContains(t, stderr, "Dry run")
 }
 
-// TestMailSendEncryptedForOutside exercises the encrypted-for-outside (password)
-// send path end to end. It delivers to a real external (non-Proton) mailbox -
-// an external mailbox, per tests/AGENTS.md - so a non-zero exit means either an
-// EO-packaging regression or a server-side address policy. (Sending to a fake
-// @example.com address instead would bounce with a MAILER-DAEMON return.)
 func TestMailSendEncryptedForOutside(t *testing.T) {
 	subject := testID() + "-eo-real"
 
@@ -595,7 +548,6 @@ func TestMailSendEncryptedForOutside(t *testing.T) {
 	cleanupRun(t, fmt.Sprintf("Delete sent EO mail: proton mail messages delete %s", sentID),
 		"mail", "messages", "delete", "--", sentID)
 
-	// EO always attaches an expiration (defaults to 28 days).
 	data := runJSON(t, "api", "GET", "/mail/v4/messages/"+sentID)
 	msg, _ := data["Message"].(map[string]interface{})
 	exp, _ := msg["ExpirationTime"].(float64)
@@ -614,8 +566,6 @@ func TestMailCrossAccountDelivery(t *testing.T) {
 			"mail", "messages", "delete", sentID)
 	}
 
-	// The second account receives it, decrypts the body, and the signature verifies
-	// (internal Proton-to-Proton mail is signed with the sender's address key).
 	var recvID string
 	waitFor(45*time.Second, 3*time.Second, func() bool {
 		recvID = secondaryMailContaining(t, selfEmail(), body)

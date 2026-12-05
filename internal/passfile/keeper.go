@@ -10,10 +10,6 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// Keeper writes JSON, and keeps everything that is not a login in a map of
-// custom fields whose keys carry the type: "$text:cardholderName:1" is a text
-// field called cardholderName, "$secret:..." is one to hide.
-
 type keeperFile struct {
 	Records []keeperRecord `json:"records"`
 }
@@ -50,7 +46,6 @@ func readKeeper(in source) (*Document, error) {
 	return doc, nil
 }
 
-// keeperVault is the innermost folder of the first path an item is filed under.
 func keeperVault(record keeperRecord) string {
 	if len(record.Folders) == 0 {
 		return ""
@@ -91,30 +86,28 @@ func keeperEntry(record keeperRecord) Entry {
 			Company:    keeperText(fields, "$text:company:1"),
 			Email:      keeperText(fields, "$email::1"),
 		}
-		idn.ExtraSections = section("Extra fields",
-			keeperFields(fields, "$email::1", "$name::1", "$text:company:1"), record.Title)
+		idn.ExtraSections = in.section("Extra fields",
+			keeperFields(fields, "$email::1", "$name::1", "$text:company:1"))
 		in.Identity = idn
 		return in.identity()
 	case "sshKeys":
 		keys := keeperObject(fields, "$keyPair::1")
 		in.PrivateKey, in.PublicKey = keys["privateKey"], keys["publicKey"]
-		in.Sections = section("Extra fields",
-			append(keeperBuiltins(record), keeperFields(fields, "$keyPair::1")...), record.Title)
+		in.Sections = in.section("Extra fields",
+			append(keeperBuiltins(record), keeperFields(fields, "$keyPair::1")...))
 		return in.sshKey()
 	case "wifiCredentials":
 		in.SSID = keeperText(fields, "$text:SSID:1")
 		in.Password = record.Password
-		in.Sections = section("Extra fields", keeperFields(fields, "$text:SSID:1"), record.Title)
+		in.Sections = in.section("Extra fields", keeperFields(fields, "$text:SSID:1"))
 		return in.wifi()
 	default:
-		in.Sections = section("Extra fields",
-			append(keeperBuiltins(record), keeperFields(fields)...), record.Title)
+		in.Sections = in.section("Extra fields",
+			append(keeperBuiltins(record), keeperFields(fields)...))
 		return in.custom()
 	}
 }
 
-// keeperBuiltins are the fields every Keeper record has, kept as custom fields
-// on the kinds of item that have nowhere else for them.
 func keeperBuiltins(record keeperRecord) []Field {
 	var out []Field
 	for _, f := range []Field{
@@ -129,8 +122,6 @@ func keeperBuiltins(record keeperRecord) []Field {
 	return out
 }
 
-// keeperFields turns the custom fields into Pass's, flattening the ones Keeper
-// stores as objects or lists.
 func keeperFields(fields map[string]json.RawMessage, except ...string) []Field {
 	var out []Field
 	for _, label := range sortedKeys(fields) {
@@ -178,8 +169,6 @@ func keeperField(label string, raw json.RawMessage) []Field {
 	return out
 }
 
-// keeperLabel is what a person calls the field, with the type Keeper wrapped it
-// in taken off.
 func keeperLabel(label string) string {
 	clean := strings.TrimSuffix(label, ":1")
 	for _, prefix := range []string{"$text:", "$name:", "$phone:", "$secret:", "$"} {
@@ -195,7 +184,6 @@ func keeperLabel(label string) string {
 	return clean
 }
 
-// keeperPhone joins the parts Keeper keeps a number in.
 func keeperPhone(value map[string]string) string {
 	var parts []string
 	for _, key := range []string{"type", "region", "number", "ext"} {
@@ -206,7 +194,6 @@ func keeperPhone(value map[string]string) string {
 	return strings.Join(parts, " ")
 }
 
-// keeperExpiry turns the MM/YYYY Keeper writes into the MMYYYY Pass stores.
 func keeperExpiry(value string) string {
 	month, year, found := strings.Cut(value, "/")
 	if !found || len(month) != 2 || len(year) != 4 {

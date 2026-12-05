@@ -11,8 +11,6 @@ import (
 	"github.com/roman-16/proton-cli/tests/fixture"
 )
 
-// Messages: listing them, finding one, reading it, and moving it about.
-
 func TestMailMessagesList(t *testing.T) {
 	stdout := runOK(t, "mail", "messages", "list")
 	assertContains(t, stdout, "ID")
@@ -52,8 +50,6 @@ func TestMailMessagesListUnreadFlag(t *testing.T) {
 	runOK(t, "mail", "messages", "list", "--unread")
 }
 
-// A page size of zero is the whole folder in one answer, whatever it costs
-// underneath. Nothing is left to page towards, so there is no page to report.
 func TestMailMessagesListWholeCollection(t *testing.T) {
 	data := runJSON(t, "mail", "messages", "list", "--folder", "all", "--limit", "0")
 	msgs := data["messages"].([]interface{})
@@ -68,11 +64,8 @@ func TestMailMessagesListWholeCollection(t *testing.T) {
 	}
 }
 
-// A page wider than Proton serves at once is composed from as many of its pages
-// as it takes and cut to the number that was asked for, so --limit is the
-// reader's number rather than the endpoint's.
 func TestMailMessagesListWiderThanAPage(t *testing.T) {
-	const want = 160 // one row past Proton's own page
+	const want = 160
 	data := runJSON(t, "mail", "messages", "list", "--folder", "all", "--limit", "160")
 	msgs := data["messages"].([]interface{})
 	total, ok := data["total"].(float64)
@@ -87,10 +80,6 @@ func TestMailMessagesListWiderThanAPage(t *testing.T) {
 	}
 }
 
-// One page holds the whole inbox, so the footer is a plain count: no "of", no
-// next-page instruction, and never a page number the reader did not ask for. The
-// page is sized from the inbox itself, with room for mail the tests before this
-// one sent and that is still arriving.
 func TestMailMessagesListFooterSinglePage(t *testing.T) {
 	const stillArriving = 32
 	data := runJSON(t, "mail", "messages", "list", "--limit", "1")
@@ -111,9 +100,6 @@ func TestMailMessagesListFooterSinglePage(t *testing.T) {
 func TestMailMessagesListFooterMidPagination(t *testing.T) {
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--limit", "1")
 	last := footerOf(stderr)
-	// Either mid-pagination ("Pass --page 1") or last/single-page if the
-	// account has ≤ 1 messages. Pin the substring that's present in the
-	// common case.
 	if !strings.Contains(last, "--page 1") && !strings.Contains(last, "single page") && !strings.Contains(last, "last page") {
 		t.Errorf("expected pagination footer, got: %q", last)
 	}
@@ -128,8 +114,6 @@ func TestMailMessagesListJSONPaginationFields(t *testing.T) {
 	}
 }
 
-// A filtered listing still pages, so its footer offers the next page rather than
-// reporting a total that was never asked for.
 func TestMailMessagesListFilteredFooterPages(t *testing.T) {
 	_, stderr := runOKStderr(t, "mail", "messages", "list",
 		"--folder", "all", "--keyword", "proton", "--limit", "5")
@@ -137,7 +121,6 @@ func TestMailMessagesListFilteredFooterPages(t *testing.T) {
 	if strings.Contains(last, "page 0") {
 		t.Errorf("a footer should never name the page it is on: %q", last)
 	}
-	// Either there is another page, or the count stands on its own.
 	if !strings.HasSuffix(last, "messages.") && !strings.Contains(last, "Next page:") {
 		t.Errorf("expected a listing footer, got: %q", last)
 	}
@@ -146,11 +129,6 @@ func TestMailMessagesListFilteredFooterPages(t *testing.T) {
 func TestMailMessagesListEmptyFilterFooter(t *testing.T) {
 	_, stderr := runOKStderr(t, "mail", "messages", "list", "--folder", "all",
 		"--keyword", "xyz-no-match-"+testID())
-	// A search that matched nothing says so. "No messages." would read as an
-	// empty mailbox, which is a different and more alarming fact.
-	//
-	// The footer is not the last line here: what the search did not look inside
-	// is said after it, about it.
 	if !strings.Contains(stderr, "No messages match.") {
 		t.Errorf("expected 'No messages match.' on an empty search, got: %q", stderr)
 	}
@@ -207,8 +185,7 @@ func TestMailListFromKeywordSuppressesHint(t *testing.T) {
 }
 
 func TestMailListFromHitsNoHint(t *testing.T) {
-	plainMail(t) // ensure a delivered self-mail exists and is indexed
-	// --from selfEmail() should match. May take a beat to index.
+	plainMail(t)
 	var stderr string
 	for attempt := 0; attempt < 8; attempt++ {
 		_, s := runOKStderr(t, "mail", "messages", "list", "--folder", "all",
@@ -233,12 +210,10 @@ func TestMailListFromQuietSuppressesHint(t *testing.T) {
 func TestMailMessagesSendAndReadText(t *testing.T) {
 	msgID, _, subject := plainMail(t)
 
-	// Default --render text: human-readable, fields on stderr-safe stdout
 	stdout := runOK(t, "mail", "messages", "get", "--", msgID)
 	assertContains(t, stdout, subject)
 	assertContains(t, stdout, selfEmail())
 	assertField(t, stdout, "Subject:", subject)
-	// Signature: mail we sent ourselves is signed by our own key.
 	assertField(t, stdout, "Signature:", "verified")
 }
 
@@ -246,9 +221,8 @@ func TestMailMessagesReadByRef(t *testing.T) {
 	_, _, subject := plainMail(t)
 
 	// Proton's search index is populated asynchronously, so the message may
-	// show up in list (used by sendTestMail) a few seconds before it shows up
-	// in the keyword-search endpoint that REF resolution uses. Retry with
-	// backoff instead of hard-failing on the first attempt.
+	// show up in list a few seconds before it shows up in the keyword-search
+	// endpoint that REF resolution uses.
 	var stdout, lastStderr string
 	var lastCode int
 	for attempt := 0; attempt < 8; attempt++ {
@@ -301,13 +275,6 @@ func TestMailMessagesMarkReadUnread(t *testing.T) {
 	}
 }
 
-// Marking a message legitimate is the reader overruling Proton's own verdict, so
-// what proves it is the verdict reading back off the message afterwards.
-//
-// The fixture is not a message Proton flagged - no account holds one to order -
-// so what this establishes is that the endpoint takes a message the CLI names and
-// that the flag it sets is the one `get` reports. The screen a real verdict
-// produces is the half no test account can show.
 func TestMailMessagesMarkLegitimate(t *testing.T) {
 	msgID := mutableMail(t)
 
@@ -319,12 +286,6 @@ func TestMailMessagesMarkLegitimate(t *testing.T) {
 	}
 }
 
-// --starred is a filter, not a folder, so it narrows whatever else was asked
-// for - and every row it answers with carries the star.
-//
-// The second half is what makes this worth a live test: a predicate the server
-// quietly dropped would answer with the whole folder, and every row of it would
-// look like a match.
 func TestMailMessagesListStarredFilter(t *testing.T) {
 	msgID := mutableMail(t)
 	runOK(t, "mail", "messages", "star", "--", msgID)
@@ -358,8 +319,6 @@ func starred(m map[string]interface{}) bool {
 	return false
 }
 
-// A folder of your own is named the way it is named on screen, and the listing
-// answers for that folder rather than for a label nobody has.
 func TestMailMessagesListACustomFolderByName(t *testing.T) {
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	if name == "" {
@@ -470,7 +429,6 @@ func TestMailMessagesTrash(t *testing.T) {
 			t.Error("trashed message should not appear in inbox")
 		}
 	}
-	// put it back so cleanup can delete
 	runOK(t, "mail", "messages", "move", "--into", "inbox", "--", msgID)
 }
 
@@ -484,11 +442,6 @@ func TestMailBatchTrashDryRunOlderThan(t *testing.T) {
 	assertContains(t, stderr, "Dry run")
 }
 
-// A selection that fills its cap says so, and --limit 0 lifts the cap: the
-// preview then holds everything the filter matched rather than one page of it.
-//
-// Nothing is acted on - the point is what a selection reports about its own
-// completeness, which only a dry run can be asked without consequences.
 func TestMailMessagesTrashLimitZeroWalks(t *testing.T) {
 	capped := runJSON(t, "--dry-run", "mail", "messages", "trash",
 		"--folder", "all", "--limit", "2", "--output", "json")
@@ -507,7 +460,35 @@ func TestMailMessagesTrashLimitZeroWalks(t *testing.T) {
 	}
 }
 
-// countOf reads the count out of a mutation's own answer.
+func TestMailMessagesAgeFiltersCutAtTheMomentTheyName(t *testing.T) {
+	subject := testID() + "-age"
+	id := strings.TrimSpace(runOK(t, "mail", "drafts", "create",
+		"--to", selfEmail(), "--subject", subject, "--body", "age filters"))
+	cleanupRun(t, "Delete draft: proton mail messages delete "+id,
+		"mail", "messages", "delete", "--", id)
+
+	listed := func(age string) int {
+		data := runJSON(t, "mail", "messages", "list", "--folder", "drafts", "--subject", subject, age, "1h")
+		return countOf(t, data)
+	}
+	if !waitFor(30*time.Second, 2*time.Second, func() bool { return listed("--newer-than") == 1 }) {
+		t.Fatal("--newer-than 1h did not find a draft made a moment ago")
+	}
+	if n := listed("--older-than"); n != 0 {
+		t.Errorf("--older-than 1h found %d drafts made a moment ago", n)
+	}
+}
+
+func TestMailMessagesUnscheduleRefusesAMessageThatIsNotScheduled(t *testing.T) {
+	msgID, _, _ := plainMail(t)
+	_, stderr, code := run(t, "--dry-run", "mail", "messages", "unschedule", "--", msgID)
+	if code != 3 {
+		t.Errorf("expected exit 3 for a message that is not scheduled, got %d\nstderr: %s",
+			code, truncateOutput(stderr))
+	}
+	assertContains(t, stderr, "No scheduled message matching")
+}
+
 func countOf(t *testing.T, data map[string]interface{}) int {
 	t.Helper()
 	count, ok := data["count"].(float64)
@@ -551,7 +532,6 @@ func TestMailMessagesReadStripQuotesNoFalsePositive(t *testing.T) {
 
 	default1 := runOK(t, "mail", "messages", "get", msgID)
 	stripped := runOK(t, "mail", "messages", "get", "--strip-quotes", msgID)
-	// On a body with no canonical reply marker, --strip-quotes is a no-op.
 	if default1 != stripped {
 		t.Errorf("--strip-quotes should be a no-op on bodies without quote markers")
 	}
@@ -565,7 +545,6 @@ func TestMailMessagesReadBodyOnly(t *testing.T) {
 			t.Errorf("--body-only output should not contain %q; got:\n%s", marker, truncateOutput(stdout))
 		}
 	}
-	// The body itself contains the subject (sendTestMail's body template).
 	if !strings.Contains(stdout, subject) {
 		t.Errorf("--body-only stripped the body too aggressively; subject %q missing", subject)
 	}
@@ -637,8 +616,6 @@ func TestMailMessagesReadFormatRawNoFooter(t *testing.T) {
 func TestMailMessagesReadIncludeInlineTags(t *testing.T) {
 	msgID, _, _, _ := attachedMail(t)
 
-	// The attachments trailer is the same table the list verb draws, so an inline
-	// attachment shows up as a DISPOSITION column rather than a marker.
 	default1 := runOK(t, "mail", "messages", "get", msgID)
 	if strings.Contains(default1, "DISPOSITION") {
 		t.Errorf("default footer should not show the DISPOSITION column:\n%s", truncateOutput(default1))
@@ -650,13 +627,6 @@ func TestMailMessagesReadIncludeInlineTags(t *testing.T) {
 	}
 }
 
-// A read receipt has two ends, and one account cannot play both: the asking is a
-// flag on the message that goes out, and the answering is a header on the copy
-// that arrives. So this is the cross-account one - the primary asks, the
-// secondary is told it was asked, answers, and is refused a second answer.
-//
-// The receipt itself arrives as ordinary mail on the asking account, which is
-// why the primary's inbox is swept of it afterwards.
 func TestMailMessagesReadReceipt(t *testing.T) {
 	subject := testID() + "-receipt"
 	body := "read receipt requested for " + subject
@@ -673,8 +643,6 @@ func TestMailMessagesReadReceipt(t *testing.T) {
 	cleanupRun(t, "Delete sent mail: proton mail messages delete "+sentID,
 		"mail", "messages", "delete", "--", sentID)
 
-	// The copy you sent carries the request you made, and there is nothing on it
-	// to answer.
 	sent := runJSON(t, "mail", "messages", "get", "--output", "json", "--", sentID)
 	if requested, _ := sent["receipt_requested"].(bool); !requested {
 		t.Errorf("receipt_requested = %v on the message you sent, want true", sent["receipt_requested"])
@@ -715,8 +683,6 @@ func TestMailMessagesReadReceipt(t *testing.T) {
 	}
 }
 
-// A message nobody asked about is refused before anything is sent, which is what
-// keeps the verb from telling a sender something they never asked to know.
 func TestMailMessagesReceiptRefusesAMessageThatDidNotAsk(t *testing.T) {
 	msgID, _, _ := plainMail(t)
 	_, stderr, code := run(t, "mail", "messages", "receipt", "--", msgID)
@@ -726,8 +692,6 @@ func TestMailMessagesReceiptRefusesAMessageThatDidNotAsk(t *testing.T) {
 	assertContains(t, stderr, "did not ask for a read receipt")
 }
 
-// Emptying a folder is not a filtered delete: nothing is enumerated, Proton
-// clears it, and that is why it always asks.
 func TestMailMessagesEmptyClearsAFolder(t *testing.T) {
 	subject := testID() + "-empty"
 	msgID := sendTestMail(t, subject)
@@ -818,7 +782,6 @@ func rowIDs(rows []interface{}) []string {
 	return out
 }
 
-// countRows reads a count table by the name each row carries.
 func countRows(t *testing.T, args ...string) map[string]map[string]interface{} {
 	t.Helper()
 	out := map[string]map[string]interface{}{}
@@ -830,8 +793,6 @@ func countRows(t *testing.T, args ...string) map[string]map[string]interface{} {
 	return out
 }
 
-// Every built-in folder has a row, and so does a folder of your own, and no
-// place is more unread than it is full.
 func TestMailMessagesCount(t *testing.T) {
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	rows := countRows(t, "mail", "messages", "count")
@@ -858,8 +819,6 @@ func keysOfRows(rows map[string]map[string]interface{}) []string {
 	return out
 }
 
-// A message moved into a folder is counted there, and the count is the total the
-// folder's own listing reports.
 func TestMailMessagesCountFollowsMailIntoAFolder(t *testing.T) {
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	if name == "" {
@@ -878,8 +837,6 @@ func TestMailMessagesCountFollowsMailIntoAFolder(t *testing.T) {
 	}
 }
 
-// A tab is the inbox's mail sorted into it, so a message filed away leaves the
-// tab even though it keeps its category.
 func TestMailMessagesListACategoryLeavesFiledMailOut(t *testing.T) {
 	requireCategories(t)
 	msgID := mutableMail(t)
@@ -898,8 +855,6 @@ func TestMailMessagesListACategoryLeavesFiledMailOut(t *testing.T) {
 	}
 }
 
-// With almost-all-mail on, all is Proton's almost-all-mail label, and its count
-// is the total its listing reports.
 func TestMailMessagesListAllFollowsAlmostAllMail(t *testing.T) {
 	original, _ := runJSON(t, "mail", "settings", "get")["almost_all_mail"].(string)
 	if original != "on" {

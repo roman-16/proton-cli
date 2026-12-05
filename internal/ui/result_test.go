@@ -5,14 +5,6 @@ import (
 	"testing"
 )
 
-// ── confirmations ──
-//
-// The question asked before a removal is the last thing standing between a typo
-// and something irretrievable, so its exact bytes are pinned like every other
-// response. It has to name what would go, and it may only claim a change cannot
-// be undone when that is true - a warning that overstates the stakes is one
-// people learn to answer without reading.
-
 func TestConfirmShowsWhatWouldGo(t *testing.T) {
 	u, out, errb := fixture(t, Options{In: strings.NewReader("y\n")})
 	spec := ResultSpec{
@@ -71,10 +63,6 @@ func TestConfirmWithoutAPreviewIsOneLine(t *testing.T) {
 	}
 }
 
-// --output json still asks - what is worth stopping for is a property of the
-// change, not of how its answer is printed - but it has no table to offer, so
-// the question stands on its own rather than trailing a JSON document nobody
-// asked to read.
 func TestConfirmInAMachineFormatSkipsTheTable(t *testing.T) {
 	u, out, errb := fixture(t, Options{Format: FormatJSON, In: strings.NewReader("y\n")})
 	spec := ResultSpec{
@@ -97,9 +85,6 @@ func TestConfirmInAMachineFormatSkipsTheTable(t *testing.T) {
 	}
 }
 
-// The dangerous path is the one that has to be typed out, so everything that is
-// not a plain yes means no - including the bare newline of someone pressing
-// enter to get their prompt back.
 func TestConfirmDefaultsToNo(t *testing.T) {
 	spec := ResultSpec{Action: Deleted, Kind: "messages", Count: 3}
 	for _, answer := range []string{"\n", "n\n", "no\n", "Y E S\n", "yeah\n", ""} {
@@ -124,9 +109,6 @@ func TestConfirmDefaultsToNo(t *testing.T) {
 	}
 }
 
-// With nobody to ask, the same account of the change becomes the error, so an
-// unattended run's log says what it declined to do rather than only that it
-// wanted permission.
 func TestRefusalStatesTheChange(t *testing.T) {
 	for _, tc := range []struct {
 		spec ResultSpec
@@ -145,8 +127,6 @@ func TestRefusalStatesTheChange(t *testing.T) {
 	}
 }
 
-// The three confirmation shapes, side by side. Each is chosen by what the caller
-// actually knows, and none of them ever prints "1 message(s)".
 func TestResultMessageShapes(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -200,8 +180,6 @@ func TestResultMessageShapes(t *testing.T) {
 	}
 }
 
-// A create puts the ID on stdout and the sentence on stderr, so `ID=$(...)`
-// captures the ID and nothing else.
 func TestResultSplitsIDFromConfirmation(t *testing.T) {
 	u, out, errb := fixture(t, Options{})
 	spec := ResultSpec{
@@ -217,8 +195,6 @@ func TestResultSplitsIDFromConfirmation(t *testing.T) {
 	check(t, "result_created", out, errb)
 }
 
-// A move that leaves things with new IDs prints each of them, one to a line, so
-// the same assignment captures one or many.
 func TestResultEmitsEveryID(t *testing.T) {
 	u, out, errb := fixture(t, Options{})
 	spec := ResultSpec{
@@ -231,8 +207,6 @@ func TestResultEmitsEveryID(t *testing.T) {
 	check(t, "result_emits_every_id", out, errb)
 }
 
-// An ID is data, so it is never shortened even when a terminal is attached: the
-// next command may run on another machine.
 func TestResultIDIsNeverShortened(t *testing.T) {
 	t.Setenv("PROTON_CLI_FORCE_TTY", "1")
 	u, out, _ := fixture(t, Options{})
@@ -255,8 +229,6 @@ func TestResultBulk(t *testing.T) {
 	check(t, "result_bulk", out, errb)
 }
 
-// A dry run says what it would do and then shows exactly which things it would
-// do it to, because a count alone is not enough to approve a deletion.
 func TestResultDryRunShowsTheSelection(t *testing.T) {
 	u, out, errb := fixture(t, Options{})
 	preview := func(p *UI) error {
@@ -275,26 +247,31 @@ func TestResultDryRunShowsTheSelection(t *testing.T) {
 	if !strings.Contains(errb.String(), "Dry run - would move 3 messages to trash:") {
 		t.Errorf("missing the dry-run line: %q", errb.String())
 	}
-	// A dry run answers nothing, so none of it may land on stdout: the preview
-	// has to survive `--dry-run > /dev/null`.
 	if out.Len() != 0 {
 		t.Errorf("the preview belongs on stderr, got %q on stdout", out.String())
 	}
 	check(t, "result_dry_run", out, errb)
 }
 
-// ── a change made on a short reading ──
-//
-// A selection is a listing the command acted on instead of printing. When part
-// of it could not be read, the change was made on less than it claims, and the
-// person approving it is owed the sentence a listing would have carried - at
-// every moment the change is described, and in the machine object under the
-// key the table envelope already uses.
-
 func shortReading() IncompleteSpec {
 	return IncompleteSpec{
 		Count: 1, Kind: "folder", Hides: true,
 		Remedy: "This is a bug or damaged data - `proton report` has the details.",
+	}
+}
+
+func TestResultSaysWhenItStoppedAtTheLimit(t *testing.T) {
+	u, out, errb := fixture(t, Options{})
+	spec := ResultSpec{Action: Moved, Kind: "messages", Count: 150, Detail: "to archive", Limited: true}
+	if err := Result(u, spec); err != nil {
+		t.Fatal(err)
+	}
+	check(t, "result_limited", out, errb)
+	if obj := spec.object(); obj["limited"] != true {
+		t.Errorf("the JSON result = %v, want limited", obj)
+	}
+	if obj := (ResultSpec{Action: Moved, Kind: "messages", Count: 3}).object(); obj["limited"] != nil {
+		t.Errorf("a result inside its limit = %v, want no limited key", obj)
 	}
 }
 
@@ -357,8 +334,6 @@ func TestResultObjectSaysHowManyItCouldNotRead(t *testing.T) {
 	if !strings.Contains(out.String(), `"skipped": 1`) {
 		t.Errorf("the object does not carry the count: %s", out.String())
 	}
-	// And says nothing when nothing was skipped, so a whole reading has exactly
-	// the shape it always had.
 	u, out, _ = fixture(t, Options{Format: FormatJSON})
 	if err := Result(u, ResultSpec{Action: Trashed, Kind: "items", Count: 12}); err != nil {
 		t.Fatal(err)
@@ -380,8 +355,6 @@ func TestResultDryRunWithoutPreviewEndsInAPeriod(t *testing.T) {
 	}
 }
 
-// --output json has to mean JSON even for a mutation. A bare ID here would make
-// `--output json` emit something no parser accepts.
 func TestResultMachineIsAlwaysStructured(t *testing.T) {
 	u, out, errb := fixture(t, Options{Format: FormatJSON})
 	spec := ResultSpec{
@@ -398,16 +371,12 @@ func TestResultMachineIsAlwaysStructured(t *testing.T) {
 	if !strings.HasPrefix(strings.TrimSpace(got), "{") {
 		t.Errorf("machine mode must emit an object, got %q", got)
 	}
-	// kind is singular: it describes each id, not the collection.
 	if !strings.Contains(got, `"kind": "label"`) {
 		t.Errorf(`want "kind": "label" in %s`, got)
 	}
 	check(t, "result_created_json", out, errb)
 }
 
-// One command produces one machine document. When the answer is a record shown
-// afterwards, the confirmation still reaches a reader but adds no second object
-// for a parser to choke on.
 func TestResultMachineIsSilentWhenTheAnswerFollows(t *testing.T) {
 	spec := ResultSpec{
 		Action: Created, Kind: "links", Count: 1,
@@ -422,7 +391,6 @@ func TestResultMachineIsSilentWhenTheAnswerFollows(t *testing.T) {
 		t.Errorf("want no output, got stdout %q stderr %q", out.String(), errb.String())
 	}
 
-	// A dry run shows no record, so it still has to speak for itself.
 	dry := spec
 	dry.DryRun = true
 	u, out, _ = fixture(t, Options{Format: FormatJSON})
@@ -433,7 +401,6 @@ func TestResultMachineIsSilentWhenTheAnswerFollows(t *testing.T) {
 		t.Errorf("a dry run must report itself, got %q", out.String())
 	}
 
-	// Text mode is unchanged: the confirmation belongs on stderr.
 	u, out, errb = fixture(t, Options{})
 	if err := Result(u, spec); err != nil {
 		t.Fatal(err)
@@ -458,14 +425,6 @@ func TestResultMachineDryRunIsFlagged(t *testing.T) {
 	}
 }
 
-// Only what cannot be taken back may be declared Forever, and both removals,
-// leaving a share, uninstalling and undoing an import have to be. This is the
-// list the guard reads at run time, so a wrong entry here is a `delete` that
-// never asks or a `move` that always does.
-//
-// Undoing an import belongs here for what it removes: Proton deletes every
-// message the import created, and nothing this CLI or Proton's own clients can
-// do puts them back - importing the mailbox again is a new import.
 func TestOnlyIrreversibleActionsAreForever(t *testing.T) {
 	forever := map[string]bool{}
 	for _, a := range Actions {
@@ -491,8 +450,6 @@ func TestOnlyIrreversibleActionsAreForever(t *testing.T) {
 	}
 }
 
-// Every action carries all three grammatical forms, because the confirmation,
-// the preview and the JSON each need a different one.
 func TestActionVocabularyIsComplete(t *testing.T) {
 	seen := map[string]string{}
 	for _, a := range Actions {

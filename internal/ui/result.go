@@ -12,8 +12,6 @@ type Consequence int
 const (
 	Ordinary Consequence = iota
 	OutOfSight
-	// Forever cannot be undone by this CLI or by Proton's own clients, so it is
-	// always asked about and always says so.
 	Forever
 )
 
@@ -129,6 +127,7 @@ type ResultSpec struct {
 	Preview       func(*UI) error
 	Extra         map[string]any
 	AnswerFollows bool
+	Limited       bool
 
 	Skipped IncompleteSpec
 }
@@ -151,6 +150,8 @@ func Result(u *UI, spec ResultSpec) error {
 			if spec.Skipped.Count > 0 {
 				_, _ = fmt.Fprintln(u.Err)
 			}
+		} else if spec.Limited {
+			u.Warn(MoreMayExist)
 		}
 		u.Unread(spec.Skipped)
 		return nil
@@ -165,6 +166,9 @@ func Result(u *UI, spec ResultSpec) error {
 	}
 	if !u.Quiet {
 		_, _ = fmt.Fprintf(u.Err, "%s %s\n", u.errStyle.Paint(Success, GlyphSuccess), spec.message())
+	}
+	if spec.Limited {
+		u.Warn(MoreMayExist)
 	}
 	u.Unread(spec.Skipped)
 	return nil
@@ -275,6 +279,9 @@ func (s ResultSpec) object() map[string]any {
 	}
 	if s.Name != "" {
 		obj["name"] = s.Name
+	}
+	if s.Limited {
+		obj["limited"] = true
 	}
 	if s.Skipped.Count > 0 {
 		obj["skipped"] = s.Skipped.Count

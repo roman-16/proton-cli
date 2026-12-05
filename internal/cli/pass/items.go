@@ -23,9 +23,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// itemTypes are the kinds of item Pass stores, spelled the way a CLI spells
-// things. Proton's own names are camelCase (creditCard, sshKey); kebab-case is the
-// convention everywhere else here, so these are the CLI's spelling of the same set.
 var itemTypes = []string{"login", "note", "credit-card", "wifi", "ssh-key", "identity", "alias", "custom"}
 
 func itemsCmd() *cobra.Command {
@@ -334,9 +331,6 @@ func itemFields(it *passsvc.FullItem) []ui.Field {
 	return append(fields, attachmentFields(it.Attachments)...)
 }
 
-// activity is what an alias has carried lately, over the fourteen days Proton
-// counts. An alias nobody has written to yet reports zeros, which is an answer;
-// anything that is not an alias reports nothing.
 func activity(a *passsvc.AliasActivity) string {
 	if a == nil {
 		return ""
@@ -443,8 +437,6 @@ type fields struct {
 	urls        []string
 }
 
-// readAttachments turns what --attach named into files ready to send, and
-// refuses one there is nothing to read, before anything reaches Proton.
 func (d *fields) readAttachments() ([]passsvc.Upload, error) { return uploads(d.attach) }
 
 func (d *fields) allowed(c *kit.Invocation, ups []passsvc.Upload) error {
@@ -730,9 +722,6 @@ func (d *fields) register(c *cobra.Command, verb string) {
 	}
 }
 
-// aliasFields are what an alias carries beside the item's own, which only an
-// edit takes: an alias is born from `aliases create`, since Proton and not this
-// CLI decides what its address is.
 type aliasFields struct {
 	mailboxes                              []string
 	displayName, simpleLoginNote           string
@@ -1186,20 +1175,9 @@ func matchItems(ctx stdctx.Context, c *kit.Invocation, f *filters) ([]passsvc.It
 	if err != nil {
 		return nil, err
 	}
-	var olderThan, newerThan int64
-	if f.age.OlderThan != "" {
-		d, err := units.ParseDuration(f.age.OlderThan)
-		if err != nil {
-			return nil, kit.Fail("--older-than: %v", err)
-		}
-		olderThan = time.Now().Add(-d).Unix()
-	}
-	if f.age.NewerThan != "" {
-		d, err := units.ParseDuration(f.age.NewerThan)
-		if err != nil {
-			return nil, kit.Fail("--newer-than: %v", err)
-		}
-		newerThan = time.Now().Add(-d).Unix()
+	olderThan, newerThan, err := f.age.Cuts()
+	if err != nil {
+		return nil, err
 	}
 	vaultRef, folders, err := f.place(c)
 	if err != nil {
@@ -1214,10 +1192,10 @@ func matchItems(ctx stdctx.Context, c *kit.Invocation, f *filters) ([]passsvc.It
 		if kind != "" && it.Type != kind {
 			continue
 		}
-		if olderThan != 0 && it.ModifyTime > olderThan {
+		if !olderThan.IsZero() && it.ModifyTime > olderThan.Unix() {
 			continue
 		}
-		if newerThan != 0 && it.ModifyTime < newerThan {
+		if !newerThan.IsZero() && it.ModifyTime < newerThan.Unix() {
 			continue
 		}
 		out = append(out, it)

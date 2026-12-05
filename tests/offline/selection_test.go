@@ -21,6 +21,20 @@ func TestASelectionThatNamesNothingIsRefused(t *testing.T) {
 	}
 }
 
+func TestNamingMoreThanTheLimitIsRefused(t *testing.T) {
+	for _, tt := range []struct {
+		args   []string
+		phrase string
+	}{
+		{[]string{"mail", "messages", "trash", "a", "b", "c", "--limit", "2"}, "3 messages named, but --limit is 2."},
+		{[]string{"mail", "conversations", "move", "--into", "archive", "a", "b", "--limit", "1"}, "2 conversations named, but --limit is 1."},
+		{[]string{"drive", "items", "trash", "/a", "/b", "/c", "--limit", "2"}, "3 items named, but --limit is 2."},
+		{[]string{"pass", "items", "trash", "a", "b", "c", "--limit", "2"}, "3 items named, but --limit is 2."},
+	} {
+		refuses(t, 1, tt.args, tt.phrase, "raise --limit, or pass 0 for no cap.")
+	}
+}
+
 func TestACommandThatDecryptsStillJudgesItsArgumentsFirst(t *testing.T) {
 	for _, tt := range []struct {
 		args   []string
@@ -210,9 +224,6 @@ func TestASecureLinkNeedsAnExpiry(t *testing.T) {
 		"--expires")
 }
 
-// A public link is a URL, and one that is not a Drive link is wrong before
-// anybody looks it up. The whole answer is on the command line: no session, no
-// request, and nothing for Proton to be asked about.
 func TestALinkThatIsNotADriveLinkIsRefused(t *testing.T) {
 	for _, link := range []string{
 		"https://example.com/somewhere",

@@ -1,14 +1,13 @@
 package passfile
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/roman-16/proton-cli/internal/otp"
 )
 
-// Pass keeps the address and the user name apart, and every other manager keeps
-// whichever the site asked for in one column.
 func TestWhatASingleIdentifierIs(t *testing.T) {
 	cases := []struct{ value, email, username string }{
 		{"jane@example.test", "jane@example.test", ""},
@@ -28,7 +27,6 @@ func TestWhatASingleIdentifierIs(t *testing.T) {
 	}
 }
 
-// An item with no name of its own is called after the site it is for.
 func TestAnItemWithNoNameIsCalledAfterItsSite(t *testing.T) {
 	cases := []struct{ name, url, want string }{
 		{"GitHub", "https://github.com/login", "GitHub"},
@@ -45,7 +43,6 @@ func TestAnItemWithNoNameIsCalledAfterItsSite(t *testing.T) {
 	}
 }
 
-// Every kind has a name of its own when the file gave it none.
 func TestEveryKindOfItemHasAName(t *testing.T) {
 	empty := item{}
 	for _, entry := range []Entry{
@@ -58,40 +55,55 @@ func TestEveryKindOfItemHasAName(t *testing.T) {
 	}
 }
 
-// Managers export either a whole URI or the bare secret, and Pass stores a URI.
 func TestWhatASecretBecomes(t *testing.T) {
 	uri := "otpauth://totp/GitHub:jane?secret=JBSWY3DPEHPK3PXP&period=30"
-	if got := totpURI(uri, "x"); got != uri {
+	in := item{Name: "x"}
+	if got := in.totpURI(uri); got != uri {
 		t.Errorf("a URI came back as %q", got)
 	}
 
-	got := totpURI("jbsw y3dp-ehpk_3pxp", "GitHub")
-	if got == "" {
-		t.Fatal("a bare secret was dropped")
-	}
-	secret, err := otp.Parse(got)
-	if err != nil {
-		t.Fatalf("what came out is not a secret: %v", err)
-	}
-	if secret.Label != "GitHub" {
-		t.Errorf("the code is labelled %q", secret.Label)
-	}
-	for _, want := range []string{"secret=JBSWY3DPEHPK3PXP", "digits=6", "period=30"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("%q leaves out %q", got, want)
+	for _, bare := range []string{"jbsw y3dp-ehpk_3pxp", "JBSWY3DPEHPK3PXP===="} {
+		in := item{Name: "GitHub"}
+		got := in.totpURI(bare)
+		if got == "" || len(in.lost) > 0 {
+			t.Fatalf("%q was dropped: %v", bare, in.lost)
+		}
+		secret, err := otp.Parse(got)
+		if err != nil {
+			t.Fatalf("what came out is not a secret: %v", err)
+		}
+		if secret.Label != "GitHub" {
+			t.Errorf("the code is labelled %q", secret.Label)
+		}
+		for _, want := range []string{"secret=JBSWY3DPEHPK3PXP", "digits=6", "period=30"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%q leaves out %q", got, want)
+			}
+		}
+		if strings.Contains(got, "%3D") {
+			t.Errorf("%q keeps the padding", got)
 		}
 	}
 
-	// Something that is not a secret at all would never produce a code, so it is
-	// not stored as one.
-	for _, value := range []string{"", "   ", "not a secret at all!"} {
-		if got := totpURI(value, "x"); got != "" {
-			t.Errorf("%q was stored as %q", value, got)
+	for _, value := range []string{"", "   "} {
+		in := item{Name: "x"}
+		if got := in.totpURI(value); got != "" || len(in.lost) > 0 {
+			t.Errorf("%q was stored as %q, lost %v", value, got, in.lost)
 		}
 	}
 }
 
-// The same address twice is one address.
+func TestASecretThatIsNoSecretIsNamedAsLost(t *testing.T) {
+	in := item{Name: "GitHub", TOTP: "not a secret at all!", Fields: []Field{{Name: "Backup", Value: "!!", TOTP: true}}}
+	entry := in.login()
+	if got := entry.Item.GetContent().GetLogin().GetTotpUri(); got != "" {
+		t.Errorf("the login's TOTP was stored as %q", got)
+	}
+	if want := []string{"not valid base32", "not valid base32"}; !slices.Equal(entry.LostTOTP, want) {
+		t.Errorf("LostTOTP = %v, want %v", entry.LostTOTP, want)
+	}
+}
+
 func TestTheSameAddressTwiceIsOne(t *testing.T) {
 	entry := item{Name: "x", URLs: []string{
 		"https://example.test", "https://example.test", "", "  ", "https://other.test",
@@ -101,7 +113,6 @@ func TestTheSameAddressTwiceIsOne(t *testing.T) {
 	}
 }
 
-// A field with nothing in it at all is not a field.
 func TestAnEmptyFieldIsNotKept(t *testing.T) {
 	entry := item{Name: "x", Fields: []Field{
 		{Name: "", Value: ""},

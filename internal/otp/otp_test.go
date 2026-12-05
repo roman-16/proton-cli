@@ -38,7 +38,6 @@ func TestRFC6238Vectors(t *testing.T) {
 	}
 }
 
-// A stored secret is written both ways, because people paste both.
 func TestParseTakesAURIOrABareSecret(t *testing.T) {
 	bare, err := Parse("GEZDGNBVGY3TQOJQ")
 	if err != nil {
@@ -60,8 +59,6 @@ func TestParseTakesAURIOrABareSecret(t *testing.T) {
 	}
 }
 
-// People write secrets with spaces and dashes so they can be read aloud, and
-// every authenticator ignores them.
 func TestParseIgnoresTheSpacingPeopleAdd(t *testing.T) {
 	spaced, err := Parse("gezd gnbv gy3t qojq")
 	if err != nil {
@@ -76,8 +73,6 @@ func TestParseIgnoresTheSpacingPeopleAdd(t *testing.T) {
 	}
 }
 
-// A URI that is wrong about its own options falls back to the defaults rather
-// than refusing to produce a code: the secret is the part that matters.
 func TestParseFallsBackOnNonsenseOptions(t *testing.T) {
 	s, err := Parse("otpauth://totp/X?secret=GEZDGNBVGY3TQOJQ&digits=abc&period=-1")
 	if err != nil {
@@ -88,22 +83,38 @@ func TestParseFallsBackOnNonsenseOptions(t *testing.T) {
 	}
 }
 
+func TestParseTakesASecretWrittenWithPadding(t *testing.T) {
+	bare, err := Parse("GAYTEMZUGU3DOOBZMFRGGZDFMY")
+	if err != nil {
+		t.Fatalf("bare: %v", err)
+	}
+	for _, in := range []string{
+		"GAYTEMZUGU3DOOBZMFRGGZDFMY======",
+		"otpauth://totp/X?secret=GAYTEMZUGU3DOOBZMFRGGZDFMY%3D%3D%3D%3D%3D%3D",
+	} {
+		padded, err := Parse(in)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", in, err)
+		}
+		if string(padded.Key) != string(bare.Key) {
+			t.Errorf("Parse(%q) read a different key than the unpadded secret", in)
+		}
+	}
+}
+
 func TestParseRefusesWhatIsNotASecret(t *testing.T) {
-	for _, in := range []string{"", "   ", "otpauth://totp/X?secret=", "not-base32-!!"} {
+	for _, in := range []string{"", "   ", "======", "otpauth://totp/X?secret=", "not-base32-!!"} {
 		if _, err := Parse(in); err == nil {
 			t.Errorf("Parse(%q) should have failed", in)
 		}
 	}
 }
 
-// A code two seconds from expiring is one worth waiting out, so how long it has
-// left is reported rather than left to be guessed.
 func TestCodeReportsHowLongItHasLeft(t *testing.T) {
 	s, err := Parse("GEZDGNBVGY3TQOJQ")
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	// One second into a 30-second window leaves 29.
 	got, err := s.At(time.Unix(31, 0))
 	if err != nil {
 		t.Fatalf("at: %v", err)
@@ -111,7 +122,6 @@ func TestCodeReportsHowLongItHasLeft(t *testing.T) {
 	if got.Expires != 29 {
 		t.Errorf("expires in %d seconds, want 29", got.Expires)
 	}
-	// The code holds for the whole window and changes at its edge.
 	a, _ := s.At(time.Unix(31, 0))
 	b, _ := s.At(time.Unix(59, 0))
 	c, _ := s.At(time.Unix(60, 0))

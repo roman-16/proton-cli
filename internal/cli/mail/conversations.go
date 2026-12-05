@@ -213,7 +213,7 @@ func convMoveCmd() *cobra.Command {
 	c.Flags().StringVar(&into, "into", "", "Destination folder, by name or ID")
 	_ = c.MarkFlagRequired("into")
 	completeMoveTargets(c)
-	f.register(c)
+	f.register(c, "conversations")
 	return c
 }
 
@@ -255,7 +255,7 @@ func convLabelVerb(use, short string, action ui.Action,
 	}
 	c.Flags().StringVar(&label, "label", "", "The label to attach or detach, by name or ID")
 	_ = c.MarkFlagRequired("label")
-	f.register(c)
+	f.register(c, "conversations")
 	return c
 }
 
@@ -323,7 +323,7 @@ func convSimpleVerb(use, short string, action ui.Action, detail string,
 			}, func() ([]mailsvc.Refused, error) { return apply(c, sel.IDs, scope) })
 		}),
 	}
-	f.register(c)
+	f.register(c, "conversations")
 	return c
 }
 
@@ -537,7 +537,7 @@ func convSnoozeCmd() *cobra.Command {
 		}),
 	}
 	c.Flags().StringVar(&until, "until", "", "When they come back (e.g. 3d, or 2026-04-17T09:00)")
-	f.register(c)
+	f.register(c, "conversations")
 	return c
 }
 
@@ -581,7 +581,7 @@ func convUnsnoozeCmd() *cobra.Command {
 			})
 		}),
 	}
-	f.register(c)
+	f.register(c, "conversations")
 	return c
 }
 
@@ -647,7 +647,7 @@ func convUpdateCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&expires, "expires", "",
 		"Delete them after DURATION (e.g. 7d, 24h), or never")
-	f.register(c)
+	f.register(c, "conversations")
 	reauth.Declare(c)
 	return c
 }

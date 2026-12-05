@@ -237,7 +237,7 @@ func (p copyPart) copyOne(ctx context.Context, c *export.Copy, ledger *export.Le
 		return false, err
 	}
 	want := m.want()
-	now, was, err := ledger.Place(m.meta.ID, want)
+	now, err := ledger.Place(m.meta.ID, want, emlSuffix, sidecarSuffix)
 	if err != nil {
 		return false, err
 	}
@@ -247,10 +247,6 @@ func (p copyPart) copyOne(ctx context.Context, c *export.Copy, ledger *export.Le
 	}
 	if err := localfile.Publish(c.Path(now+sidecarSuffix), sidecar, when); err != nil {
 		return false, err
-	}
-	if was != "" && was != now {
-		_ = os.Remove(c.Path(was + emlSuffix))
-		_ = os.Remove(c.Path(was + sidecarSuffix))
 	}
 	return r.sealed, ledger.Put(export.Entry{ID: m.meta.ID, Version: m.version(), Path: now, Want: want})
 }

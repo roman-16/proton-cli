@@ -9,17 +9,8 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// LastPass writes one CSV for everything it holds.
-//
-// A row whose address is http://sn is not a login at all: it is one of the other
-// kinds, and which one is the first line of its note. The rest of that note is
-// the item's fields, one "Label:value" to a line.
-
-// lastPassSecureNote is the address LastPass gives a row that is not a login.
 const lastPassSecureNote = "http://sn"
 
-// lastPassIdentityFields are the labels LastPass writes an address book entry
-// under.
 var lastPassIdentityFields = map[string]func(*pb.ItemIdentity) *string{
 	"Address 1":         func(i *pb.ItemIdentity) *string { return &i.StreetAddress },
 	"Birthday":          func(i *pb.ItemIdentity) *string { return &i.Birthdate },
@@ -51,8 +42,6 @@ func readLastPass(in source) (*Document, error) {
 	return doc, nil
 }
 
-// lastPassVault is the folder an item sits in. LastPass writes a whole path and
-// Pass has no folders inside vaults, so the innermost one names the vault.
 func lastPassVault(grouping string) string {
 	parts := strings.Split(grouping, `\`)
 	return parts[len(parts)-1]
@@ -86,20 +75,19 @@ func lastPassEntry(r row) Entry {
 	case "SSH Key":
 		in.PrivateKey = lastPassField(note, "Private Key")
 		in.PublicKey = lastPassField(note, "Public Key")
-		in.Sections = section(kind, lastPassFields(note, "Notes", "Private Key", "Public Key"), in.Name)
+		in.Sections = in.section(kind, lastPassFields(note, "Notes", "Private Key", "Public Key"))
 		return in.sshKey()
 	case "Wi-Fi Password":
 		in.SSID = lastPassField(note, "SSID")
 		in.Password = lastPassField(note, "Password")
-		in.Sections = section(kind, lastPassFields(note, "Notes", "SSID", "Password"), in.Name)
+		in.Sections = in.section(kind, lastPassFields(note, "Notes", "SSID", "Password"))
 		return in.wifi()
 	default:
-		in.Sections = section(kind, lastPassFields(note, "Notes"), in.Name)
+		in.Sections = in.section(kind, lastPassFields(note, "Notes"))
 		return in.custom()
 	}
 }
 
-// lastPassField reads one "Label:value" line out of a note.
 func lastPassField(note, label string) string {
 	for _, line := range strings.Split(note, "\n") {
 		if name, value, found := strings.Cut(line, ":"); found && name == label {
@@ -109,8 +97,6 @@ func lastPassField(note, label string) string {
 	return ""
 }
 
-// lastPassFields is everything under the first line of a note, which is what an
-// item of that kind carries beyond the fields Pass has of its own.
 func lastPassFields(note string, except ...string) []Field {
 	lines := strings.Split(note, "\n")
 	if len(lines) < 2 {
@@ -119,8 +105,6 @@ func lastPassFields(note string, except ...string) []Field {
 	var out []Field
 	for _, line := range lines[1:] {
 		name, value, found := strings.Cut(line, ":")
-		// Language is which spelling of the form LastPass showed, not something
-		// anybody stored.
 		if !found || name == "Language" || slices.Contains(except, name) {
 			continue
 		}
@@ -154,7 +138,6 @@ func lastPassIdentity(note string) *pb.ItemIdentity {
 	return idn
 }
 
-// lastPassExpiry turns "January, 2025" into the MMYYYY Pass stores.
 func lastPassExpiry(value string) string {
 	month, year, found := strings.Cut(value, ",")
 	if !found {
@@ -172,7 +155,6 @@ func lastPassExpiry(value string) string {
 	return ""
 }
 
-// lastPassPhone unpacks the number and extension LastPass keeps as JSON.
 func lastPassPhone(value string) string {
 	var phone struct {
 		Num string `json:"num"`
@@ -184,7 +166,6 @@ func lastPassPhone(value string) string {
 	return phone.Num + phone.Ext
 }
 
-// lastPassBirthday joins the parts of a date LastPass lets you leave half empty.
 func lastPassBirthday(value string) string {
 	var parts []string
 	for _, part := range strings.Split(value, ",") {

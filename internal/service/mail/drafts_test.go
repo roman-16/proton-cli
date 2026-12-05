@@ -1,9 +1,13 @@
 package mail
 
 import (
+	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/roman-16/proton-cli/internal/account/keys"
+	"github.com/roman-16/proton-cli/internal/errs"
 )
 
 func TestDraftPayloadCarriesTheSenderIdentity(t *testing.T) {
@@ -24,8 +28,6 @@ func TestDraftPayloadCarriesTheSenderIdentity(t *testing.T) {
 	if sender["Address"] != "jane@proton.me" || sender["Name"] != "Jane Roe" {
 		t.Errorf("Sender = %v, want the address paired with its display name", sender)
 	}
-	// The draft must be filed against the sending address, or Proton stores it
-	// under the wrong identity.
 	if msg["AddressID"] != "addr-1" {
 		t.Errorf("AddressID = %v, want addr-1", msg["AddressID"])
 	}
@@ -40,8 +42,6 @@ func TestDraftPayloadCarriesTheSenderIdentity(t *testing.T) {
 	}
 }
 
-// An address with no display name falls back to its own address, so recipients
-// never see an empty From name.
 func TestDraftPayloadFallsBackToTheAddressForTheName(t *testing.T) {
 	c := Content{From: &Sender{Address: keys.Address{Email: "jane@proton.me"}}, HTML: true}
 	msg := draftPayload(c, "")
@@ -65,8 +65,6 @@ func TestNormalizeContentIDStripsBrackets(t *testing.T) {
 	}
 }
 
-// A forward carries only what identifies an attachment and unwraps its key; the
-// server re-creates it with its own ID, which is why nothing else travels.
 func TestCarriedAttachmentCarriesIdentityAndKeyOnly(t *testing.T) {
 	got := carriedFrom(&rawMessage{Attachments: []rawAttachment{
 		{ID: "att-1", Name: "report.pdf", KeyPackets: "cGFja2V0", MIMEType: "application/pdf", Size: 99},
@@ -93,5 +91,26 @@ func TestDraftAttachmentListExposesInlineState(t *testing.T) {
 	}
 	if got[1].Name != "report.pdf" || got[1].Size != 20 {
 		t.Errorf("attachment = %+v", got[1])
+	}
+}
+
+func TestAFullIDResolvesAsADraftOnlyWhenItIsOne(t *testing.T) {
+	draft := strings.Repeat("d", 86) + "=="
+	sent := strings.Repeat("s", 86) + "=="
+	s := New(answers{
+		"GET /mail/v4/messages/" + draft: `{"Message":{"ID":"` + draft + `","LabelIDs":["1","5","8"]}}`,
+		"GET /mail/v4/messages/" + sent:  `{"Message":{"ID":"` + sent + `","LabelIDs":["2","5","7"]}}`,
+	}, testKeys(nil))
+	if got, err := s.ResolveDraft(context.Background(), draft); err != nil || got != draft {
+		t.Errorf("a draft resolved to %q, %v", got, err)
+	}
+	_, err := s.ResolveDraft(context.Background(), sent)
+	var missing *errs.NotFound
+	if !errors.As(err, &missing) || missing.Kind != "draft" {
+		t.Errorf("a sent message resolved as a draft: %v", err)
+	}
+	_, err = s.ResolveScheduled(context.Background(), draft)
+	if !errors.As(err, &missing) || missing.Kind != "scheduled message" {
+		t.Errorf("a draft resolved as a scheduled message: %v", err)
 	}
 }

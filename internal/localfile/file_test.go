@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestSplitExtKeepsThePartThatNamesTheFormat(t *testing.T) {
@@ -40,6 +41,26 @@ func TestSafeNameIsAcceptedOnEveryPlatform(t *testing.T) {
 	}
 	if n := len(SafeName(strings.Repeat("x", 500))); n > 120 {
 		t.Errorf("length not capped: %d", n)
+	}
+}
+
+func TestALongNameIsCutBetweenCharactersAndKeepsItsExtension(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"a" + strings.Repeat("報告書", 14) + ".pdf", "a" + strings.Repeat("報告書", 12) + "報告.pdf"},
+		{strings.Repeat("x", 200) + ".pdf", strings.Repeat("x", 116) + ".pdf"},
+		{"2026-12-05 1937 " + strings.Repeat("🎉", 40), "2026-12-05 1937 " + strings.Repeat("🎉", 26)},
+		{strings.Repeat("Release 2.0 notes ", 10), strings.TrimSpace(strings.Repeat("Release 2.0 notes ", 10)[:120])},
+	} {
+		got := SafeName(tc.in)
+		if !utf8.ValidString(got) {
+			t.Errorf("SafeName(%q) = %q, not valid UTF-8", tc.in, got)
+		}
+		if len(got) > 120 {
+			t.Errorf("SafeName(%q) is %d bytes", tc.in, len(got))
+		}
+		if got != tc.want {
+			t.Errorf("SafeName(%q) = %q, want %q", tc.in, got, tc.want)
+		}
 	}
 }
 

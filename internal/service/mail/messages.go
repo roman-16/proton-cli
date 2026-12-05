@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"time"
+	"strconv"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
 	"github.com/roman-16/proton-cli/internal/account/keys"
@@ -21,9 +21,6 @@ type rawListMessage struct {
 	Unread         int
 	Time           int64
 	Sender         struct{ Name, Address string }
-	// The addressees, which a listing does not show and an index is searched by:
-	// --to matches a display name as well as an address, and the row carries both
-	// without the message having to be fetched.
 	ToList         []map[string]any
 	CCList         []map[string]any
 	BCCList        []map[string]any
@@ -31,12 +28,8 @@ type rawListMessage struct {
 	LabelIDs       []string
 	Flags          int64
 	AddressID      string
-	// Size is the whole message in bytes, which --sort size orders by.
-	Size int64
-	// Order is where Proton puts the message among the others of its second,
-	// which is what keeps a page boundary in the same place twice.
-	Order int64
-	// ExpirationTime is when the message stops existing, if it does.
+	Size           int64
+	Order          int64
 	ExpirationTime int64
 }
 
@@ -54,8 +47,6 @@ func toMessage(m rawListMessage) Message {
 	}
 }
 
-// List is a page of messages: a folder, a page, and the predicates Proton's own
-// query takes.
 func (s *Service) List(ctx context.Context, opts ListOptions) ([]Message, int, error) {
 	if opts.Starred {
 		return starredOnly(ctx, opts, s.List, func(m Message) []string { return m.Labels })
@@ -79,10 +70,6 @@ func (s *Service) List(ctx context.Context, opts ListOptions) ([]Message, int, e
 	})
 }
 
-// listQuery builds the predicates both a listing and a filtered selection send.
-// Which page of them to read is set per request, since one call may span several.
-// Its recipients flag renames the To field to "Recipients", as the conversations
-// endpoint expects.
 func listQuery(opts ListOptions, recipients bool) url.Values {
 	folder := opts.Folder
 	if folder == "" {
@@ -130,21 +117,16 @@ func listQuery(opts ListOptions, recipients bool) url.Values {
 	if opts.Subject != "" {
 		q.Set("Subject", opts.Subject)
 	}
-	// Both named days are included, and both are read in the zone the run works
-	// in - the same days --after and --before mean on a calendar listing. A bound
-	// read as UTC would move by the reader's offset, which is a day of mail
-	// appearing or vanishing depending on where they are.
+	first, last := bounds(opts)
 	if !opts.After.IsZero() {
-		q.Set("Begin", fmt.Sprintf("%d", startOfDay(opts.After).Unix()))
+		q.Set("Begin", strconv.FormatInt(first, 10))
 	}
 	if !opts.Before.IsZero() {
-		q.Set("End", fmt.Sprintf("%d", startOfDay(opts.Before).AddDate(0, 0, 1).Unix()-1))
+		q.Set("End", strconv.FormatInt(last, 10))
 	}
 	return q
 }
 
-// sortField is the ordering key as Proton names it. Time is what a mailbox is
-// read by, and what an unsorted request means.
 func sortField(key string) string {
 	if key == SortBySize {
 		return "Size"
@@ -152,16 +134,6 @@ func sortField(key string) string {
 	return "Time"
 }
 
-// starredOnly answers a question about starred mail.
-//
-// A star is a label, and the listing takes one label, so this asks for the
-// starred one and narrows the rest here: everything else the query says goes to
-// Proton with it, and a folder named beside it is applied to what comes back.
-//
-// The whole result is read before it is cut into pages, which is what makes the
-// count the number of starred messages rather than the number of messages a
-// page happened to hold. What that costs is bounded by how much is starred,
-// which is the smallest label anybody keeps.
 func starredOnly[T any](ctx context.Context, opts ListOptions,
 	list func(context.Context, ListOptions) ([]T, int, error), labels func(T) []string,
 ) ([]T, int, error) {
@@ -187,38 +159,26 @@ func starredOnly[T any](ctx context.Context, opts ListOptions,
 	return page, total, nil
 }
 
-// startOfDay is the midnight a day opens with, which is what turns a bound into
-// the whole day it names.
-func startOfDay(t time.Time) time.Time {
-	y, m, d := t.In(time.Local).Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.Local)
-}
-
 type rawMessage struct {
-	ID             string
-	ConversationID string
-	Subject        string
-	Sender         map[string]any
-	ToList         []map[string]any
-	CCList         []map[string]any
-	BCCList        []map[string]any
-	ReplyTos       []map[string]any
-	Time           int64
-	Body           string
-	MIMEType       string
-	AddressID      string
-	ExternalID     string
-	ExpirationTime int64
-	Flags          int64
-	// Header is the original message's raw RFC 822 header block, and
-	// ParsedHeaders the same thing keyed. Export reuses Header verbatim; reply
-	// reads X-Original-To out of ParsedHeaders to pick the sending address.
-	Header        string
-	ParsedHeaders map[string]any
-	Attachments   []rawAttachment
-	// UnsubscribeMethods is what Proton worked out about the List- headers of
-	// this message, which is how a message offers a way off the list it came
-	// from.
+	ID                 string
+	ConversationID     string
+	Subject            string
+	Sender             map[string]any
+	ToList             []map[string]any
+	CCList             []map[string]any
+	BCCList            []map[string]any
+	ReplyTos           []map[string]any
+	Time               int64
+	Body               string
+	MIMEType           string
+	AddressID          string
+	ExternalID         string
+	ExpirationTime     int64
+	Flags              int64
+	LabelIDs           []string
+	Header             string
+	ParsedHeaders      map[string]any
+	Attachments        []rawAttachment
 	UnsubscribeMethods rawUnsubscribeMethods
 }
 
@@ -254,9 +214,6 @@ const (
 	flagExpiryByRetention = 1 << 38
 )
 
-// verdict is what Proton concluded about one message, read off the flags every
-// envelope carries - a listing row as much as a single message, which is why a
-// listing can mark a flagged message without asking for anything more.
 type verdict struct {
 	dmarcFailed, markedLegitimate, phishing, suspicious bool
 }
@@ -270,8 +227,6 @@ func verdicts(flags int64) verdict {
 	}
 }
 
-// isSent reports whether we sent this message, which flips how a reply derives
-// its recipients: answering our own sent mail addresses its original recipients.
 func (m rawMessage) isSent() bool { return m.Flags&flagSent != 0 }
 
 func (m rawMessage) parsedHeader(name string) string {
@@ -292,18 +247,6 @@ func (m rawMessage) parsedHeader(name string) string {
 	return ""
 }
 
-// openBody decrypts a message body, and is the only thing in this package that
-// does.
-//
-// What a body that will not open means is the caller's to decide, and the
-// callers disagree: reading one message fails, reading a thread drops the
-// message and says so, and an export keeps the armour rather than losing the
-// message. None of them can decide anything about an error they were never
-// handed, which is what a placeholder body amounts to.
-//
-// verify says whether to check the body's signature. A caller that is going to
-// quote or re-encode the text has no verdict to show and no reason to fetch the
-// sender's key for one.
 func (s *Service) openBody(ctx context.Context, u *keys.Unlocked, m rawMessage, verify bool) (string, pgphelper.VerifyResult, error) {
 	rings, ok := u.AddrRings(m.AddressID)
 	if !ok {
@@ -316,8 +259,6 @@ func (s *Service) openBody(ctx context.Context, u *keys.Unlocked, m rawMessage, 
 	if rings.Read == nil {
 		return "", pgphelper.Unverified, fmt.Errorf("no address key available")
 	}
-	// The signature is verified against the sender's public key - their own key
-	// for mail we sent. No key available -> Unverified, never Invalid.
 	if !verify {
 		return decryptBody(m.Body, rings.Read, nil)
 	}
@@ -329,18 +270,14 @@ func (s *Service) openBody(ctx context.Context, u *keys.Unlocked, m rawMessage, 
 	if err != nil || verdict != pgphelper.Unverified || signers.Compromised == nil {
 		return body, verdict, err
 	}
-	// A signature no trusted key accounts for may be by a key its owner marked
-	// compromised, and Proton's clients treat that as a signature that does not
-	// hold. Only then is the body opened a second time, to ask.
+	// Proton's clients treat a signature by a key its owner marked compromised
+	// as one that does not hold.
 	if _, again, err := decryptBody(m.Body, rings.Read, signers.Compromised); err == nil && again == pgphelper.Verified {
 		return body, pgphelper.Invalid, nil
 	}
 	return body, verdict, nil
 }
 
-// sealed is a body as the message it is, for asking which keys it was sealed to.
-// A body that is not a message at all answers nothing, which is the right answer
-// to that question.
 func sealed(body string) *pgp.PGPMessage {
 	msg, err := pgp.NewPGPMessageFromArmored(body)
 	if err != nil {
@@ -349,7 +286,6 @@ func sealed(body string) *pgp.PGPMessage {
 	return msg
 }
 
-// asFull is a raw message with its decrypted body, as a reader sees it.
 func asFull(m rawMessage, body string, sig pgphelper.VerifyResult) Full {
 	atts := make([]Attachment, 0, len(m.Attachments))
 	for _, a := range m.Attachments {
@@ -371,7 +307,6 @@ func asFull(m rawMessage, body string, sig pgphelper.VerifyResult) Full {
 	}
 }
 
-// senderAddress extracts the sender email from a raw message Sender map.
 func senderAddress(sender map[string]any) string {
 	if s, ok := sender["Address"].(string); ok {
 		return s
@@ -379,19 +314,6 @@ func senderAddress(sender map[string]any) string {
 	return ""
 }
 
-// senderKeyRing fetches and caches the keys a message body's signature is
-// verified against.
-//
-// Every key Proton holds for the sender goes in, retired ones included, because
-// an old message was signed with whichever key was current then - which is what
-// keys.Signing answers, and what separates it from keys.Published's narrower
-// question of what a secret may be sealed to.
-//
-// A key that cannot be reached or read is not a failure to show the message, so
-// it is logged rather than raised. What it costs the reader is the difference
-// between "this was not signed" and "nobody could check", which looks the same on
-// screen - so the log is the only thing that can tell them apart, and it says
-// which of the two happened.
 func (s *Service) senderKeyRing(ctx context.Context, email string) *keys.Signers {
 	if email == "" {
 		return nil
@@ -422,11 +344,6 @@ func (s *Service) fetchSenderKeyRing(ctx context.Context, email string) *keys.Si
 	return signers
 }
 
-// Read is one message, decrypted.
-//
-// A body that will not open fails the read rather than standing in for itself:
-// this is the one message somebody asked for, and text saying why it is absent
-// would go on to be quoted, exported and piped as though it were the message.
 func (s *Service) Read(ctx context.Context, id string) (*Full, error) {
 	raw, u, err := s.messageAndKeys(ctx, id)
 	if err != nil {
@@ -440,9 +357,6 @@ func (s *Service) Read(ctx context.Context, id string) (*Full, error) {
 	return &full, nil
 }
 
-// messageAndKeys reads a message and the keys it will be decrypted with at the
-// same time, which is every read this service does: the body is encrypted, so
-// one is useless without the other and neither is needed to ask for it.
 func (s *Service) messageAndKeys(ctx context.Context, id string) (*rawMessage, *keys.Unlocked, error) {
 	var raw *rawMessage
 	var fetchErr error
@@ -467,8 +381,6 @@ func (s *Service) fetchMessageRaw(ctx context.Context, id string) (*rawMessage, 
 	return &r.Message, nil
 }
 
-// AssertMessageKind probes the messages endpoint for an ID-shaped string and
-// returns *WrongTableError when the ID belongs to the conversations table.
 func (s *Service) AssertMessageKind(ctx context.Context, id string) error {
 	err := s.C.Decode(ctx, proton.Request{Method: "GET", Path: "/mail/v4/messages/" + id}, nil)
 	if err == nil {

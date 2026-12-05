@@ -89,7 +89,7 @@ proton mail conversations delete 5bH2mQxK
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -198,7 +198,7 @@ proton mail conversations label 'Quarterly numbers' --label Accounting
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
 | `--label string` | The label to attach or detach, by name or ID |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -279,7 +279,7 @@ proton mail conversations mark read --folder inbox --all
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -310,7 +310,7 @@ proton mail conversations mark unread 'Quarterly numbers'
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -343,7 +343,7 @@ proton mail conversations move --older-than 90d --folder inbox --into archive
 | `--has-attachments` | Match messages with attachments |
 | `--into string` | Destination folder, by name or ID |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -410,7 +410,7 @@ proton mail conversations snooze --unread --until 2026-04-17T09:00
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -442,7 +442,7 @@ proton mail conversations star 'Quarterly numbers'
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -474,7 +474,7 @@ proton mail conversations trash --from newsletter@example.com --older-than 90d
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -506,7 +506,7 @@ proton mail conversations unlabel 'Quarterly numbers' --label Accounting
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
 | `--label string` | The label to attach or detach, by name or ID |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -537,7 +537,7 @@ proton mail conversations unsnooze 5bH2mQxK
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -568,7 +568,7 @@ proton mail conversations unstar 'Quarterly numbers'
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--read` | Match read messages |
@@ -604,7 +604,7 @@ proton mail conversations update 5bH2mQxK --expires never
 | `--from string` | Match the sender's address |
 | `--has-attachments` | Match messages with attachments |
 | `--keyword string` | Match text in the subject, a name or an address, and in bodies once a mail index exists |
-| `--limit int` | Most messages to affect; 0 for no cap (default `150`) |
+| `--limit int` | Most conversations to affect; 0 for no cap (default `150`) |
 | `--newer-than string` | Match messages newer than DURATION |
 | `--older-than string` | Match messages older than DURATION (e.g. 30d, 2w, 1h) |
 | `--password-file string` | Read the account password from a file, or - for stdin |

@@ -60,7 +60,7 @@ func exportCmd() *cobra.Command {
 	format.Register(c)
 	dest.Register(c)
 	c.Flags().BoolVar(&noAttachments, "no-attachments", false, "Skip attachments, which is much faster")
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 

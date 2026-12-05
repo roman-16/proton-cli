@@ -134,14 +134,9 @@ var errUnreadableCopy = errors.New("calendar: the copy's file does not read back
 func (copyPart) compare(c *export.Copy, ledger *export.Ledger, cal Calendar, events []ical.VEvent) (calendarFile, bool, error) {
 	f := calendarFile{cal: cal}
 	want := copyDir + localfile.SafeName(cal.Name) + ".ics"
-	now, was, err := ledger.Place(fileKey(cal.ID), want)
+	now, err := ledger.Place(fileKey(cal.ID), want)
 	if err != nil {
 		return f, false, err
-	}
-	if was != "" && was != now && localfile.Exists(c.Path(was)) {
-		if err := os.Rename(c.Path(was), c.Path(now)); err != nil {
-			return f, false, err
-		}
 	}
 	before, err := os.ReadFile(c.Path(now))
 	present := err == nil

@@ -12,16 +12,6 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// Bitwarden exports JSON, or a zip holding that JSON and a folder of
-// attachments per item.
-//
-// A personal export files its items in folders; an organisation's files them in
-// collections and leaves every folder empty, so which of the two the file
-// carries decides which folder an item lands in. Either name is a path, with /
-// between the folders.
-
-// bitwardenAndroidApp is how Bitwarden writes an address that is not a website
-// at all but an app on a phone.
 const bitwardenAndroidApp = "androidapp://"
 
 type bitwardenFile struct {
@@ -80,9 +70,6 @@ type bitwardenSSHKey struct {
 	KeyFingerprint string `json:"keyFingerprint"`
 }
 
-// bitwardenIdentityFields are the fields of an address book entry. Bitwarden
-// keeps three lines of a street address and Pass keeps one, so those three are
-// joined rather than each overwriting the last.
 var bitwardenIdentityFields = map[string]func(*pb.ItemIdentity) *string{
 	"address1":       func(i *pb.ItemIdentity) *string { return &i.StreetAddress },
 	"address2":       func(i *pb.ItemIdentity) *string { return &i.StreetAddress },
@@ -103,8 +90,6 @@ var bitwardenIdentityFields = map[string]func(*pb.ItemIdentity) *string{
 	"username":       func(i *pb.ItemIdentity) *string { return &i.XHandle },
 }
 
-// bitwardenIdentityOrder is the order the fields are read in, so the three
-// address lines join in the order they were written.
 var bitwardenIdentityOrder = []string{
 	"firstName", "middleName", "lastName", "address1", "address2", "address3",
 	"city", "state", "postalCode", "country", "company", "email", "phone",
@@ -127,8 +112,6 @@ func readBitwarden(in source) (*Document, error) {
 	return readBitwardenJSON(in, raw, nil)
 }
 
-// readBitwardenZip reads the archive, whose items' attachments sit in a folder
-// named after the item.
 func readBitwardenZip(in source, z *zip.ReadCloser) (*Document, error) {
 	data := zipEntry(z, "data.json")
 	if data == nil {
@@ -158,14 +141,12 @@ func readBitwardenZip(in source, z *zip.ReadCloser) (*Document, error) {
 	return doc, nil
 }
 
-// bitwardenAttachmentOwner is the item a file in the archive belongs to.
 func bitwardenAttachmentOwner(path string) (string, bool) {
 	rest, found := strings.CutPrefix(strings.TrimPrefix(path, "/"), "attachments/")
 	if !found {
 		return "", false
 	}
 	id, name, found := strings.Cut(rest, "/")
-	// A file directly under a folder of the item's own, and nothing deeper.
 	if !found || name == "" || strings.Contains(name, "/") {
 		return "", false
 	}
@@ -182,8 +163,6 @@ func readBitwardenJSON(in source, raw []byte, attachments map[string][]File) (*D
 			Hint("export it again with encryption turned off.")
 	}
 
-	// An organisation's export files items in collections and leaves every
-	// folder empty, so the file says which of the two to follow by carrying it.
 	groups, byCollection := file.Folders, file.Collections != nil
 	if byCollection {
 		groups = *file.Collections
@@ -216,7 +195,6 @@ func readBitwardenJSON(in source, raw []byte, attachments map[string][]File) (*D
 	return doc, nil
 }
 
-// folderPath is a Bitwarden folder's name as the folders it names, from the top.
 func folderPath(name string) []string {
 	var out []string
 	for _, part := range strings.Split(name, "/") {
@@ -276,7 +254,7 @@ func bitwardenEntry(record bitwardenItem) (Entry, bool) {
 			}
 			*at(idn) = value
 		}
-		idn.ExtraSections = section("Extra fields", in.Fields, record.Name)
+		idn.ExtraSections = in.section("Extra fields", in.Fields)
 		in.Fields, in.Identity = nil, idn
 		return in.identity(), true
 	case 5:
@@ -286,16 +264,14 @@ func bitwardenEntry(record bitwardenItem) (Entry, bool) {
 		}
 		in.PrivateKey, in.PublicKey = key.PrivateKey, key.PublicKey
 		if key.KeyFingerprint != "" {
-			in.Sections = section("Extra fields",
-				[]Field{{Name: "Key fingerprint", Value: key.KeyFingerprint, Hidden: true}}, record.Name)
+			in.Sections = in.section("Extra fields",
+				[]Field{{Name: "Key fingerprint", Value: key.KeyFingerprint, Hidden: true}})
 		}
 		return in.sshKey(), true
 	}
 	return Entry{}, false
 }
 
-// bitwardenAutofillMode is the rule Pass fills an address under, from the one
-// Bitwarden matched it with.
 func bitwardenAutofillMode(match *int) pb.AutofillUrl_Mode {
 	if match == nil {
 		return pb.AutofillUrl_Default

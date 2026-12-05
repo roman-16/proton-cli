@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/roman-16/proton-cli/internal/errs"
 )
@@ -93,7 +94,6 @@ func Holds(path string, size int64, modified time.Time) bool {
 	if size >= 0 && fi.Size() != size {
 		return false
 	}
-	// FAT keeps a file's time in steps of two seconds.
 	gap := fi.ModTime().Sub(modified)
 	return gap < 2*time.Second && gap > -2*time.Second
 }
@@ -154,8 +154,12 @@ func splitExt(name string) (stem, ext string) {
 	return name[:i], name[i:]
 }
 
+const (
+	maxName = 120
+	maxExt  = 16
+)
+
 func SafeName(s string) string {
-	const maxLen = 120
 	var b strings.Builder
 	for _, r := range s {
 		switch {
@@ -166,8 +170,12 @@ func SafeName(s string) string {
 		}
 	}
 	out := strings.Join(strings.Fields(b.String()), " ")
-	if len(out) > maxLen {
-		out = strings.TrimSpace(out[:maxLen])
+	if len(out) > maxName {
+		stem, ext := splitExt(out)
+		if len(ext) > maxExt || strings.Contains(ext, " ") {
+			stem, ext = out, ""
+		}
+		out = strings.TrimRight(strings.TrimSpace(cut(stem, maxName-len(ext))), ".") + ext
 	}
 	// A trailing dot makes a file unopenable on Windows.
 	out = strings.TrimRight(out, ".")
@@ -175,6 +183,13 @@ func SafeName(s string) string {
 		return "download"
 	}
 	return out
+}
+
+func cut(s string, size int) string {
+	for size > 0 && !utf8.RuneStart(s[size]) {
+		size--
+	}
+	return s[:size]
 }
 
 func Exists(path string) bool {

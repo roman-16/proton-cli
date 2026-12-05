@@ -11,39 +11,14 @@ import (
 	"github.com/roman-16/proton-cli/internal/skip"
 )
 
-// Where a search is answered from.
-//
-// Proton answers a listing: a folder, a page, and the predicates its own index
-// holds. It cannot answer a question about a body, because it cannot read one,
-// so a search over bodies is answered here - from the copy on this machine, over
-// everything a filter can ask, and never from half of each.
-//
-// Which is why one index answers a whole search rather than the body half of
-// one. A --from that matched an address at Proton and a display name here would
-// mean two things on one command line, and a page cut by the server and filtered
-// here would report a total that counts rows it had already thrown away.
-
-// Coverage says where an answer came from and how much of the mailbox it saw.
 type Coverage struct {
-	// Indexed says the copy on this machine answered.
-	Indexed bool
-	// Have and Total are how much of the mailbox is indexed, and Partial says
-	// they differ - a build that has not finished has the newest mail and not
-	// the oldest, so a search over it is short at the far end.
+	Indexed     bool
 	Partial     bool
 	Have, Total int
-	// Bodies is how many of them the index holds the text of. An envelope is
-	// indexed in one page of a hundred and fifty and a body is a request of its
-	// own, so a mailbox is searchable by its senders and dates long before it is
-	// searchable by what it says.
-	Bodies int
-	// Stale says Proton could not describe what has happened to the mailbox, so
-	// the copy answered as it stands and nothing knows what it is missing.
-	Stale bool
+	Bodies      int
+	Stale       bool
 }
 
-// Search answers a question about messages: from the index when there is one,
-// and from Proton when there is not.
 func (s *Service) Search(ctx context.Context, opts ListOptions) ([]Message, int, Coverage, error) {
 	in, cover, ok := s.searchable(ctx, opts)
 	if !ok {
@@ -60,12 +35,6 @@ func (s *Service) Search(ctx context.Context, opts ListOptions) ([]Message, int,
 	return out, total, cover, nil
 }
 
-// SearchConversations is the same question about threads.
-//
-// A thread is its messages, so it is worked out from them rather than asked for
-// separately: what matches is any message of it, a read thread being one with
-// nothing unread in it, and what is shown about it is what its messages say -
-// which is the same thing Proton's own conversation listing is built from.
 func (s *Service) SearchConversations(ctx context.Context, opts ListOptions) ([]Conversation, int, Coverage, error) {
 	in, cover, ok := s.searchable(ctx, opts)
 	if !ok {
@@ -78,12 +47,6 @@ func (s *Service) SearchConversations(ctx context.Context, opts ListOptions) ([]
 	return page, total, cover, nil
 }
 
-// searchable reports whether the index answers this question, and what it holds.
-//
-// A question the server answers as well or better stays with the server: a page
-// of a folder is a page of a folder, and asking for one is not searching. What
-// brings a question here is a predicate over content, which is everything a
-// filter can say.
 func (s *Service) searchable(ctx context.Context, opts ListOptions) ([]stored, Coverage, bool) {
 	if !opts.Narrowed() || !s.Indexed() {
 		return nil, Coverage{}, false
@@ -107,10 +70,6 @@ func (s *Service) searchable(ctx context.Context, opts ListOptions) ([]stored, C
 	return in, cover, true
 }
 
-// bodiesIn is how many of the messages a search just read hold their text, which
-// is counted off the records rather than taken from the summary beside them: it
-// is what the answer was drawn from, and the one number a caveat about the
-// answer must not be wrong about.
 func bodiesIn(in []stored) int {
 	bodies := 0
 	for _, m := range in {
@@ -121,17 +80,6 @@ func bodiesIn(in []stored) int {
 	return bodies
 }
 
-// syncBeforeSearch brings the index up to date with the account before it is
-// asked anything, so an answer is never older than the command that asked for
-// it.
-//
-// Nothing else keeps it current: there is no background process, and a run of
-// `index update` is the same catch-up done deliberately. What it costs when
-// nothing has happened is one request and no reading of the index at all.
-//
-// A directory somebody else is writing to is left alone - whatever holds it is
-// keeping the index current anyway, and waiting for a build that takes hours
-// would make a search take hours.
 func (x *indexSession) syncBeforeSearch(ctx context.Context) {
 	lock, err := x.s.index.Claim()
 	if err != nil {
@@ -149,14 +97,13 @@ func (x *indexSession) syncBeforeSearch(ctx context.Context) {
 	}
 }
 
-// matching is every indexed message the filters describe.
 func matching(in []stored, opts ListOptions) []stored {
 	terms := search.Terms(opts.Keyword)
 	folder := opts.Folder
 	if folder == "" {
 		folder = labelInbox
 	}
-	after, before := bounds(opts)
+	first, last := bounds(opts)
 	now := time.Now().Unix()
 	out := make([]stored, 0, len(in))
 	for _, m := range in {
@@ -169,7 +116,7 @@ func matching(in []stored, opts ListOptions) []stored {
 		case opts.HasAttachments && m.Attachments == 0:
 		case opts.AddressID != "" && m.AddressID != opts.AddressID:
 		case opts.ID != "" && m.ID != opts.ID:
-		case after > 0 && m.Time < after, before > 0 && m.Time > before:
+		case !opts.After.IsZero() && m.Time < first, !opts.Before.IsZero() && m.Time > last:
 		case !search.Matches(terms, keywordFields(m)...):
 		case !search.Has(opts.From, m.SenderName, m.SenderAddress):
 		case !search.Has(opts.To, m.recipients()...):
@@ -181,28 +128,26 @@ func matching(in []stored, opts ListOptions) []stored {
 	return out
 }
 
-// keywordFields is everything --keyword looks in, which is everything a reader
-// would call part of the message.
 func keywordFields(m stored) []string {
 	return append([]string{m.Subject, m.SenderName, m.SenderAddress, m.Body}, m.recipients()...)
 }
 
-// bounds is the window a query names, as the seconds a message's own time is
-// compared against. Both named days are whole and both are included, which is
-// what --after and --before mean everywhere else.
-func bounds(opts ListOptions) (after, before int64) {
+func bounds(opts ListOptions) (first, last int64) {
 	if !opts.After.IsZero() {
-		after = startOfDay(opts.After).Unix()
+		first = opts.After.Unix()
+		if opts.After.Nanosecond() > 0 {
+			first++
+		}
 	}
 	if !opts.Before.IsZero() {
-		before = startOfDay(opts.Before).AddDate(0, 0, 1).Unix() - 1
+		last = opts.Before.Unix()
+		if opts.Before.Nanosecond() == 0 {
+			last--
+		}
 	}
-	return after, before
+	return first, last
 }
 
-// sortMessages puts the newest first, which is the order Proton answers in and
-// the order every listing of mail is read in. The message's own place in its
-// second decides a tie, so a page boundary falls in the same place twice.
 func sortMessages(msgs []stored) {
 	sort.SliceStable(msgs, func(i, j int) bool {
 		if msgs[i].Time != msgs[j].Time {
@@ -240,9 +185,6 @@ func orderThreads(threads []Conversation, opts ListOptions) {
 	}
 }
 
-// pageOf cuts the page the caller asked for out of the whole result and reports
-// how big the whole result was. A size of zero is all of it, as it is everywhere
-// a listing takes --limit.
 func pageOf[T any](rows []T, opts ListOptions) ([]T, int) {
 	total := len(rows)
 	if opts.PageSize <= 0 {
@@ -255,11 +197,6 @@ func pageOf[T any](rows []T, opts ListOptions) ([]T, int) {
 	return rows[start:min(start+opts.PageSize, total)], total
 }
 
-// threadsOf gathers the threads the matched messages belong to.
-//
-// Every message of a thread contributes to what the row says, including the ones
-// that did not match: a thread's subject is its newest message's, and its count
-// is how many messages it has, not how many matched.
 func threadsOf(all, matched []stored, listed string) []Conversation {
 	wanted := make(map[string]bool, len(matched))
 	order := make([]string, 0, len(matched))
@@ -283,7 +220,6 @@ func threadsOf(all, matched []stored, listed string) []Conversation {
 	return out
 }
 
-// thread is what a conversation row says, worked out from its messages.
 func thread(id string, msgs []stored, listed string) Conversation {
 	sortMessages(msgs)
 	c := Conversation{ID: id, NumMessages: len(msgs)}

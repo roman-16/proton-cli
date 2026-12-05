@@ -17,16 +17,6 @@ import (
 	"github.com/roman-16/proton-cli/internal/units"
 )
 
-// Mail brought over from another mailbox, which Proton calls Easy Switch.
-//
-// Proton does the fetching: it is given the other mailbox's address, server and
-// password, and connects outward from its own machines. So an import is not
-// something this command waits for - it is started here and runs for as long as
-// it takes, and everything else in this file is reading it, stopping it, picking
-// it up again, or taking it back.
-
-// defaultIMAPPort is where IMAP over TLS answers, and what is used for a server
-// somebody named without one.
 const defaultIMAPPort = 993
 
 func importsCmd() *cobra.Command {
@@ -57,8 +47,6 @@ func importColumns() []ui.Column[mailsvc.Import] {
 	}
 }
 
-// importSize is how much arrived, which Proton totals only once an import is
-// over: while one runs there is nothing true to put in the column.
 func importSize(i mailsvc.Import) string {
 	if i.Size == 0 {
 		return ""
@@ -143,8 +131,6 @@ func importsGetCmd() *cobra.Command {
 	}
 }
 
-// importFolders is the mapping as a person reads it: one folder of the other
-// mailbox per line, where it lands, and how far through it Proton is.
 func importFolders(i mailsvc.Import) string {
 	lines := make([]string, 0, len(i.Folders))
 	for _, f := range i.Folders {
@@ -204,21 +190,18 @@ func importsCreateCmd() *cobra.Command {
 			if label == "" {
 				label = mailsvc.ImportLabel(account, time.Now())
 			}
-			after, before := days.Days()
+			from, until := days.Window()
 			spec := mailsvc.ImportSpec{
 				Account: account, Password: secret, Server: server, Port: port,
 				AllowSelfSigned: selfSigned, Into: *address, Label: label, Skip: skip,
 			}
-			if !after.IsZero() {
-				spec.After = after.Unix()
+			if !from.IsZero() {
+				spec.After = from.Unix()
 			}
-			if !before.IsZero() {
-				spec.Before = before.AddDate(0, 0, 1).Unix()
+			if !until.IsZero() {
+				spec.Before = until.Unix()
 			}
 
-			// The server is in the account of the change rather than only in the
-			// record below it, because a dry run prints the account and no record,
-			// and where it would connect is what a dry run is for.
 			var started mailsvc.Import
 			if err := kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Created, Kind: "imports", Count: 1, Name: account,
@@ -261,9 +244,6 @@ func importsCreateCmd() *cobra.Command {
 	return c
 }
 
-// importInto is the address of this account the imported mail belongs to: the
-// one named, or the first one in full working order, which is the one Proton's
-// own client offers first.
 func importInto(c *kit.Invocation, ref string) (*mailsvc.Address, error) {
 	if ref != "" {
 		return c.App.Mail.ResolveAddress(c.Ctx, ref)
@@ -281,9 +261,6 @@ func importInto(c *kit.Invocation, ref string) (*mailsvc.Address, error) {
 		Hint(kit.Program + " mail settings addresses list")
 }
 
-// importServer is where Proton connects, which it knows for the providers it
-// has met. A provider that wants a sign-in in a browser still opens to an app
-// password, so it is said rather than refused.
 func importServer(c *kit.Invocation, account, server string, port int) (string, int, error) {
 	if server != "" {
 		if port == 0 {
@@ -388,13 +365,6 @@ func importsDeleteCmd() *cobra.Command {
 	}
 }
 
-// actOnImports resolves what a verb was pointed at, refuses what that verb
-// cannot act on, and does it.
-//
-// Each verb owns one half of the collection: what is running can be stopped and
-// picked up, and what is over can be undone and forgotten. So the half is what a
-// reference is resolved against, and a reference naming the other half is
-// answered with the verb that fits it rather than with "no such import".
 func actOnImports(c *kit.Invocation, action ui.Action, want importHalf, apply func(mailsvc.Import) error) error {
 	lookup := importLookup(c, want)
 	sel, err := kit.SelectFrom(c, "imports", importColumns(), lookup)
@@ -415,11 +385,8 @@ func actOnImports(c *kit.Invocation, action ui.Action, want importHalf, apply fu
 	})
 }
 
-// importHalf is the imports one verb can act on.
 type importHalf struct {
-	// name is what the half is called in a refusal.
-	name string
-	// holds reports whether an import is in it.
+	name  string
 	holds func(mailsvc.Import) bool
 }
 
@@ -439,8 +406,6 @@ var (
 	}
 )
 
-// importVerbFor is what acts on an import in the state it is in, which is what
-// a refusal offers instead of the verb that was typed.
 func importVerbFor(i mailsvc.Import) string {
 	switch {
 	case !i.Finished:
@@ -472,8 +437,6 @@ func importLookup(c *kit.Invocation, want importHalf) *kit.Lookup[mailsvc.Import
 	}
 }
 
-// importElsewhere turns "no such import" into the command that would have
-// worked, for a reference that names an import this verb cannot act on.
 func importElsewhere(c *kit.Invocation, err error, want importHalf) error {
 	var missing *errs.NotFound
 	if !errors.As(err, &missing) {

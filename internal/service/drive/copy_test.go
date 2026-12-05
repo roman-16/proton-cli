@@ -54,3 +54,36 @@ func TestATreeLandsUnderItsOwnTop(t *testing.T) {
 		t.Errorf("within = %q", got)
 	}
 }
+
+func TestAFileRenamedAndChangedLeavesNoCopyBehind(t *testing.T) {
+	c, err := export.Open(filepath.Join(t.TempDir(), "copy"), "user-1", "you@proton.me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	l, err := c.Ledger(export.AppDrive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := "drive/My files/Reports/Q3.pdf"
+	if err := os.MkdirAll(filepath.Dir(c.Path(was)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(c.Path(was), []byte("draft"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Put(export.Entry{ID: "link-1", Version: "rev-1", Path: was, Want: was}); err != nil {
+		t.Fatal(err)
+	}
+	renamed := "drive/My files/Reports/Q3 final.pdf"
+	if got, err := (copyPart{}).held(c, l, "link-1", "rev-2", renamed); err != nil || got != owes {
+		t.Fatalf("a renamed and changed file = %v, %v; want it owed", got, err)
+	}
+	now, err := l.Place("link-1", renamed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if now != renamed || localfile.Exists(c.Path(was)) || !localfile.Exists(c.Path(now)) {
+		t.Errorf("placed at %q; the old copy is still at %q: %v", now, was, localfile.Exists(c.Path(was)))
+	}
+}

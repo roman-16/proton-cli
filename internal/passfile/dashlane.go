@@ -9,15 +9,6 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// Dashlane exports either a zip of one CSV per kind of item, or a single CSV of
-// whichever kind you asked for.
-//
-// The single file says nowhere what is in it, so the columns it has are what
-// decide: only its logins have a password column, only its payments have a card
-// number, and so on.
-
-// dashlaneKinds are the files in the zip, the columns that identify a bare CSV
-// of that kind, and what to make of a row.
 var dashlaneKinds = []struct {
 	file    string
 	columns []string
@@ -49,8 +40,6 @@ var dashlaneIdentityFields = map[string]func(*pb.ItemIdentity) *string{
 	"zip":           func(i *pb.ItemIdentity) *string { return &i.ZipOrPostalCode },
 }
 
-// dashlaneNumbered is what the number column of an identity means, which depends
-// on what kind of document the row is about.
 var dashlaneNumbered = map[string]func(*pb.ItemIdentity) *string{
 	"license":         func(i *pb.ItemIdentity) *string { return &i.LicenseNumber },
 	"passport":        func(i *pb.ItemIdentity) *string { return &i.PassportNumber },
@@ -70,8 +59,6 @@ func readDashlane(in source) (*Document, error) {
 	if err != nil {
 		return nil, notThisFormat(in, "dashlane")
 	}
-	// A single CSV says nowhere which kind of item it holds, so the columns are
-	// what decide.
 	for _, kind := range dashlaneKinds {
 		if !t.has(kind.columns...) {
 			continue
@@ -176,8 +163,6 @@ func dashlanePersonalInfo(r row) Entry {
 	return item{Name: name, Identity: dashlaneIdentity(r)}.identity()
 }
 
-// dashlaneIDName says what kind of document an identity row is about, since the
-// row itself has no title.
 func dashlaneIDName(r row) string {
 	kinds := map[string]string{
 		"card":            "ID Card",
@@ -206,9 +191,9 @@ func dashlaneIdentity(r row) *pb.ItemIdentity {
 		case ok:
 			*at(idn) = number
 		case kind == "card":
-			idn.ExtraContactDetails = extraFields([]Field{{Name: "ID Card number", Value: number}}, "")
+			idn.ExtraContactDetails = []*pb.ExtraField{textField("ID Card number", number)}
 		case kind == "tax_number":
-			idn.ExtraContactDetails = extraFields([]Field{{Name: "Tax number", Value: number}}, "")
+			idn.ExtraContactDetails = []*pb.ExtraField{textField("Tax number", number)}
 		}
 	}
 	if kind == "company" {

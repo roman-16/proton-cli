@@ -290,7 +290,7 @@ func moveCmd() *cobra.Command {
 	c.Flags().StringVar(&into, "into", "", "Destination folder, by name or ID")
 	_ = c.MarkFlagRequired("into")
 	completeMoveTargets(c)
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 
@@ -334,7 +334,7 @@ func labelVerb(use, short string, action ui.Action,
 	}
 	c.Flags().StringVar(&label, "label", "", "The label to attach or detach, by name or ID")
 	_ = c.MarkFlagRequired("label")
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 
@@ -368,7 +368,7 @@ func starVerb(use, short string, action ui.Action, apply func(*kit.Invocation, [
 			}, func() ([]mailsvc.Refused, error) { return apply(c, sel.IDs) })
 		}),
 	}
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 
@@ -453,7 +453,7 @@ func markVerb(use, short string, action ui.Action, apply func(*kit.Invocation, [
 			}, func() ([]mailsvc.Refused, error) { return apply(c, sel.IDs) })
 		}),
 	}
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 
@@ -473,7 +473,7 @@ func trashCmd() *cobra.Command {
 			}, func() ([]mailsvc.Refused, error) { return c.App.Mail.Trash(c.Ctx, sel.IDs) })
 		}),
 	}
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 
@@ -493,7 +493,7 @@ func deleteCmd() *cobra.Command {
 			}, func() ([]mailsvc.Refused, error) { return c.App.Mail.Delete(c.Ctx, sel.IDs) })
 		}),
 	}
-	f.register(c)
+	f.register(c, "messages")
 	return c
 }
 
@@ -684,7 +684,7 @@ func updateCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&expires, "expires", "",
 		"Delete them after DURATION (e.g. 7d, 24h), or never")
-	f.register(c)
+	f.register(c, "messages")
 	// Proton guards this endpoint behind an elevated session and grants that only
 	// for another SRP exchange, so the command carries what it can answer with.
 	reauth.Declare(c)

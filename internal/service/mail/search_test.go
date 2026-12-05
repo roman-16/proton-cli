@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-// indexed is a message as the index holds it, for the tests below.
 func indexed(id, subject, body string, at int64, labels ...string) stored {
 	return stored{
 		ID: id, ConversationID: "thread-" + id, Subject: subject, Body: body, Opened: true,
@@ -27,8 +26,6 @@ func ids(msgs []stored) []string {
 	return out
 }
 
-// A keyword reaches the body, which is the whole reason the index exists: this
-// is the question Proton answers "no such message" to.
 func TestAKeywordSearchesTheBody(t *testing.T) {
 	in := []stored{
 		indexed("a", "The north trail is open again", "your parking permit is enclosed", 100, labelInbox),
@@ -40,8 +37,6 @@ func TestAKeywordSearchesTheBody(t *testing.T) {
 	}
 }
 
-// Words are matched one at a time and a quoted run as a phrase, which is the
-// difference between "both of these appear" and "this is what it says".
 func TestWordsMatchApartAndAPhraseMatchesTogether(t *testing.T) {
 	in := []stored{
 		indexed("a", "The north trail is open again", "your parking permit is enclosed", 100, labelInbox),
@@ -55,8 +50,6 @@ func TestWordsMatchApartAndAPhraseMatchesTogether(t *testing.T) {
 	}
 }
 
-// A message is in a folder or it is not, and a folder is the one filter that
-// answers with a whole mailbox when it is All Mail.
 func TestAFolderNarrowsToWhatCarriesItsLabel(t *testing.T) {
 	in := []stored{
 		indexed("a", "One", "", 100, labelInbox),
@@ -70,8 +63,6 @@ func TestAFolderNarrowsToWhatCarriesItsLabel(t *testing.T) {
 	}
 }
 
-// --from matches the display name as well as the address, which is what an
-// index can answer and the server cannot.
 func TestFromMatchesTheNameAsWellAsTheAddress(t *testing.T) {
 	in := []stored{indexed("a", "One", "", 100, labelInbox)}
 	if got := matching(in, ListOptions{From: "Jane Roe"}); len(got) != 1 {
@@ -85,9 +76,6 @@ func TestFromMatchesTheNameAsWellAsTheAddress(t *testing.T) {
 	}
 }
 
-// A message that has expired is gone from the account, so it is gone from an
-// answer - the index is a copy, and a copy that answers with what no longer
-// exists is worse than no copy.
 func TestAnExpiredMessageIsNotAnAnswer(t *testing.T) {
 	gone := indexed("a", "One", "", 100, labelInbox)
 	gone.Expires = time.Now().Add(-time.Hour).Unix()
@@ -100,9 +88,7 @@ func TestAnExpiredMessageIsNotAnAnswer(t *testing.T) {
 	}
 }
 
-// Both named days are included whole, which is what --after and --before mean
-// everywhere else in the CLI.
-func TestTheDayBoundsIncludeBothDays(t *testing.T) {
+func TestTheWindowIncludesItsFirstMomentAndEndsBeforeItsLast(t *testing.T) {
 	day := func(s string) time.Time {
 		at, err := time.ParseInLocation("2006-01-02", s, time.Local)
 		if err != nil {
@@ -123,14 +109,19 @@ func TestTheDayBoundsIncludeBothDays(t *testing.T) {
 		indexed("last", "One", "", at("2026-04-17 23:58"), labelInbox),
 		indexed("late", "One", "", at("2026-04-18 00:02"), labelInbox),
 	}
-	got := matching(in, ListOptions{Subject: "One", After: day("2026-04-15"), Before: day("2026-04-17")})
+	got := matching(in, ListOptions{Subject: "One", After: day("2026-04-15"), Before: day("2026-04-18")})
 	if len(got) != 2 || got[0].ID != "first" || got[1].ID != "last" {
 		t.Errorf("matched %v, want both named days included whole", ids(got))
 	}
+	cut := time.Unix(at("2026-04-17 23:58"), 0).Add(time.Minute / 2)
+	if got := matching(in, ListOptions{Subject: "One", Before: cut}); len(got) != 3 || got[2].ID != "last" {
+		t.Errorf("older than %s matched %v, want what came before it", cut, ids(got))
+	}
+	if got := matching(in, ListOptions{Subject: "One", After: cut}); len(got) != 1 || got[0].ID != "late" {
+		t.Errorf("newer than %s matched %v, want what came after it", cut, ids(got))
+	}
 }
 
-// The newest is first, and a page is cut out of the whole result - so the total
-// counts everything that matched rather than what fitted on the page.
 func TestAPageIsCutFromTheNewestFirst(t *testing.T) {
 	in := []stored{
 		indexed("old", "One", "", 100, labelInbox),
@@ -156,9 +147,6 @@ func TestAPageIsCutFromTheNewestFirst(t *testing.T) {
 	}
 }
 
-// A thread is found by any of its messages, and what the row says comes from
-// all of them: a search for a word in the reply still says how long the thread
-// is and who is in it.
 func TestAThreadIsFoundByAnyOfItsMessages(t *testing.T) {
 	first := indexed("a", "Quarterly numbers", "here are the numbers", 100, labelInbox)
 	first.ConversationID = "thread"
@@ -185,11 +173,8 @@ func TestAThreadIsFoundByAnyOfItsMessages(t *testing.T) {
 	}
 }
 
-// A star is a label, so a starred question is asked of the starred label and
-// narrowed here - and Proton's own listing has no starred predicate to send.
-//
-// The page is cut after the narrowing, which is the whole point: a page cut
-// first would show three rows of a folder's fifty and count the fifty.
+// Proton's listing has no starred predicate to send, so a starred question is
+// asked of the starred label and narrowed here.
 func TestStarredIsAskedAsTheLabelItIs(t *testing.T) {
 	inbox := []Message{
 		{ID: "a", Labels: []string{labelInbox, labelStarred}},
@@ -220,7 +205,6 @@ func TestStarredIsAskedAsTheLabelItIs(t *testing.T) {
 		t.Fatalf("got %d of %d, want the two starred messages in the inbox", len(rows), total)
 	}
 
-	// Without a folder beside it, everything starred answers.
 	rows, total, err = starredOnly(t.Context(), ListOptions{Starred: true, Folder: labelAllMail}, list, labels)
 	if err != nil {
 		t.Fatalf("starredOnly: %v", err)

@@ -1,6 +1,7 @@
 package passfile
 
 import (
+	"errors"
 	"net/url"
 	"strings"
 
@@ -8,11 +9,6 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// item is what a reader found, before it is turned into the item Pass stores.
-//
-// One struct carries every kind because the readers fill the same few things
-// whatever they are reading, and each builder takes only the fields its kind
-// has.
 type item struct {
 	Name       string
 	Note       string
@@ -26,10 +22,7 @@ type item struct {
 	Password string
 	TOTP     string
 	URLs     []string
-	// Modes are the rules that decide when an address fills, for the managers
-	// that keep one per address. An address with no rule of its own fills
-	// wherever it matches, which is what Pass does with every other file.
-	Modes map[string]pb.AutofillUrl_Mode
+	Modes    map[string]pb.AutofillUrl_Mode
 
 	Holder string
 	Number string
@@ -46,9 +39,10 @@ type item struct {
 	Identity *pb.ItemIdentity
 	Sections []*pb.CustomSection
 	Alias    string
+
+	lost []string
 }
 
-// Field is a custom field on an item.
 type Field struct {
 	Name   string
 	Value  string
@@ -60,13 +54,14 @@ func (in item) entry(kind string, content *pb.Content) Entry {
 	out := &pb.Item{
 		Metadata:    &pb.Metadata{Name: in.Name, Note: in.Note},
 		Content:     content,
-		ExtraFields: extraFields(in.Fields, in.Name),
+		ExtraFields: in.extraFields(in.Fields),
 	}
 	return Entry{
 		Item: out, Kind: kind, Name: in.Name,
 		Trashed:    in.Trashed,
 		CreateTime: in.CreateTime, ModifyTime: in.ModifyTime,
 		AliasEmail: in.Alias,
+		LostTOTP:   in.lost,
 	}
 }
 
@@ -77,7 +72,7 @@ func (in item) login() Entry {
 		ItemEmail:    in.Email,
 		ItemUsername: in.Username,
 		Password:     in.Password,
-		TotpUri:      totpURI(in.TOTP, in.Name),
+		TotpUri:      in.totpURI(in.TOTP),
 	}
 	rules := make([]URLRule, 0, len(urls))
 	for _, u := range urls {
@@ -131,34 +126,33 @@ func (in item) custom() Entry {
 	return in.entry("custom", &pb.Content{Content: &pb.Content_Custom{Custom: &pb.ItemCustom{Sections: in.Sections}}})
 }
 
-func extraFields(fields []Field, label string) []*pb.ExtraField {
+func (in *item) extraFields(fields []Field) []*pb.ExtraField {
 	var out []*pb.ExtraField
 	for _, f := range fields {
 		if f.Name == "" && f.Value == "" {
 			continue
 		}
-		out = append(out, extraField(f, label))
+		out = append(out, in.extraField(f))
 	}
 	return out
 }
 
-func extraField(f Field, label string) *pb.ExtraField {
-	out := &pb.ExtraField{FieldName: f.Name}
+func (in *item) extraField(f Field) *pb.ExtraField {
 	switch {
 	case f.TOTP:
-		out.Content = &pb.ExtraField_Totp{Totp: &pb.ExtraTotp{TotpUri: totpURI(f.Value, label)}}
+		return &pb.ExtraField{FieldName: f.Name, Content: &pb.ExtraField_Totp{Totp: &pb.ExtraTotp{TotpUri: in.totpURI(f.Value)}}}
 	case f.Hidden:
-		out.Content = &pb.ExtraField_Hidden{Hidden: &pb.ExtraHiddenField{Content: f.Value}}
-	default:
-		out.Content = &pb.ExtraField_Text{Text: &pb.ExtraTextField{Content: f.Value}}
+		return &pb.ExtraField{FieldName: f.Name, Content: &pb.ExtraField_Hidden{Hidden: &pb.ExtraHiddenField{Content: f.Value}}}
 	}
-	return out
+	return textField(f.Name, f.Value)
 }
 
-// section gathers fields under a heading, which is where the kinds that have
-// sections keep what does not fit their own fields.
-func section(name string, fields []Field, label string) []*pb.CustomSection {
-	built := extraFields(fields, label)
+func textField(name, value string) *pb.ExtraField {
+	return &pb.ExtraField{FieldName: name, Content: &pb.ExtraField_Text{Text: &pb.ExtraTextField{Content: value}}}
+}
+
+func (in *item) section(name string, fields []Field) []*pb.CustomSection {
+	built := in.extraFields(fields)
 	if len(built) == 0 {
 		return nil
 	}
@@ -174,11 +168,6 @@ func named(name, fallback, unnamed string) string {
 	return unnamed
 }
 
-// identifier splits the one field most managers have into the two Pass keeps.
-//
-// Pass stores the address and the user name apart, and every other manager
-// stores whichever one the site asked for in a single column, so the shape of
-// the value is the only thing that can tell them apart.
 func identifier(value string) (email, username string) {
 	value = strings.TrimSpace(value)
 	if isEmail(value) {
@@ -222,18 +211,18 @@ func hostOf(urls []string) string {
 	return ""
 }
 
-// totpURI is the shape Pass stores a TOTP secret in.
-//
-// Managers export either a whole otpauth:// URI or the bare secret, and Pass
-// takes a URI, so a bare secret is given the defaults every authenticator
-// assumes. A secret that is not a secret at all is dropped rather than stored as
-// something that will never produce a code.
-func totpURI(value, label string) string {
+func (in *item) totpURI(value string) string {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return ""
 	}
 	if _, err := otp.Parse(value); err != nil {
+		reason := err.Error()
+		var unreadable *otp.Unreadable
+		if errors.As(err, &unreadable) {
+			reason = unreadable.Reason
+		}
+		in.lost = append(in.lost, reason)
 		return ""
 	}
 	if strings.HasPrefix(strings.ToLower(value), "otpauth:") {
@@ -241,11 +230,12 @@ func totpURI(value, label string) string {
 	}
 	secret := strings.Map(func(r rune) rune {
 		switch r {
-		case ' ', '-', '_', '\t', '\n':
+		case ' ', '-', '_', '\t', '\n', '=':
 			return -1
 		}
 		return r
 	}, value)
+	label := in.Name
 	if label == "" {
 		label = "Proton Pass"
 	}

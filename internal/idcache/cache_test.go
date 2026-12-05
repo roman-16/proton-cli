@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -60,14 +61,35 @@ func TestSaveKeepsOneEntryPerThing(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := refs(c.load())
-	want := []string{"a", "b", "c"}
+	want := []string{"b", "c", "a"}
 	if !equalSlice(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
 
-// The same reference in two collections is two things: an attachment listing
-// shows the message it came from, and neither entry may swallow the other.
+func TestAReferenceShownAgainOutlivesThePrune(t *testing.T) {
+	c := newTestCache(t)
+	if err := c.Save(mail("shown-again")...); err != nil {
+		t.Fatal(err)
+	}
+	seed := make([]Entry, MaxEntries-1)
+	for i := range seed {
+		seed[i] = Entry{Collection: "mail messages", Ref: fmt.Sprintf("seed-%05d", i)}
+	}
+	if err := c.Save(seed...); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Save(mail("shown-again", "new-entry")...); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.Resolve("shown-again"); err != nil || got != "shown-again" {
+		t.Errorf("Resolve = %q, %v; want the reference just shown", got, err)
+	}
+	if got := c.Candidates("mail messages", "shown"); len(got) == 0 || !strings.HasPrefix("shown-again", got[0].Value) {
+		t.Errorf("Candidates = %v, want the reference just shown first", values(got))
+	}
+}
+
 func TestSaveKeepsTheSameRefInTwoCollections(t *testing.T) {
 	c := newTestCache(t)
 	if err := c.Save(
@@ -81,8 +103,6 @@ func TestSaveKeepsTheSameRefInTwoCollections(t *testing.T) {
 	}
 }
 
-// Seeing something again is how a handle arrives: the listing that showed only
-// an ID leaves one entry, and the listing that showed a name fills it in.
 func TestSavePrefersTheNewestReading(t *testing.T) {
 	c := newTestCache(t)
 	_ = c.Save(Entry{Collection: "mail messages", Ref: "a"})
@@ -146,8 +166,6 @@ func TestResolveExactMatch(t *testing.T) {
 	}
 }
 
-// A compound reference is stored as the one token that was printed, and either
-// half of it answers to its own short form.
 func TestResolveFindsEitherHalfOfACompoundReference(t *testing.T) {
 	c := newTestCache(t)
 	_ = c.Save(Entry{Collection: "calendar events", Ref: "cal12345xyz/evt67890abc"})
@@ -165,8 +183,6 @@ func TestResolveFindsEitherHalfOfACompoundReference(t *testing.T) {
 	}
 }
 
-// Every event in one calendar carries that calendar's ID, so the same half is
-// seen over and over. That is one thing, not a hundred candidates.
 func TestResolveDoesNotCallARepeatedHalfAmbiguous(t *testing.T) {
 	c := newTestCache(t)
 	_ = c.Save(
@@ -239,8 +255,6 @@ func TestCandidatesAreFilteredByWhatWasTyped(t *testing.T) {
 	}
 }
 
-// Eight characters is what a listing prints, but a full ID pasted from a script
-// is longer than that, and the completion has to grow rather than shrink it.
 func TestCandidatesOfferTheWholeRefOnceMoreThanEightIsTyped(t *testing.T) {
 	c := newTestCache(t)
 	_ = c.Save(mail("abc12345xyzlonger")...)
@@ -260,7 +274,6 @@ func TestCandidatesSeeOnlyTheirOwnCollection(t *testing.T) {
 	}
 }
 
-// The listing just run is the one being typed against, so it comes first.
 func TestCandidatesAreNewestFirst(t *testing.T) {
 	c := newTestCache(t)
 	_ = c.Save(mail("aaaa1111older")...)
@@ -297,8 +310,6 @@ func TestLoadUnreadableFileIsEmpty(t *testing.T) {
 }
 
 func TestSaveAtomicWrite(t *testing.T) {
-	// The on-disk format is a JSON array of entries, so an external tool can
-	// read it directly.
 	c := newTestCache(t)
 	_ = c.Save(Entry{Collection: "mail messages", Ref: "a", Handles: []string{"Invoice"}})
 	data, err := os.ReadFile(c.path)
@@ -323,7 +334,6 @@ func TestClear(t *testing.T) {
 	if got := c.load(); len(got) != 0 {
 		t.Errorf("expected empty after Clear, got %v", got)
 	}
-	// Clearing a missing file is fine.
 	if err := c.Clear(); err != nil {
 		t.Errorf("Clear on missing file errored: %v", err)
 	}

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/roman-16/proton-cli/internal/errs"
 )
 
-// width stands for the widest page an endpoint serves, which is what every
-// listing Proton caps is capped at.
 const width = 150
 
 func TestAllReadsEveryPageInOrder(t *testing.T) {
@@ -31,7 +31,6 @@ func TestAllReadsEveryPageInOrder(t *testing.T) {
 	}
 }
 
-// A short page is the end, so a collection that fits in one is one request.
 func TestAllStopsOnAShortPage(t *testing.T) {
 	calls := 0
 	got, err := All(context.Background(), func(_ context.Context, _ int) ([]int, bool, error) {
@@ -50,8 +49,6 @@ func TestAllStopsOnAShortPage(t *testing.T) {
 	}
 }
 
-// A page that fills exactly asks once more, because a full page is the only
-// thing an endpoint without a "more" flag says, and it may have been the last.
 func TestAllAsksAgainAfterAFullPage(t *testing.T) {
 	pages := [][]int{{0, 1}, {}}
 	calls := 0
@@ -71,8 +68,6 @@ func TestAllAsksAgainAfterAFullPage(t *testing.T) {
 	}
 }
 
-// Half a collection is not an answer, so a failed page fails the walk rather
-// than returning what was read before it.
 func TestAllFailsWholeOnAFailedPage(t *testing.T) {
 	boom := errors.New("boom")
 	got, err := All(context.Background(), func(_ context.Context, page int) ([]int, bool, error) {
@@ -103,8 +98,6 @@ func TestPagesStopsWhenTheCallerIsDone(t *testing.T) {
 	}
 }
 
-// A cancelled walk stops rather than working through the pages it was told to
-// abandon.
 func TestPagesHonoursCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	calls := 0
@@ -121,18 +114,24 @@ func TestPagesHonoursCancellation(t *testing.T) {
 	}
 }
 
-// An endpoint that never stops claiming more still ends the request.
-func TestPagesGivesUpOnAnEndlessCollection(t *testing.T) {
+func TestPagesFailsOnACollectionThatNeverEnds(t *testing.T) {
 	calls := 0
 	err := Pages(context.Background(), func(_ context.Context, _ int) (bool, error) {
 		calls++
 		return true, nil
 	})
-	if err != nil {
-		t.Fatalf("pages: %v", err)
+	var problem *errs.Problem
+	if !errors.As(err, &problem) {
+		t.Fatalf("pages: %v, want a problem saying the answer is incomplete", err)
 	}
 	if calls != pageLimit {
 		t.Errorf("asked %d times, want %d", calls, pageLimit)
+	}
+	rows, total, err := Window(context.Background(), 0, 0, width, func(_ context.Context, _, size int) ([]int, int, error) {
+		return make([]int, size), pageLimit * width * 2, nil
+	})
+	if err == nil {
+		t.Errorf("Window returned %d of %d rows as a whole answer", len(rows), total)
 	}
 }
 
@@ -148,9 +147,6 @@ func TestFullReadsAFilledPageAsMore(t *testing.T) {
 	}
 }
 
-// server stands in for a collection of that many rows, answering a page the way
-// Proton does: never more than width rows, and the total whatever the page
-// holds.
 type server struct {
 	rows  int
 	asked [][2]int
@@ -175,20 +171,14 @@ func TestWindowReadsTheReadersPageNotProtons(t *testing.T) {
 		want       []int
 		requests   int
 	}{
-		// An ordinary page is one page Proton can cut itself, so it stays one
-		// request however many rows are behind it.
 		{"a page Proton serves", 4812, 0, 25, seq(0, 25), 1},
 		{"a later page Proton serves", 4812, 3, 25, seq(75, 100), 1},
 		{"exactly Proton's width", 4812, 1, width, seq(150, 300), 1},
-		// Wider than Proton serves: composed from its pages and cut down, so
-		// the reader gets the number they asked for.
 		{"wider than Proton serves", 4812, 0, 500, seq(0, 500), 4},
 		{"a later wide page", 4812, 1, 200, seq(200, 400), 2},
-		// The whole collection, which is what a size of zero means.
 		{"everything", 380, 0, 0, seq(0, 380), 3},
 		{"everything, exactly filling Proton's pages", 300, 0, 0, seq(0, 300), 3},
 		{"everything of nothing", 0, 0, 0, nil, 1},
-		// A page past the end is empty rather than short of what came before.
 		{"past the end", 380, 2, 500, nil, 1},
 		{"a short last page", 380, 1, 200, seq(200, 380), 2},
 	} {
@@ -210,9 +200,6 @@ func TestWindowReadsTheReadersPageNotProtons(t *testing.T) {
 	}
 }
 
-// An endpoint narrower than another's is read at its own width, so a listing
-// capped at ten costs ten requests for a hundred rows rather than one that the
-// server would refuse.
 func TestWindowAsksAtTheEndpointsOwnWidth(t *testing.T) {
 	srv := &server{rows: 25}
 	got, _, err := Window(context.Background(), 0, 0, 10, srv.fetch)
@@ -229,8 +216,6 @@ func TestWindowAsksAtTheEndpointsOwnWidth(t *testing.T) {
 	}
 }
 
-// Half a listing presented as a whole one is a wrong answer, so a page that
-// fails fails the call.
 func TestWindowFailsWholeWhenAPageFails(t *testing.T) {
 	boom := errors.New("boom")
 	_, _, err := Window(context.Background(), 0, 0, width, func(_ context.Context, page, _ int) ([]int, int, error) {

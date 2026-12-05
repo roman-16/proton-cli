@@ -15,13 +15,6 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// 1Password exports either a .1pux, which is a zip holding one JSON document and
-// the attachments, or a .1pif, which is one JSON object per line with separator
-// lines between them.
-//
-// Both keep an item's fields in sections, each field a single-key object whose
-// key says what kind of value it is.
-
 const onePasswordEntrySeparator = "***"
 
 type onePasswordFile struct {
@@ -82,8 +75,6 @@ type onePasswordFileRef struct {
 	FileName   string `json:"fileName"`
 }
 
-// onePasswordIdentityFields are the fields of an identity, which 1Password keeps
-// in three sections it always names the same way.
 var onePasswordIdentityFields = map[string]func(*pb.ItemIdentity) *string{
 	"address1":  func(i *pb.ItemIdentity) *string { return &i.StreetAddress },
 	"birthdate": func(i *pb.ItemIdentity) *string { return &i.Birthdate },
@@ -105,8 +96,6 @@ var onePasswordIdentityFields = map[string]func(*pb.ItemIdentity) *string{
 	"zip":       func(i *pb.ItemIdentity) *string { return &i.ZipOrPostalCode },
 }
 
-// onePasswordWiFiFields are the fields of a network, which are not in a section
-// of their own and so are found by name wherever they sit.
 var onePasswordWiFiFields = []string{"network_name", "wireless_password", "wireless_security"}
 
 func readOnePassword(in source) (*Document, error) {
@@ -126,8 +115,6 @@ func readOnePassword(in source) (*Document, error) {
 	return doc, nil
 }
 
-// readOnePasswordArchive reads a .1pux, or a zip holding a .1pif export and the
-// files that went with it.
 func readOnePasswordArchive(in source, z *zip.ReadCloser) (*Document, error) {
 	files := map[string]File{}
 	for _, f := range z.File {
@@ -199,10 +186,8 @@ func readOnePasswordPUX(in source, raw []byte, files map[string]File) (*Document
 func onePasswordEntry(record onePasswordItem) Entry {
 	fields, totp := onePasswordFields(record.Details.Sections)
 	in := item{
-		Name: record.Overview.Title,
-		Note: record.Details.NotesPlain,
-		// 1Password calls an item you put away archived, which is what Pass
-		// calls the trash.
+		Name:       record.Overview.Title,
+		Note:       record.Details.NotesPlain,
 		Trashed:    record.State == "archived",
 		CreateTime: record.CreatedAt,
 		ModifyTime: record.UpdatedAt,
@@ -245,7 +230,7 @@ func onePasswordEntry(record onePasswordItem) Entry {
 				extra = append(extra, f)
 			}
 		}
-		in.Sections = section("OpenSSH", extra, in.Name)
+		in.Sections = in.section("OpenSSH", extra)
 		return in.sshKey()
 	case "109":
 		wifi := onePasswordSectionFields(record.Details.Sections)
@@ -260,14 +245,12 @@ func onePasswordEntry(record onePasswordItem) Entry {
 			in.URLs, in.Modes = onePasswordURLs(record.Overview)
 			return in.login()
 		}
-		in.Sections = onePasswordSections(record.Details.Sections)
+		in.Sections = in.onePasswordSections(record.Details.Sections)
 		in.Fields = nil
 		return in.custom()
 	}
 }
 
-// onePasswordURLs are the addresses an item carries, the first of them the one
-// 1Password calls primary.
 func onePasswordURLs(overview onePasswordOverview) ([]string, map[string]pb.AutofillUrl_Mode) {
 	modes := map[string]pb.AutofillUrl_Mode{}
 	var urls []string
@@ -296,8 +279,6 @@ func onePasswordLoginField(record onePasswordItem, designation string) string {
 	return out
 }
 
-// onePasswordFields turns an item's sections into custom fields, and picks out
-// the one-time code, which Pass keeps on the item itself.
 func onePasswordFields(sections []onePasswordSection) ([]Field, string) {
 	var out []Field
 	var totp string
@@ -317,9 +298,7 @@ func onePasswordFields(sections []onePasswordSection) ([]Field, string) {
 	return out, totp
 }
 
-// onePasswordSections keeps the item's own grouping, which is what a custom item
-// is made of.
-func onePasswordSections(sections []onePasswordSection) []*pb.CustomSection {
+func (in *item) onePasswordSections(sections []onePasswordSection) []*pb.CustomSection {
 	var out []*pb.CustomSection
 	for _, s := range sections {
 		var fields []Field
@@ -332,13 +311,11 @@ func onePasswordSections(sections []onePasswordSection) []*pb.CustomSection {
 		if name == "" {
 			name = "Untitled"
 		}
-		out = append(out, section(name, fields, "")...)
+		out = append(out, in.section(name, fields)...)
 	}
 	return out
 }
 
-// onePasswordFieldOf reads one field: its single key says what kind of value it
-// holds, and a few kinds are not fields at all.
 func onePasswordFieldOf(f onePasswordField) (Field, string) {
 	for _, key := range sortedKeys(f.Value) {
 		if slices.Contains(onePasswordWiFiFields, f.ID) || key == "file" || key == "sshKey" {
@@ -357,7 +334,6 @@ func onePasswordFieldOf(f onePasswordField) (Field, string) {
 	return Field{}, ""
 }
 
-// onePasswordValue renders whatever a field holds as text.
 func onePasswordValue(key string, raw json.RawMessage) string {
 	switch key {
 	case "date":
@@ -377,8 +353,6 @@ func onePasswordValue(key string, raw json.RawMessage) string {
 	if err := json.Unmarshal(raw, &number); err == nil {
 		return number.String()
 	}
-	// A value 1Password nests one level deeper, of which the first entry is the
-	// one it shows.
 	nested := map[string]json.RawMessage{}
 	if err := json.Unmarshal(raw, &nested); err != nil {
 		return ""
@@ -392,8 +366,6 @@ func onePasswordValue(key string, raw json.RawMessage) string {
 	return ""
 }
 
-// onePasswordMonthYear turns the YYYYMM 1Password writes into the MMYYYY Pass
-// stores.
 func onePasswordMonthYear(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return ""
@@ -426,8 +398,6 @@ func onePasswordText(raw json.RawMessage) string {
 	return onePasswordValue("", raw)
 }
 
-// onePasswordSectionFields is every field of every section, by its id, which is
-// how the kinds that have fixed fields find them.
 func onePasswordSectionFields(sections []onePasswordSection) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	for _, s := range sections {
@@ -520,8 +490,6 @@ func onePasswordWiFiSecurity(value string) pb.WifiSecurity {
 	return pb.WifiSecurity_UnspecifiedWifiSecurity
 }
 
-// onePasswordFiles are the attachments an item points at, which sit under files/
-// named after the item's own reference to them.
 func onePasswordFiles(doc *Document, record onePasswordItem, files map[string]File) []File {
 	var out []File
 	refs := make([]*onePasswordFileRef, 0, 1)
@@ -555,8 +523,6 @@ func onePasswordFiles(doc *Document, record onePasswordItem, files map[string]Fi
 	return out
 }
 
-// onePasswordFileName is the name a file had before the export put the item's
-// reference in front of it.
 func onePasswordFileName(path string) string {
 	name := zipBase(path)
 	if _, rest, found := strings.Cut(name, "__"); found {
@@ -565,8 +531,6 @@ func onePasswordFileName(path string) string {
 	return name
 }
 
-// readOnePasswordPIF reads the older export, which is one item per line with
-// lines of asterisks between them.
 func readOnePasswordPIF(in source, raw []byte, files map[string]File) (*Document, error) {
 	var records []onePasswordLegacyItem
 	for _, line := range bytes.Split(stripBOM(raw), []byte("\n")) {
@@ -575,8 +539,6 @@ func readOnePasswordPIF(in source, raw []byte, files map[string]File) (*Document
 			continue
 		}
 		var record onePasswordLegacyItem
-		// A line that parses but carries none of what every item has is a file
-		// that happens to be JSON rather than one of these.
 		if err := json.Unmarshal(line, &record); err != nil || record.TypeName == "" {
 			continue
 		}

@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -142,14 +140,8 @@ func (p copyPart) held(c *export.Copy, ledger *export.Ledger, id, version, want 
 	if e.Want == want {
 		return stays, nil
 	}
-	now, was, err := ledger.Place(id, want)
+	now, err := ledger.Place(id, want)
 	if err != nil {
-		return owes, err
-	}
-	if err := localfile.EnsureDir(filepath.Dir(c.Path(now))); err != nil {
-		return owes, err
-	}
-	if err := os.Rename(c.Path(was), c.Path(now)); err != nil {
 		return owes, err
 	}
 	return follows, ledger.Put(export.Entry{ID: id, Version: version, Path: now, Want: want})
@@ -203,7 +195,7 @@ func sizeOf(f PlannedFile) int64 {
 }
 
 func (p copyPart) download(ctx context.Context, c *export.Copy, ledger *export.Ledger, d copied, sink progress.Sink) error {
-	now, _, err := ledger.Place(d.file.LinkID(), d.want)
+	now, err := ledger.Place(d.file.LinkID(), d.want)
 	if err != nil {
 		return err
 	}
@@ -294,7 +286,7 @@ func (p copyPart) copyPhoto(ctx context.Context, c *export.Copy, ledger *export.
 	}
 	year := time.Unix(photo.CaptureTime, 0).Year()
 	want := fmt.Sprintf("%s/%d/%s", copyPhotos, year, localfile.SafeName(name))
-	now, _, err := ledger.Place(photo.LinkID, want)
+	now, err := ledger.Place(photo.LinkID, want)
 	if err != nil {
 		return err
 	}

@@ -67,7 +67,7 @@ func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (
 		return res, err
 	}
 	res.Shared = map[string]int{"vaults": plan.SkippedVaults}
-	now, _, err := ledger.Place(copyFileKey, copyFile)
+	now, err := ledger.Place(copyFileKey, copyFile)
 	if err != nil {
 		return res, err
 	}

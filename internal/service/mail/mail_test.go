@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -29,15 +28,12 @@ func genMailKeyRing(t *testing.T) *pgp.KeyRing {
 	return kr
 }
 
-// TestDecryptBody covers the verdict mapping and the key correctness property:
-// the signature's verdict comes beside the decrypted body, so a body
-// must still be recovered even when its signature cannot be verified.
 func TestDecryptBody(t *testing.T) {
 	kr := genMailKeyRing(t)
 	other := genMailKeyRing(t)
 	const plain = "secret body"
 
-	enc, err := pgphelper.EncryptText(kr, kr, plain) // encrypt+sign with kr
+	enc, err := pgphelper.EncryptText(kr, kr, plain)
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
@@ -82,13 +78,12 @@ func TestOppositeKind(t *testing.T) {
 
 func TestListQueryDefaults(t *testing.T) {
 	q := listQuery(ListOptions{}, false)
-	if q.Get("LabelID") != "0" { // empty folder defaults to the inbox
+	if q.Get("LabelID") != "0" {
 		t.Errorf("LabelID = %q, want 0 (inbox)", q.Get("LabelID"))
 	}
 	if q.Get("Sort") != "Time" || q.Get("Desc") != "1" {
 		t.Errorf("expected Sort=Time Desc=1, got Sort=%q Desc=%q", q.Get("Sort"), q.Get("Desc"))
 	}
-	// Which page to read is set per request, since one listing may span several.
 	if q.Has("Page") || q.Has("PageSize") {
 		t.Errorf("the predicates carry a page: %q/%q", q.Get("Page"), q.Get("PageSize"))
 	}
@@ -142,20 +137,30 @@ func TestListQueryRecipientsForConversations(t *testing.T) {
 	}
 }
 
-// Both named days are included whole, so the window opens at the midnight the
-// first day begins with and closes at the last second of the last.
-func TestListQueryDates(t *testing.T) {
-	after := time.Date(2026, 3, 4, 0, 0, 0, 0, time.Local)
-	before := time.Date(2026, 3, 6, 17, 42, 0, 0, time.Local)
-	q := listQuery(ListOptions{After: after, Before: before}, false)
-
-	wantBegin := after.Unix()
-	wantEnd := time.Date(2026, 3, 7, 0, 0, 0, 0, time.Local).Unix() - 1
-	if q.Get("Begin") != strconv.FormatInt(wantBegin, 10) {
-		t.Errorf("Begin = %q, want %d", q.Get("Begin"), wantBegin)
-	}
-	if q.Get("End") != strconv.FormatInt(wantEnd, 10) {
-		t.Errorf("End = %q, want %d", q.Get("End"), wantEnd)
+func TestListQuerySendsTheWindowToTheSecond(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		after, before time.Time
+		begin, end    int64
+	}{
+		{
+			"two whole days",
+			time.Date(2026, 3, 4, 0, 0, 0, 0, time.Local), time.Date(2026, 3, 6, 0, 0, 0, 0, time.Local),
+			time.Date(2026, 3, 4, 0, 0, 0, 0, time.Local).Unix(), time.Date(2026, 3, 6, 0, 0, 0, 0, time.Local).Unix() - 1,
+		},
+		{
+			"an hour ago, between two seconds",
+			time.Date(2026, 3, 6, 17, 42, 7, 500, time.Local), time.Date(2026, 3, 6, 17, 42, 7, 500, time.Local),
+			time.Date(2026, 3, 6, 17, 42, 8, 0, time.Local).Unix(), time.Date(2026, 3, 6, 17, 42, 7, 0, time.Local).Unix(),
+		},
+	} {
+		q := listQuery(ListOptions{After: tc.after, Before: tc.before}, false)
+		if q.Get("Begin") != strconv.FormatInt(tc.begin, 10) {
+			t.Errorf("%s: Begin = %q, want %d", tc.name, q.Get("Begin"), tc.begin)
+		}
+		if q.Get("End") != strconv.FormatInt(tc.end, 10) {
+			t.Errorf("%s: End = %q, want %d", tc.name, q.Get("End"), tc.end)
+		}
 	}
 
 	if q := listQuery(ListOptions{}, false); q.Has("Begin") || q.Has("End") {
@@ -204,7 +209,6 @@ func TestAMessageRowSaysWhetherItsExpiryCanChange(t *testing.T) {
 	}
 }
 
-// fakeDoer captures the last request issued through the proton.Doer seam.
 type fakeDoer struct{ last proton.Request }
 
 func (f *fakeDoer) Do(_ context.Context, r proton.Request) (*proton.Response, error) {
@@ -247,25 +251,12 @@ func TestUnscheduleHitsCancelSendEndpoint(t *testing.T) {
 	if err := s.Unschedule(context.Background(), []string{"a", "b"}); err != nil {
 		t.Fatalf("Unschedule: %v", err)
 	}
-	// The loop issues one POST per ID; the last captured request is for "b".
 	if f.last.Method != "POST" || f.last.Path != "/mail/v4/messages/b/cancel_send" {
 		t.Errorf("Unschedule issued %s %s, want POST /mail/v4/messages/b/cancel_send", f.last.Method, f.last.Path)
 	}
 }
 
-func TestResolveScheduledFullIDPassthrough(t *testing.T) {
-	full := strings.Repeat("a", 86) + "=="
-	got, err := New(&fakeDoer{}, testKeys(nil)).ResolveScheduled(context.Background(), full)
-	if err != nil {
-		t.Fatalf("ResolveScheduled: %v", err)
-	}
-	if got != full {
-		t.Errorf("ResolveScheduled(full ID) = %q, want passthrough %q", got, full)
-	}
-}
-
 func TestResolveScheduledNotFound(t *testing.T) {
-	// fakeDoer.Decode ignores the out param, so Search yields zero messages.
 	_, err := New(&fakeDoer{}, testKeys(nil)).ResolveScheduled(context.Background(), "no-such-subject")
 	var nf *errs.NotFound
 	if !errors.As(err, &nf) {
@@ -273,8 +264,6 @@ func TestResolveScheduledNotFound(t *testing.T) {
 	}
 }
 
-// Moving, starring and trashing are all one call with a different label, so the
-// test that matters is that each verb reaches for the right one.
 func TestOrganisingVerbsUseTheRightLabel(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -310,8 +299,6 @@ func TestOrganisingVerbsUseTheRightLabel(t *testing.T) {
 	}
 }
 
-// testKeys hands a service the key hierarchy a test wants it to decrypt with.
-// A test that decrypts nothing passes nil, which is never asked for.
 func testKeys(u *keys.Unlocked) keys.Get {
 	return func(context.Context) (*keys.Unlocked, error) {
 		if u == nil {

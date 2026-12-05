@@ -11,9 +11,6 @@ import (
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
 
-// Enpass writes JSON in which every item is a list of typed fields, and carries
-// its attachments inside the file as base64.
-
 type enpassFile struct {
 	Items []enpassItem `json:"items"`
 }
@@ -41,7 +38,6 @@ type enpassField struct {
 	Value     string `json:"value"`
 }
 
-// enpassIdentityFields are the numbers Enpass gives the fields of an identity.
 var enpassIdentityFields = map[int]func(*pb.ItemIdentity) *string{
 	130: func(i *pb.ItemIdentity) *string { return &i.FirstName },
 	131: func(i *pb.ItemIdentity) *string { return &i.MiddleName },
@@ -126,21 +122,16 @@ func enpassEntry(record enpassItem) Entry {
 				rest = append(rest, f)
 			}
 		}
-		idn.ExtraSections = section("Extra fields", enpassFields(rest), record.Title)
+		idn.ExtraSections = in.section("Extra fields", enpassFields(rest))
 		in.Identity = idn
 		return in.identity()
 	default:
 		_, rest := enpassTake(record.Fields)
-		in.Sections = section("Extra fields", enpassFields(rest), record.Title)
+		in.Sections = in.section("Extra fields", enpassFields(rest))
 		return in.custom()
 	}
 }
 
-// enpassTake pulls out the fields a kind of item has of its own, and hands back
-// what is left to become custom fields.
-//
-// A section field is a heading rather than a value, so it is neither taken nor
-// kept.
 func enpassTake(fields []enpassField, wanted ...string) (map[string]string, []enpassField) {
 	taken := map[string]string{}
 	var rest []enpassField

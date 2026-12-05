@@ -140,33 +140,76 @@ func (l *Ledger) IDs() []string {
 	return out
 }
 
-func (l *Ledger) Place(id, want string) (now, was string, err error) {
+func (l *Ledger) Place(id, want string, suffixes ...string) (string, error) {
+	if len(suffixes) == 0 {
+		suffixes = []string{""}
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	e, ok := l.entries[id]
 	if ok && e.Want == want && e.Path != "" {
-		return e.Path, e.Path, nil
+		return e.Path, nil
 	}
 	taken := func(candidate string) bool {
 		candidate = filepath.ToSlash(candidate)
 		if owner, held := l.taken[fold(candidate)]; held && owner != id {
 			return true
 		}
-		return candidate != e.Path && localfile.Exists(l.copy.Path(candidate))
+		return candidate != e.Path && l.anyOf(candidate, suffixes)
 	}
 	free, err := localfile.FreeOf(want, taken)
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	free = filepath.ToSlash(free)
 	version := ""
-	if ok && e.Path != "" && localfile.Exists(l.copy.Path(e.Path)) {
-		version = e.Version
+	if ok && e.Path != "" && l.anyOf(e.Path, suffixes) {
+		if l.allOf(e.Path, suffixes) {
+			version = e.Version
+		}
+		if err := l.move(e.Path, free, suffixes); err != nil {
+			return "", err
+		}
 	}
 	if err := l.put(Entry{ID: id, Version: version, Path: free, Want: want}); err != nil {
-		return "", "", err
+		return "", err
 	}
-	return free, e.Path, nil
+	return free, nil
+}
+
+func (l *Ledger) anyOf(path string, suffixes []string) bool {
+	return slices.ContainsFunc(suffixes, func(suffix string) bool {
+		return localfile.Exists(l.copy.Path(path + suffix))
+	})
+}
+
+func (l *Ledger) allOf(path string, suffixes []string) bool {
+	return !slices.ContainsFunc(suffixes, func(suffix string) bool {
+		return !localfile.Exists(l.copy.Path(path + suffix))
+	})
+}
+
+func (l *Ledger) move(from, to string, suffixes []string) error {
+	if from == to {
+		return nil
+	}
+	if err := localfile.EnsureDir(filepath.Dir(l.copy.Path(to))); err != nil {
+		return err
+	}
+	var moved []string
+	for _, suffix := range suffixes {
+		if !localfile.Exists(l.copy.Path(from + suffix)) {
+			continue
+		}
+		if err := os.Rename(l.copy.Path(from+suffix), l.copy.Path(to+suffix)); err != nil {
+			for _, back := range moved {
+				_ = os.Rename(l.copy.Path(to+back), l.copy.Path(from+back))
+			}
+			return err
+		}
+		moved = append(moved, suffix)
+	}
+	return nil
 }
 
 func (l *Ledger) Close() error {

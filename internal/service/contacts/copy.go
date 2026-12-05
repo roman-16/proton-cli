@@ -53,7 +53,7 @@ func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (
 	if err != nil {
 		return res, err
 	}
-	now, _, err := ledger.Place(copyFileKey, copyFile)
+	now, err := ledger.Place(copyFileKey, copyFile)
 	if err != nil {
 		return res, err
 	}

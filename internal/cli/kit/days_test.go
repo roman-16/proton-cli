@@ -7,7 +7,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// asked builds a command carrying the flags a person typed.
 func asked(t *testing.T, first, last string) *DayRange {
 	t.Helper()
 	var d DayRange
@@ -26,8 +25,6 @@ func asked(t *testing.T, first, last string) *DayRange {
 	return &d
 }
 
-// A range is judgeable from the command line alone, so it is judged there: a wrong
-// one must not first cost a sign-in to discover.
 func TestDayRangeRefusesWhatCannotBeARange(t *testing.T) {
 	for _, tc := range []struct{ name, first, last, want string }{
 		{"a date that is not one", "yesterday", "", "--after expects YYYY-MM-DD."},
@@ -61,8 +58,6 @@ func TestDayRangeAcceptsARangeAndASingleDay(t *testing.T) {
 	}
 }
 
-// The end left out sits the default span away from the one given, so a day past
-// the default range lists the days around it rather than nothing at all.
 func TestDayRangeSlidesTheEndLeftOut(t *testing.T) {
 	day := func(y int, m time.Month, d int) time.Time {
 		return time.Date(y, m, d, 0, 0, 0, 0, time.Local)
@@ -88,9 +83,6 @@ func TestDayRangeSlidesTheEndLeftOut(t *testing.T) {
 	}
 }
 
-// A range that names one end is never a range that cannot hold anything, which is
-// what a fixed default end makes of a day beyond it: an empty answer to a
-// question the reader never asked.
 func TestDayRangeNamingOneEndAlwaysHoldsIt(t *testing.T) {
 	now := time.Now()
 	defaultFirst := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
@@ -109,8 +101,6 @@ func TestDayRangeNamingOneEndAlwaysHoldsIt(t *testing.T) {
 	}
 }
 
-// The days are the reader's own. Read as UTC they would name a window two hours off
-// the rows it comes back with, in Vienna by two and in Auckland by twelve.
 func TestDayRangeReadsTheDaysInTheReadersZone(t *testing.T) {
 	loc, err := time.LoadLocation("Pacific/Auckland")
 	if err != nil {
@@ -124,5 +114,18 @@ func TestDayRangeReadsTheDaysInTheReadersZone(t *testing.T) {
 	want := time.Date(2026, 8, 14, 0, 0, 0, 0, loc)
 	if !first.Equal(want) {
 		t.Errorf("--after 2026-08-14 = %s, want %s", first, want)
+	}
+}
+
+func TestDayRangeWindowRunsFromTheFirstMidnightToTheMidnightAfterTheLastDay(t *testing.T) {
+	from, until := asked(t, "2026-08-14", "2026-08-20").Window()
+	if want := time.Date(2026, 8, 14, 0, 0, 0, 0, time.Local); !from.Equal(want) {
+		t.Errorf("from = %v, want %v", from, want)
+	}
+	if want := time.Date(2026, 8, 21, 0, 0, 0, 0, time.Local); !until.Equal(want) {
+		t.Errorf("until = %v, want %v", until, want)
+	}
+	if from, until := asked(t, "", "").Window(); !from.IsZero() || !until.IsZero() {
+		t.Errorf("an unnamed range = %v, %v; want both ends open", from, until)
 	}
 }
