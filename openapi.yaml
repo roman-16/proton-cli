@@ -37,8 +37,7 @@ components:
   # ACCOUNT_DELETION_REASONS: DIFFERENT_ACCOUNT=DIFFERENT_ACCOUNT, TOO_EXPENSIVE=TOO_EXPENSIVE, MISSING_FEATURE=MISSING_FEATURE, USE_OTHER_SERVICE=USE_OTHER_SERVICE, MERGE_ACCOUNT=MERGE_ACCOUNT, OTHER=OTHER
   # ACTION_VIEWS: VIEW=VIEW
   # ActionEventV6: 0=Delete, 1=Create, 2=Update
-  # ADD_EVENT_ERROR_TYPE: 0=TOO_MANY_PARTICIPANTS
-  # ADDON_NAMES: 1member-drivepro2022=MEMBER_DRIVE_PRO, 1lumo-drivepro2022=LUMO_DRIVE_PRO, 1meet-drivepro2022=MEET_DRIVE_PRO, 1member-drivebiz2024=MEMBER_DRIVE_BUSINESS, 1lumo-drivebiz2024=LUMO_DRIVE_BUSINESS, 1meet-drivebiz2024=MEET_DRIVE_BUSINESS, 1member-mailpro2022=MEMBER_MAIL_PRO, 1scribe-mailpro2022=MEMBER_SCRIBE_MAIL_PRO, 1lumo-mailpro2022=LUMO_MAIL_PRO, 1meet-mailpro2022=MEET_MAIL_PRO, 1member-mailbiz2024=MEMBER_MAIL_BUSINESS, 1scribe-mailbiz2024=MEMBER_SCRIBE_MAIL_BUSINESS, 1lumo-mailbiz2024=LUMO_MAIL_BUSINESS, 1meet-mailbiz2024=MEET_MAIL_BUSINESS, 1member-bundlepro2022=MEMBER_BUNDLE_PRO, 1domain-bundlepro2022=DOMAIN_BUNDLE_PRO, 1ip-bundlepro2022=IP_BUNDLE_PRO, 1scribe-bundlepro2022=MEMBER_SCRIBE_BUNDLE_PRO, 1lumo-bundlepro2022=LUMO_BUNDLE_PRO, 1meet-bundlepro2022=MEET_BUNDLE_PRO, 1member-bundlepro2024=MEMBER_BUNDLE_PRO_2024, 1domain-bundlepro2024=DOMAIN_BUNDLE_PRO_2024, 1ip-bundlepro2024=IP_BUNDLE_PRO_2024, 1scribe-bundlepro2024=MEMBER_SCRIBE_BUNDLE_PRO_2024, 1lumo-bundlepro2024=LUMO_BUNDLE_PRO_2024, 1member-bundlebiz2025=MEMBER_BUNDLE_BIZ_2025, 1domain-bundlebiz2025=DOMAIN_BUNDLE_BIZ_2025, 1ip-bundlebiz2025=IP_BUNDLE_BIZ_2025, 1member-vpnpro2023=MEMBER_VPN_PRO, 1lumo-vpnpro2023=LUMO_VPN_PRO, 1meet-vpnpro2023=MEET_VPN_PRO, 1member-vpnbiz2023=MEMBER_VPN_BUSINESS, 1ip-vpnbiz2023=IP_VPN_BUSINESS, 1lumo-vpnbiz2023=LUMO_VPN_BUSINESS, 1meet-vpnbiz2023=MEET_VPN_BUSINESS, 1domain-vpnbiz2023=DOMAIN_VPN_BUSINESS, 1member-passpro2024=MEMBER_PASS_PRO, 1lumo-passpro2024=LUMO_PASS_PRO, 1meet-passpro2024=MEET_PASS_PRO, 1member-passbiz2024=MEMBER_PASS_BUSINESS, 1lumo-passbiz2024=LUMO_PASS_BUSINESS, 1meet-passbiz2024=MEET_PASS_BUSINESS, 1member-passbasic2026=MEMBER_PASS_BASIC, 1member-lumobiz2025=MEMBER_LUMO_BUSINESS, 1meet-lumobiz2025=MEET_LUMO_BUSINESS, 1member-meetbiz2025=MEMBER_MEET_BUSINESS, 1lumo-meetbiz2025=LUMO_MEET_BUSINESS, 1member-meet2026=MEMBER_MEET, 1lumo-meet2026=LUMO_MEET, 1member-vpnpassbiz2025=MEMBER_VPN_PASS_BUNDLE_BUSINESS, 1lumo-vpnpassbiz2025=LUMO_VPN_PASS_BUNDLE_BUSINESS, 1ip-vpnpassbiz2025=IP_VPN_PASS_BUNDLE_BUSINESS, 1meet-vpnpassbiz2025=MEET_VPN_PASS_BUNDLE_BUSINESS, 1lumo-mail2022=LUMO_MAIL, 1lumo-drive2022=LUMO_DRIVE, 1lumo-drive1tb2025=LUMO_DRIVE_1TB, 1lumo-pass2023=LUMO_PASS, 1lumo-passfamily2024=LUMO_PASS_FAMILY, 1lumo-vpn2024=LUMO_VPN2024, 1lumo-bundle2022=LUMO_BUNDLE, 1lumo-family2022=LUMO_FAMILY, 1lumo-duo2024=LUMO_DUO, 1meet-lumo2024=MEET_LUMO, 1meet-mail2022=MEET_MAIL, 1meet-drive2022=MEET_DRIVE, 1meet-drive1tb2025=MEET_DRIVE_1TB, 1meet-pass2023=MEET_PASS, 1meet-passfamily2024=MEET_PASS_FAMILY, 1meet-vpn2024=MEET_VPN2024, 1meet-bundle2022=MEET_BUNDLE, 1meet-family2022=MEET_FAMILY, 1meet-duo2024=MEET_DUO, 1meet-vpnpass2023=MEET_VPN_PASS_BUNDLE, 1msp-passbiz2024=MSP_PASS_BUSINESS
+  # ADDON_NAMES: 1member-drivebiz2024=MEMBER_DRIVE_BUSINESS, 1lumo-drivebiz2024=LUMO_DRIVE_BUSINESS, 1meet-drivebiz2024=MEET_DRIVE_BUSINESS, 1member-mailpro2022=MEMBER_MAIL_PRO, 1scribe-mailpro2022=MEMBER_SCRIBE_MAIL_PRO, 1lumo-mailpro2022=LUMO_MAIL_PRO, 1meet-mailpro2022=MEET_MAIL_PRO, 1member-mailbiz2024=MEMBER_MAIL_BUSINESS, 1scribe-mailbiz2024=MEMBER_SCRIBE_MAIL_BUSINESS, 1lumo-mailbiz2024=LUMO_MAIL_BUSINESS, 1meet-mailbiz2024=MEET_MAIL_BUSINESS, 1member-bundlepro2022=MEMBER_BUNDLE_PRO, 1domain-bundlepro2022=DOMAIN_BUNDLE_PRO, 1ip-bundlepro2022=IP_BUNDLE_PRO, 1scribe-bundlepro2022=MEMBER_SCRIBE_BUNDLE_PRO, 1lumo-bundlepro2022=LUMO_BUNDLE_PRO, 1meet-bundlepro2022=MEET_BUNDLE_PRO, 1member-bundlepro2024=MEMBER_BUNDLE_PRO_2024, 1domain-bundlepro2024=DOMAIN_BUNDLE_PRO_2024, 1ip-bundlepro2024=IP_BUNDLE_PRO_2024, 1scribe-bundlepro2024=MEMBER_SCRIBE_BUNDLE_PRO_2024, 1lumo-bundlepro2024=LUMO_BUNDLE_PRO_2024, 1member-bundlebiz2025=MEMBER_BUNDLE_BIZ_2025, 1domain-bundlebiz2025=DOMAIN_BUNDLE_BIZ_2025, 1ip-bundlebiz2025=IP_BUNDLE_BIZ_2025, 1member-vpnpro2023=MEMBER_VPN_PRO, 1lumo-vpnpro2023=LUMO_VPN_PRO, 1meet-vpnpro2023=MEET_VPN_PRO, 1member-vpnbiz2023=MEMBER_VPN_BUSINESS, 1ip-vpnbiz2023=IP_VPN_BUSINESS, 1lumo-vpnbiz2023=LUMO_VPN_BUSINESS, 1meet-vpnbiz2023=MEET_VPN_BUSINESS, 1domain-vpnbiz2023=DOMAIN_VPN_BUSINESS, 1member-passpro2024=MEMBER_PASS_PRO, 1lumo-passpro2024=LUMO_PASS_PRO, 1meet-passpro2024=MEET_PASS_PRO, 1member-passbiz2024=MEMBER_PASS_BUSINESS, 1lumo-passbiz2024=LUMO_PASS_BUSINESS, 1meet-passbiz2024=MEET_PASS_BUSINESS, 1member-passbasic2026=MEMBER_PASS_BASIC, 1member-lumobiz2025=MEMBER_LUMO_BUSINESS, 1meet-lumobiz2025=MEET_LUMO_BUSINESS, 1member-meetbiz2025=MEMBER_MEET_BUSINESS, 1lumo-meetbiz2025=LUMO_MEET_BUSINESS, 1member-meet2026=MEMBER_MEET, 1lumo-meet2026=LUMO_MEET, 1member-vpnpassbiz2025=MEMBER_VPN_PASS_BUNDLE_BUSINESS, 1lumo-vpnpassbiz2025=LUMO_VPN_PASS_BUNDLE_BUSINESS, 1ip-vpnpassbiz2025=IP_VPN_PASS_BUNDLE_BUSINESS, 1meet-vpnpassbiz2025=MEET_VPN_PASS_BUNDLE_BUSINESS, 1lumo-mail2022=LUMO_MAIL, 1lumo-drive2022=LUMO_DRIVE, 1lumo-drive1tb2025=LUMO_DRIVE_1TB, 1lumo-pass2023=LUMO_PASS, 1lumo-passfamily2024=LUMO_PASS_FAMILY, 1lumo-vpn2024=LUMO_VPN2024, 1lumo-bundle2022=LUMO_BUNDLE, 1lumo-family2022=LUMO_FAMILY, 1lumo-duo2024=LUMO_DUO, 1meet-lumo2024=MEET_LUMO, 1meet-mail2022=MEET_MAIL, 1meet-drive2022=MEET_DRIVE, 1meet-drive1tb2025=MEET_DRIVE_1TB, 1meet-pass2023=MEET_PASS, 1meet-passfamily2024=MEET_PASS_FAMILY, 1meet-vpn2024=MEET_VPN2024, 1meet-bundle2022=MEET_BUNDLE, 1meet-family2022=MEET_FAMILY, 1meet-duo2024=MEET_DUO, 1meet-vpnpass2023=MEET_VPN_PASS_BUNDLE, 1msp-passbiz2024=MSP_PASS_BUSINESS
   # ADDON_PREFIXES: 1member=MEMBER, 1domain=DOMAIN, 1ip=IP, 1scribe=SCRIBE, 1lumo=LUMO, 1meet=MEET, 1msp=MSP
   # ADDRESS_FLAGS: 16=FLAG_DISABLE_E2EE, 32=FLAG_DISABLE_EXPECTED_SIGNED, 64=BYOE
   # ADDRESS_PERMISSION_TYPE: receive=RECEIVE, send=SEND
@@ -85,12 +84,10 @@ components:
   # CALENDAR_RETURN_FLAGS: 0=NO, 1=YES
   # CALENDAR_SHARE_BUSY_TIME_SLOTS: 0=NO, 1=YES
   # CALENDAR_STATUS: 1=ACTIVE, 2=DELETED
-  # CALENDAR_STATUS_TYPE: 0=DEFAULT, 1=ACTIVE, 2=DISABLED, 4=NOT_SYNCED
   # CALENDAR_SUBSCRIPTION_STATUS: 0=OK, 2=INVALID_ICS, 6=ICS_SIZE_EXCEED_LIMIT, 7=SYNCHRONIZING, 8=CALENDAR_MISSING_PRIMARY_KEY, 20=HTTP_REQUEST_FAILED_GENERIC, 21=HTTP_REQUEST_FAILED_BAD_REQUEST, 22=HTTP_REQUEST_FAILED_UNAUTHORIZED, 23=HTTP_REQUEST_FAILED_FORBIDDEN, 24=HTTP_REQUEST_FAILED_NOT_FOUND, 25=HTTP_REQUEST_FAILED_INTERNAL_SERVER_ERROR, 26=HTTP_REQUEST_FAILED_TIMEOUT, 27=INTERNAL_CALENDAR_URL_NOT_FOUND, 28=INTERNAL_CALENDAR_UNDECRYPTABLE, 30=INVALID_URL
   # CALENDAR_TYPE: 0=PERSONAL, 1=SUBSCRIPTION, 2=HOLIDAYS
   # CALENDAR_UPSELL_PATHS: multi-cal=MULTI_CAL, share-cal=SHARE_CAL, max-cal=MAX_CAL, color-per-event=COLOR_PER_EVENT, booking-page=BOOKING_PAGE
   # CALENDAR_VALIDATION_MODE: 0=DOWNLOAD_ONLY, 1=DOWNLOAD_AND_PARSE
-  # CALENDAR_WEIGHT: 0=PERSONAL, 1=SUBSCRIBED, 2=HOLIDAYS, 3=SHARED, 4=UNKNOWN
   # CalendarEventsQueryType: 0=PartDayInsideWindow, 1=PartDayBeforeWindow, 2=FullDayInsideWindow, 3=FullDayBeforeWindow
   # CalendarKeyFlags: 0=INACTIVE, 1=ACTIVE, 2=PRIMARY
   # CANONICALIZE_SCHEME: 0=DEFAULT, 1=PLUS, 2=GMAIL, 3=PROTON
@@ -108,7 +105,7 @@ components:
   # CONTACT_CARD_TYPE: 3=ENCRYPTED_AND_SIGNED, 2=SIGNED, 1=ENCRYPTED, 0=CLEAR_TEXT
   # CONTENT_VERSION: 1=V1, 2=DOM_INDEXING, 3=BLOCKQUOTE_FIX
   # CookieSameSiteAttribute: lax=Lax, strict=Strict, none=None
-  # COUPON_CODES: PORKBUN=PORKBUN, BF25PROMO=BLACK_FRIDAY_2025, BF25PROMO1M=BLACK_FRIDAY_2025_MONTH, BF25BUNDLEPROMO=BLACK_FRIDAY_2025_BUNDLE, BF25LIGHTNING=BLACK_FRIDAY_2025_LIGHTNING, BF25LUMOADDON=BLACK_FRIDAY_2025_LUMOADDON, BF25LUMOADDONPROMO=BLACK_FRIDAY_2025_LUMOADDON_OMNI, BF25DEALPD=BLACK_FRIDAY_2025_DEALPD, BF25DEALVM=BLACK_FRIDAY_2025_DEALVM, BF25PROMO24=BLACK_FRIDAY_2025_TWOYEAR, BF25PROMOCS=BLACK_FRIDAY_2025_CS, BF25PROMO24CS=BLACK_FRIDAY_2025_TWOYEAR_CS, BF25PROMO1MCS=BLACK_FRIDAY_2025_MONTH_CS, BF25BUNDLEPROMOCS=BLACK_FRIDAY_2025_BUNDLE_CS, BF25LUMOADDONCS=BLACK_FRIDAY_2025_LUMOADDON_CS, BF25LIGHTNINGCS=BLACK_FRIDAY_2025_LIGHTNING_CS, BF25LUMOADDONPROMOCS=BLACK_FRIDAY_2025_LUMOADDON_PROMO_CS, ANNUALOFFER25=ANNUALOFFER25, RENEWANDSAVE1M26=RENEWANDSAVE1M26, RENEWANDSAVE12M26=RENEWANDSAVE12M26, LIFETIME=LIFETIME, VIVALDIVPN=VPN_VIVALDI, MAILPLUSINTRO=MAILPLUSINTRO, DRIVEPLUSINTRO2024=TRYDRIVEPLUS2024, PASSPLUSINTRO2024=PASSPLUSINTRO2024, VPNINTROPRICE2025=VPN_INTRO_2025, VPNPLUSFREE2024=VPN_PLUS_FREE_2024, TRYVPNPLUS2024=TRYVPNPLUS2024, VPNMATCHDAYDEALS=VPNMATCHDAYDEALS, TECHRADARVPNPASS=TECHRADARVPNPASS, CNETVPNPASS=CNETVPNPASS, COMPARITECHVPNPASS=COMPARITECHVPNPASS, PCMAGVPNPASS=PCMAGVPNPASS, VPNPASSINTRO2026=VPNPASSINTRO2026, TRYMAILPLUS0724=TRYMAILPLUS0724, TRYMAILPLUSMOBILE2026=TRYMAILPLUSMOBILE2026, TRYMAILPLUS0926=TRYMAILPLUS0926, PASSEARLYSUPPORTER=PASSEARLYSUPPORTER, PASSFAMILYLAUNCH=PASSFAMILYLAUNCH, MAR26SALECS=MAR26SALECS, MAR26BUNDLESALECS=MAR26BUNDLESALECS, MAR26OFFERCS=MAR26OFFERCS, JUNE26SALE=JUNE26SALE, JUNE26BUNDLESALE=JUNE26BUNDLESALE, BF2026NEW=BLACK_FRIDAY_2026_NEW, BF2026BUNDLE=BLACK_FRIDAY_2026_BUNDLE, BF2026PARTNERS=BLACK_FRIDAY_2026_PARTNERS, BF2026BUSINESS=BLACK_FRIDAY_2026_BUSINESS, BF2026TRIAL=BLACK_FRIDAY_2026_TRIAL, BF2026NEWCS=BLACK_FRIDAY_2026_NEW_CS, BF2026BUNDLECS=BLACK_FRIDAY_2026_BUNDLE_CS, BF2026PARTNERSCS=BLACK_FRIDAY_2026_PARTNERS_CS, BF2026BUSINESSCS=BLACK_FRIDAY_2026_BUSINESS_CS, BF2026TRIALCS=BLACK_FRIDAY_2026_TRIAL_CS, VPNSAVEOFFER=VPNSAVEOFFER, TRYDUO2026=TRYDUO2026, BUSINESSREFERRAL2026=BUSINESS_REFERRAL_2026
+  # COUPON_CODES: PORKBUN=PORKBUN, BF25PROMO=BLACK_FRIDAY_2025, BF25PROMO1M=BLACK_FRIDAY_2025_MONTH, BF25BUNDLEPROMO=BLACK_FRIDAY_2025_BUNDLE, BF25LIGHTNING=BLACK_FRIDAY_2025_LIGHTNING, BF25LUMOADDON=BLACK_FRIDAY_2025_LUMOADDON, BF25LUMOADDONPROMO=BLACK_FRIDAY_2025_LUMOADDON_OMNI, BF25DEALPD=BLACK_FRIDAY_2025_DEALPD, BF25DEALVM=BLACK_FRIDAY_2025_DEALVM, BF25PROMO24=BLACK_FRIDAY_2025_TWOYEAR, BF25PROMOCS=BLACK_FRIDAY_2025_CS, BF25PROMO24CS=BLACK_FRIDAY_2025_TWOYEAR_CS, BF25PROMO1MCS=BLACK_FRIDAY_2025_MONTH_CS, BF25BUNDLEPROMOCS=BLACK_FRIDAY_2025_BUNDLE_CS, BF25LUMOADDONCS=BLACK_FRIDAY_2025_LUMOADDON_CS, BF25LIGHTNINGCS=BLACK_FRIDAY_2025_LIGHTNING_CS, BF25LUMOADDONPROMOCS=BLACK_FRIDAY_2025_LUMOADDON_PROMO_CS, ANNUALOFFER25=ANNUALOFFER25, ANNUALOFFER33=ANNUALOFFER33, RENEWANDSAVE1M26=RENEWANDSAVE1M26, RENEWANDSAVE12M26=RENEWANDSAVE12M26, LIFETIME=LIFETIME, VIVALDIVPN=VPN_VIVALDI, MAILPLUSINTRO=MAILPLUSINTRO, DRIVEPLUSINTRO2024=TRYDRIVEPLUS2024, PASSPLUSINTRO2024=PASSPLUSINTRO2024, VPNINTROPRICE2025=VPN_INTRO_2025, VPNPLUSFREE2024=VPN_PLUS_FREE_2024, TRYVPNPLUS2024=TRYVPNPLUS2024, VPNMATCHDAYDEALS=VPNMATCHDAYDEALS, TECHRADARVPNPASS=TECHRADARVPNPASS, CNETVPNPASS=CNETVPNPASS, COMPARITECHVPNPASS=COMPARITECHVPNPASS, PCMAGVPNPASS=PCMAGVPNPASS, VPNPASSINTRO2026=VPNPASSINTRO2026, TRYMAILPLUS0724=TRYMAILPLUS0724, TRYMAILPLUSMOBILE2026=TRYMAILPLUSMOBILE2026, TRYMAILPLUS0926=TRYMAILPLUS0926, PASSEARLYSUPPORTER=PASSEARLYSUPPORTER, PASSFAMILYLAUNCH=PASSFAMILYLAUNCH, MAR26SALECS=MAR26SALECS, MAR26BUNDLESALECS=MAR26BUNDLESALECS, MAR26OFFERCS=MAR26OFFERCS, JUNE26SALE=JUNE26SALE, JUNE26BUNDLESALE=JUNE26BUNDLESALE, BF2026NEW=BLACK_FRIDAY_2026_NEW, BF2026BUNDLE=BLACK_FRIDAY_2026_BUNDLE, BF2026PARTNERS=BLACK_FRIDAY_2026_PARTNERS, BF2026BUSINESS=BLACK_FRIDAY_2026_BUSINESS, BF2026TRIAL=BLACK_FRIDAY_2026_TRIAL, BF2026NEWCS=BLACK_FRIDAY_2026_NEW_CS, BF2026BUNDLECS=BLACK_FRIDAY_2026_BUNDLE_CS, BF2026PARTNERSCS=BLACK_FRIDAY_2026_PARTNERS_CS, BF2026BUSINESSCS=BLACK_FRIDAY_2026_BUSINESS_CS, BF2026TRIALCS=BLACK_FRIDAY_2026_TRIAL_CS, VPNSAVEOFFER=VPNSAVEOFFER, TRYDUO2026=TRYDUO2026, BUSINESSREFERRAL2026=BUSINESS_REFERRAL_2026
   # CREATE_DRAFT_MESSAGE_ACTION: 0=REPLY, 1=REPLY_ALL, 2=FORWARD
   # CreateMemberMode: 0=Password, 1=Invitation, 2=LoginLink
   # CRYPTO_PROCESSING_TYPES: 0=SUCCESS, 1=SIGNATURE_NOT_VERIFIED, 2=FAIL_TO_READ, 3=FAIL_TO_LOAD, 4=FAIL_TO_DECRYPT
@@ -122,6 +119,7 @@ components:
   # DARK_WEB_MONITORING_EMAILS_STATE: 1=ENABLED
   # DARK_WEB_MONITORING_STATE: 1=ENABLED
   # DASHBOARD_UPSELL_PATHS: mailplus-dashboard=MAILPLUS, mailpro-dashboard=MAILEPRO, unlimited-dashboard=UNLIMITED, drive-dashboard=DRIVE, pass-dashboard=PASS, vpn-dashboard=VPN, docs-dashboard=DOCS, wallet-dashboard=WALLET, family-dashboard=FAMILY, duo-dashboard=DUO, business-dashboard=BUSINESS, lumo-dashboard=LUMO, meet-dashboard=MEET
+  # DeepLinkNotificationSource: deep-link=DEEP_LINK, open-link=OPEN_LINK
   # DELAY_IN_SECONDS: 0=NONE, 5=SMALL, 10=MEDIUM, 20=LARGE
   # DelegatedAccessStateEnum: 0=Disabled, 1=Enabled, 2=Accessible, 3=Recoverable
   # DelegatedAccessTypeEnum: 1=EmergencyAccess, 2=SocialRecovery, 4=ServiceAccount
@@ -134,7 +132,6 @@ components:
   # DKIM_STATE: 0=DKIM_STATE_DEFAULT, 3=DKIM_STATE_ERROR, 4=DKIM_STATE_GOOD, 5=DKIM_STATE_DELEGATED, 6=DKIM_STATE_WARNING
   # DMARC_STATE: 0=DMARC_STATE_DEFAULT, 1=DMARC_STATE_ONE, 2=DMARC_STATE_MULT, 3=DMARC_STATE_GOOD, 4=DMARC_STATE_RELAXED
   # DnsRecordType: TXT=TXT, MX=MX, CNAME=CNAME
-  # DocsApiErrorCode: 250000=CommitIdOutOfSync, 250004=NeedsReadonlyMode, 2011=InsufficientPermissions, 2061=InvalidID, 0=Unknown
   # DOMAIN_STATE: 0=DOMAIN_STATE_DEFAULT, 1=DOMAIN_STATE_VERIFIED, 2=DOMAIN_STATE_WARN
   # DRAWER_EVENTS: close=CLOSE, show=SHOW, switch=SWITCH, ready=READY, session=SESSION, api-request=API_REQUEST, api-response=API_RESPONSE, api-request-abort=ABORT_REQUEST, child-url-update=CHILD_URL_UPDATE, outside-call-event-manager=CALL_EVENT_MANAGER_FROM_OUTSIDE, outside-update-theme=UPDATE_THEME, outside-calendar-open-event=CALENDAR_OPEN_EVENT, outside-call-calendar-event-manager=CALL_CALENDAR_EVENT_MANAGER, outside-set-widget-event=SET_WIDGET_EVENT, outside-unset-widget-event=UNSET_WIDGET_EVENT, outside-request-open-events=REQUEST_OPEN_EVENTS, outside-refresh-widget=REFRESH_WIDGET, open-contact-modal=OPEN_CONTACT_MODAL, open-bug-modal=OPEN_BUG_MODAL
   # DRAWER_NATIVE_APPS: quick-settings=QUICK_SETTINGS, contacts=CONTACTS, security-center=SECURITY_CENTER, vpn=VPN, referral=REFERRAL, lumo=LUMO
@@ -150,15 +147,11 @@ components:
   # EnumLockedState: 0=UNLOCKED, 1=LOCKED
   # ERROR_TYPE: GENERATION_HARMFUL=GENERATION_HARMFUL, GENERATION_FAIL=GENERATION_FAIL, LOADGPU_FAIL=LOADGPU_FAIL, DOWNLOAD_FAIL=DOWNLOAD_FAIL, DOWNLOAD_REQUEST_FAIL=DOWNLOAD_REQUEST_FAIL, UNLOAD_FAIL=UNLOAD_FAIL, GENERATION_CANCEL_FAIL=GENERATION_CANCEL_FAIL, TOO_MANY_REQUESTS=TOO_MANY_REQUESTS, CACHING_FAILED=CACHING_FAILED, GENERATION_TOO_LONG=GENERATION_TOO_LONG
   # EVENT_ACTIONS: 0=DELETE, 1=CREATE, 2=UPDATE, 2=UPDATE_DRAFT, 3=UPDATE_FLAGS
-  # EVENT_INVITATION_ERROR_TYPE: NON_GREGORIAN=NON_GREGORIAN, INVALID_METHOD=INVALID_METHOD, NO_VEVENT=NO_VEVENT, MISSING_ORIGINAL_UID=MISSING_ORIGINAL_UID, MISSING_ORGANIZER=MISSING_ORGANIZER, MISSING_ORIGINAL_ORGANIZER=MISSING_ORIGINAL_ORGANIZER, MISSING_ATTENDEE=MISSING_ATTENDEE, DUPLICATE_ATTENDEES=DUPLICATE_ATTENDEES, UNEXPECTED_FLOATING_TIME=UNEXPECTED_FLOATING_TIME, X_WR_TIMEZONE_UNSUPPORTED=X_WR_TIMEZONE_UNSUPPORTED, TZID_UNSUPPORTED=TZID_UNSUPPORTED, DTSTART_MISSING=DTSTART_MISSING, ALLDAY_INCONSISTENCY=ALLDAY_INCONSISTENCY, DTSTART_MALFORMED=DTSTART_MALFORMED, DTSTART_OUT_OF_BOUNDS=DTSTART_OUT_OF_BOUNDS, DTEND_MALFORMED=DTEND_MALFORMED, DTEND_OUT_OF_BOUNDS=DTEND_OUT_OF_BOUNDS, RRULE_MALFORMED=RRULE_MALFORMED, RRULE_UNSUPPORTED=RRULE_UNSUPPORTED, SINGLE_EDIT_UNSUPPORTED=SINGLE_EDIT_UNSUPPORTED, NO_OCCURRENCES=NO_OCCURRENCES, EXTERNAL_ERROR=EXTERNAL_ERROR, VALIDATION_ERROR=VALIDATION_ERROR
   # EVENT_TYPES: 0=DELETE, 1=CREATE, 2=UPDATE, 3=UPDATE_METADATA
   # EVENT_VERIFICATION_STATUS: 1=SUCCESSFUL, 0=NOT_VERIFIED, -1=FAILED
   # EventNotifierEventName: Hello=Hello, Ping=Ping, Goodbye=Goodbye, Error=Error
   # EventNotifierLoopType: mail=Mail, calendar=Calendar, contacts=Contacts, core=Core, meet=Meet, lumo=Lumo, legacy=Legacy
   # EventNotifierTransport: sse=Sse, websocket=WebSocket
-  # EXPORT_ERRORS: 0=NETWORK_ERROR
-  # EXPORT_EVENT_ERROR_TYPES: 0=DECRYPTION_ERROR, 1=PASSWORD_RESET
-  # EXPORT_STEPS: 0=EXPORTING, 1=FINISHED
   # EXTENSION: csv=CSV, vcf=VCF
   # ExtraSessionForkSearchParameters: email=Email
   # FIDO2_CREDENTIALS_PIN_VALUE: 1=ENABLED, 0=DISABLED
@@ -199,13 +192,11 @@ components:
   # IMAGE_PROXY_FLAGS: 0=NONE, 1=INCORPORATOR, 2=PROXY, 3=ALL
   # IMPORT_CONTACT_ERROR_TYPE: 0=UNSUPPORTED_VCARD_VERSION, 1=MISSING_FN, 2=ENCRYPTION_ERROR, 3=EXTERNAL_ERROR
   # IMPORT_ERROR_TYPE: 0=NO_FILE_SELECTED, 1=NO_CSV_OR_VCF_FILE, 2=FILE_EMPTY, 3=FILE_TOO_BIG, 4=FILE_CORRUPTED, 5=NO_CONTACTS, 6=TOO_MANY_CONTACTS
-  # IMPORT_EVENT_ERROR_TYPE: WRONG_FORMAT=WRONG_FORMAT, NON_GREGORIAN=NON_GREGORIAN, TODO_FORMAT=TODO_FORMAT, JOURNAL_FORMAT=JOURNAL_FORMAT, FREEBUSY_FORMAT=FREEBUSY_FORMAT, TIMEZONE_FORMAT=TIMEZONE_FORMAT, TIMEZONE_IGNORE=TIMEZONE_IGNORE, VEVENT_INVALID=VEVENT_INVALID, VEVENT_UNSUPPORTED=VEVENT_UNSUPPORTED, UNEXPECTED_FLOATING_TIME=UNEXPECTED_FLOATING_TIME, ALLDAY_INCONSISTENCY=ALLDAY_INCONSISTENCY, DTSTART_MISSING=DTSTART_MISSING, DTSTART_MALFORMED=DTSTART_MALFORMED, DTSTART_OUT_OF_BOUNDS=DTSTART_OUT_OF_BOUNDS, DTEND_MALFORMED=DTEND_MALFORMED, DTEND_OUT_OF_BOUNDS=DTEND_OUT_OF_BOUNDS, X_WR_TIMEZONE_UNSUPPORTED=X_WR_TIMEZONE_UNSUPPORTED, TZID_UNSUPPORTED=TZID_UNSUPPORTED, RRULE_MALFORMED=RRULE_MALFORMED, RRULE_UNSUPPORTED=RRULE_UNSUPPORTED, SINGLE_EDIT_UNSUPPORTED=SINGLE_EDIT_UNSUPPORTED, NOTIFICATION_OUT_OF_BOUNDS=NOTIFICATION_OUT_OF_BOUNDS, VALIDATION_ERROR=VALIDATION_ERROR, ENCRYPTION_ERROR=ENCRYPTION_ERROR, PARENT_EVENT_MISSING=PARENT_EVENT_MISSING, EXTERNAL_ERROR=EXTERNAL_ERROR, NO_OCCURRENCES=NO_OCCURRENCES
   # IMPORT_GROUPS_ACTION: 0=MERGE, 1=CREATE, 2=IGNORE
   # IMPORT_STEPS: 0=ATTACHING, 1=ATTACHED, 2=IMPORT_CSV, 3=WARNING, 4=IMPORTING, 5=SUMMARY, 6=IMPORT_GROUPS
   # INCOMING_DEFAULTS_LOCATION: 14=BLOCKED
   # INCOMPATIBILITY_TYPE: BROWSER=BROWSER, HARDWARE=HARDWARE
   # INHERIT_PARENT_FOLDER_COLOR: 0=DISABLED, 1=ENABLED
-  # INVITATION_ERROR_TYPE: INVITATION_INVALID=INVITATION_INVALID, INVITATION_UNSUPPORTED=INVITATION_UNSUPPORTED, INVALID_METHOD=INVALID_METHOD, NO_COMPONENT=NO_COMPONENT, NO_VEVENT=NO_VEVENT, PARSING_ERROR=PARSING_ERROR, DECRYPTION_ERROR=DECRYPTION_ERROR, FETCHING_ERROR=FETCHING_ERROR, UPDATING_ERROR=UPDATING_ERROR, EVENT_CREATION_ERROR=EVENT_CREATION_ERROR, EVENT_UPDATE_ERROR=EVENT_UPDATE_ERROR, CANCELLATION_ERROR=CANCELLATION_ERROR, UNEXPECTED_ERROR=UNEXPECTED_ERROR, EXTERNAL_ERROR=EXTERNAL_ERROR
   # INVOICE_EMAIL_STATE: 0=DISABLED, 1=ENABLED, 2=BOUNCED
   # InvoiceDocument: invoice=Invoice, credit_note=CreditNote, currency_conversion=CurrencyConversion
   # InvoiceOwner: 0=User, 1=Organization
@@ -223,7 +214,7 @@ components:
   # LinkType: 1=FOLDER, 2=FILE, 3=ALBUM
   # LinkURLType: folder=FOLDER, file=FILE
   # LOGIN_IDENTIFIER_POLICY: 1=ALL, 2=USERNAME, 4=PRIMARY_ADDRESS
-  # LUMO_UPSELL_PATHS: chat-history=CHAT_HISTORY, sidebar-button=SIDEBAR_BUTTON, settings-modal-plan=SETTINGS_MODAL_PLAN, free-user-question-limit=QUESTION_LIMIT_FREE, composer-model-selector=COMPOSER_MODEL_SELECTOR, composer-image-selector=COMPOSER_IMAGE_SELECTOR, gallery-image-limit=GALLERY_IMAGE_LIMIT, custom-agents=CUSTOM_AGENTS, desktop-app-onboarding=DESKTOP_APP_ONBOARDING
+  # LUMO_UPSELL_PATHS: chat-history=CHAT_HISTORY, sidebar-button=SIDEBAR_BUTTON, settings-modal-plan=SETTINGS_MODAL_PLAN, api-keys=API_KEYS, free-user-question-limit=QUESTION_LIMIT_FREE, composer-model-selector=COMPOSER_MODEL_SELECTOR, composer-image-selector=COMPOSER_IMAGE_SELECTOR, gallery-image-limit=GALLERY_IMAGE_LIMIT, custom-agents=CUSTOM_AGENTS, project-limit=PROJECT_LIMIT, skill-limit=SKILL_LIMIT, schedule-limit=SCHEDULE_LIMIT, desktop-app-onboarding=DESKTOP_APP_ONBOARDING
   # MAIL_PAGE_SIZE: 50=FIFTY, 100=ONE_HUNDRED, 200=TWO_HUNDRED
   # MAIL_UPSELL_BANNER_LINK_ID_REF_PATH: 3=SEND_FROM_PM_ADDRESS, 4=GET_MORE_FOLDERS_FILTERS_AND_ADDRESSES, 5=AUTO_REPLY, 7=THIRD_PARTY_CLIENTS, 9=GET_MORE_FEATURES, 15=HOST_EMAILS_FROM_YOUR_DOMAINS, 16=PROTECT_YOUR_BUSINESS, 17=ADD_MORE_ADDRESSES, 18=CONTACT_GROUPS, 19=PRIVACY_FIRST_INTERNET, 20=PRIVACY_FOR_ALL, 23=PREMIUM_FEATURES, 24=LVL_UP_PRIVACY, 25=PROTON_SENTINEL
   # MAIL_UPSELL_PATHS: auto-reply=AUTO_REPLY, domain-names=DOMAIN_NAMES, catch-all=CATCH_ALL, bridge=BRIDGE, pm-me=PM_ME, short-address=SHORT_ADDRESS, auto-delete=AUTO_DELETE, schedule-send=SCHEDULE_SEND, storage-full=STORAGE_FULL, get-started-checklist=GET_STARTED_CHECKLIST, mail-footer=MAIL_FOOTER, unlimited-folders=UNLIMITED_FOLDERS, unlimited-labels=UNLIMITED_LABELS, unlimited-filters=UNLIMITED_FILTERS, unlimited-filters-newsletter-subscription=UNLIMITED_FILTERS_NEWSLETTER_SUBSCRIPTION, unlimited-folders-newsletter-subscription=UNLIMITED_FOLDERS_NEWSLETTER_SUBSCRIPTION, unlimited-addresses=UNLIMITED_ADDRESSES, forward-emails=FORWARD_EMAILS, smtp-submission=SMTP_SUBMISSION, snooze-message=SNOOZE_MESSAGE, proton-sentinel=PROTON_SENTINEL, pass-aliases=PASS_ALIASES, trial-welcome=TRIAL_WELCOME, trial-banner=TRIAL_BANNER, trial-end=TRIAL_END, assistant-toggle=ASSISTANT_TOGGLE, assistant-toggle-downgrade=ASSISTANT_TOGGLE_DOWNGRADE, assistant-composer=ASSISTANT_COMPOSER, zoom-meeting=ZOOM_MEETING, account-locked-state=ACCOUNT_LOCKED, dark-web-monitoring=DARK_WEB_MONITORING, subscription-reminder-privacy=SUBSCRIPTION_REMINDER_PRIVACY, subscription-reminder-productivity=SUBSCRIPTION_REMINDER_PRODUCTIVITY, one-dollar-initial-reminder=ONE_DOLLAR_INITIAL_REMINDER, one-dollar-second-reminder=ONE_DOLLAR_SECOND_REMINDER, one-dollar-last-reminder=ONE_DOLLAR_LAST_REMINDER, zero-ninety-nine-initial-reminder=ZERO_NINETY_NINE_INITIAL_REMINDER, zero-ninety-nine-second-reminder=ZERO_NINETY_NINE_SECOND_REMINDER, zero-ninety-nine-last-reminder=ZERO_NINETY_NINE_LAST_REMINDER, go-unlimited-2025=GO_UNLIMITED_2025, unlimited-to-duo=UNLIMITED_TO_DUO, unlimited-to-duo-discounted=UNLIMITED_TO_DUO_DISCOUNTED, plus_monthly-subscriber-nudge-variant-money=PLUS_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY, bundle_monthly-subscriber-nudge-variant-money=BUNDLE_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY
@@ -247,7 +238,6 @@ components:
   # METRICS_LOG: signup=SIGNUP, encrypted_search=ENCRYPTED_SEARCH, dark_styles=DARK_STYLES
   # MIME_TYPES: multipart/mixed=MIME, text/plain=PLAINTEXT, text/html=DEFAULT, text/calendar=ICS, application/ics=APPLICATION_ICS, application/pgp-keys=PGP_KEYS
   # MIME_TYPES_MORE: =AUTOMATIC
-  # MinimumNoticeMode: 0=OFF, 1=TWO_HOURS, 2=FORTY_EIGHT_HOURS, 3=NOT_SAME_DAY
   # MNEMONIC_STATUS: 0=DISABLED, 1=ENABLED, 2=OUTDATED, 3=SET, 4=PROMPT
   # MONTHLY_TYPE: 0=ON_MONTH_DAY, 1=ON_NTH_DAY, -1=ON_MINUS_NTH_DAY
   # MX_STATE: 0=MX_STATE_DEFAULT, 1=MX_STATE_NO_US, 2=MX_STATE_INC_US, 3=MX_STATE_GOOD, 4=MX_STATE_BACKUP
@@ -281,7 +271,7 @@ components:
   # PhotoTag: -1=All, 0=Favorites, 1=Screenshots, 2=Videos, 3=LivePhotos, 4=MotionPhotos, 5=Selfies, 6=Portraits, 7=Bursts, 8=Panoramas, 9=Raw
   # PLAN_SERVICES: 1=MAIL, 2=DRIVE, 4=VPN, 8=PASS
   # PLAN_TYPES: 0=ADDON, 1=PLAN, 2=PRODUCT
-  # PLANS: free=FREE, drive2022=DRIVE, drive1tb2025=DRIVE_1TB, drivepro2022=DRIVE_PRO, drivebiz2024=DRIVE_BUSINESS, drivelite2024=DRIVE_LITE, pass2023=PASS, mail2022=MAIL, mailpro2022=MAIL_PRO, mailbiz2024=MAIL_BUSINESS, vpn2022=VPN, vpn2024=VPN2024, bundle2022=BUNDLE, bundlepro2022=BUNDLE_PRO, bundlepro2024=BUNDLE_PRO_2024, bundlebiz2025=BUNDLE_BIZ_2025, family2022=FAMILY, duo2024=DUO, visionary2022=VISIONARY, vpnpro2023=VPN_PRO, vpnbiz2023=VPN_BUSINESS, vpnpass2023=VPN_PASS_BUNDLE, passpro2024=PASS_PRO, passbiz2024=PASS_BUSINESS, passfamily2024=PASS_FAMILY, passlifetime2024=PASS_LIFETIME, passbasic2026=PASS_BASIC, lumo2024=LUMO, lumobasic2026=LUMO_BASIC, lumoultra2026=LUMO_ULTRA, lumobiz2025=LUMO_BUSINESS, meet2026=MEET, meetbiz2025=MEET_BUSINESS, vpnpassbiz2025=VPN_PASS_BUNDLE_BUSINESS
+  # PLANS: free=FREE, drive2022=DRIVE, drive1tb2025=DRIVE_1TB, drivebiz2024=DRIVE_BUSINESS, drivelite2024=DRIVE_LITE, pass2023=PASS, mail2022=MAIL, mailpro2022=MAIL_PRO, mailbiz2024=MAIL_BUSINESS, vpn2022=VPN, vpn2024=VPN2024, bundle2022=BUNDLE, bundlepro2022=BUNDLE_PRO, bundlepro2024=BUNDLE_PRO_2024, bundlebiz2025=BUNDLE_BIZ_2025, family2022=FAMILY, duo2024=DUO, visionary2022=VISIONARY, vpnpro2023=VPN_PRO, vpnbiz2023=VPN_BUSINESS, vpnpass2023=VPN_PASS_BUNDLE, passpro2024=PASS_PRO, passbiz2024=PASS_BUSINESS, passfamily2024=PASS_FAMILY, passlifetime2024=PASS_LIFETIME, passbasic2026=PASS_BASIC, lumo2024=LUMO, lumobasic2026=LUMO_BASIC, lumoultra2026=LUMO_ULTRA, lumobiz2025=LUMO_BUSINESS, meet2026=MEET, meetbiz2025=MEET_BUSINESS, vpnpassbiz2025=VPN_PASS_BUNDLE_BUSINESS
   # PlanState: 0=Unavailable, 1=Available
   # Platform: ios=IOS, android=ANDROID
   # PM_SIGNATURE: 0=DISABLED, 1=ENABLED, 2=LOCKED
@@ -376,7 +366,7 @@ components:
   # TelemetryContentSearchEvents: query_completed=query_completed, result_opened=result_opened, result_action=result_action, search_session_completed=search_session_completed
   # TelemetryContentSearchIndexEvents: mailbox_index_completed=mailbox_index_completed
   # TelemetryDesktopEvents: client_first_launch=client_first_launch
-  # TelemetryDocsEditorEvents: table_of_contents.available=table_of_contents_available, table_of_contents.opened=table_of_contents_opened, table_of_contents.heading_clicked=table_of_contents_heading_clicked, subscript.applied=subscript_applied, superscript.applied=superscript_applied
+  # TelemetryDocsEditorEvents: table_of_contents.available=table_of_contents_available, table_of_contents.opened=table_of_contents_opened, table_of_contents.heading_clicked=table_of_contents_heading_clicked, subscript.applied=subscript_applied, superscript.applied=superscript_applied, page_break.inserted=page_break_inserted, odt.imported=odt_imported, odt.downloaded=odt_downloaded, odt.version_downloaded=odt_version_downloaded, theme.in_use=theme_in_use, theme.changed=theme_changed
   # TelemetryDocsEvents: suggestion.created=suggestion_created, suggestion.resolved=suggestion_resolved, suggestion.comment=suggestion_commented
   # TelemetryDocsHomepageEvents: document.opened=document_opened, document.opened_in_trash=document_opened_in_trash, document.created=document_created, document.shared=document_shared, document.trashed=document_trashed, document.restored=document_restored, document.permanently_deleted=document_permanently_deleted, document.renamed=document_renamed, document.moved=document_moved, document.source.opened=document_source_opened, sorting.changed.to_name=sorting_changed_to_name, sorting.changed.to_time=sorting_changed_to_time, sorting.changed.to_owner=sorting_changed_to_owner, sorting.changed.to_location=sorting_changed_to_location, invite.accepted=invite_accepted, invite.rejected=invite_rejected, drive.opened=drive_opened
   # TelemetryDriveWebFeature: drive_web_feature_performance_unauth=performance, drive_web_actions_unauth=actions
@@ -390,6 +380,7 @@ components:
   # TelemetryListSetting: list_filter_all=list_filter_all, list_filter_read=list_filter_read, list_filter_unread=list_filter_unread, list_filter_file=list_filter_file, list_order_new_first=list_order_new_first, list_order_old_first=list_order_old_first, list_order_large_first=list_order_large_first, list_order_small_first=list_order_small_first
   # TelemetryMailBlockquotes: expand_composer_blockquotes=expandComposerBlockquotes, create_reply=createReply
   # TelemetryMailBringYourOwnEmailEvents: settings_view=settingsView, settings_list_only_shown=settingsListOnlyShown, connect_started=connectStarted, connect_succeeded=connectSucceeded, connect_failed=connectFailed
+  # TelemetryMailBYOEInboxCleanupEvents: mailing_lists_spotlight_shown=mailingListsSpotlightShown, mailing_lists_spotlight_clicked=mailingListsSpotlightClicked, cleanup_shown=cleanupShown, cleanup_closed=cleanupClosed, success_shown=successShown
   # TelemetryMailComposerAssistantEvents: show_assistant=show_assistant, free_trial_start=free_trial_start, download_model=download_model, use_answer=use_answer, not_use_answer=not_use_answer, request_assistant=request_assistant, assistant_error=assistant_error, send_message=send_message, pause_download=pause_download, load_model=load_model, unload_model=unload_model, incompatible_assistant=incompatible_assistant
   # TelemetryMailDrivePostSignupOneDollarEvents: automatic_modal_open=automaticModalOpen, click_upsell_button=clickUpsellButton, click_top_navbar=clickTopNavbar, close_offer=closeOffer, user_subscribed=userSubscribed
   # TelemetryMailEvents: privacy_dropdown_opened=privacy_dropdown_opened, snooze_open_dropdown=snooze_open_dropdown
@@ -403,8 +394,9 @@ components:
   # TelemetryMailPostSignupZeroNinetyNineEvents: automatic_modal_open=automaticModalOpen, click_top_navbar=clickTopNavbar, click_upsell_button=clickUpsellButton, close_offer=closeOffer, click_hide_offer=clickHideOffer, user_subscribed=userSubscribed
   # TelemetryMailSelectAllEvents: button_move_to_archive=button_move_to_archive, button_move_to_trash=button_move_to_trash, banner_move_to=banner_move_to, banner_label_as=banner_label_as, banner_mark_as_read=banner_mark_as_read, banner_mark_as_unread=banner_mark_as_unread, banner_permanent_delete=banner_permanent_delete
   # TelemetryMailTrial2024UpsellModal: no_thanks=noThanks, close_modal=closeModal, upsell=upsell
-  # TelemetryMeasurementGroups: account.any.signup=accountSignup, account.web.org_logo_upload=accountOrgLogoUpload, account.web.security_checkup=accountSecurityCheckup, account.web.safety_review_ctr=accountSafetyReviewCtr, account.web.safety_review_score_diff=accountSafetyReviewScoreDiff, account.web.recovery_settings=accountRecoverySettings, account.web.password_reminder=accountPasswordReminder, account.web.reset_password=accountResetPassword, account.web.unauth_lost_2fa=accountUnauthLost2FA, account.web.dashboard=accountDashboard, account.web.upgrade_page=accountUpgradePage, any.web.referral_discover=referralDiscover, any.web.always_on_upsell=alwaysOnUpsell, calendar.web.ics_surgery=calendarIcsSurgery, calendar.client=calendarClient, calendar.web.timezone_selector=calendarTimeZoneSelector, calendar.web.video_conferencing=calendarVideoConferencing, meet.web.meet_funnel_telemetry=meetFunnelTelemetry, meet.web.actions=meetActions, meet.web.dashboard=meetDashboard, meet.web.performance=meetPerformance, account.web.cancellation=accountCancellation, account.web.cancellation_feedback_first=accountCancellationFeedbackFirst, any.web.settings_heart_beat=settingsHeartBeat, any.web.calendar_settings_heart_beat=calendarSettingsHeartBeat, any.web.calendar_invite=calendarInvite, any.web.key_transparency=keyTransparency, any.web.subscription_modal=subscriptionModal, any.web.paid_users_nudge=paidUsersNudge, mail.web.privacy_dropdown=mailPrivacyDropdown, mail.web.select_all=mailSelectAll, mail.web.snooze=mailSnooze, mail.web.signup=mailSignup, mail.web.composer_assistant=mailComposerAssistant, mail.web.lumo=mailLumo, mail.web.one_time_code=mailOneTimeCode, mail.web.proton_tips=mailProtonTips, any.web.post_subscription_tour_events=postSubscriptionTourEvents, mail.desktop.default_mailto=mailDesktopDefaultMailto, mail.desktop.daily_stats=mailDesktopDailyStats, mail.web.clicks_mail_actions=mailActions, mail.web.list_settings=mailListSettings, mail.web.post_signup_one_dollar=mailPostSignupOneDollar, mail.web.post_signup_zero_ninety_nine=mailPostSignupZeroNinetyNine, mail.web.paging_controls=mailPagingControls, mail.web.expand_blockquotes=mailExpandBlockquotes, mail.any.categories_view=categoriesView, mail.any.signup_onboarding=mailOnboarding, mail.any.signup_onboarding_account_poc=mailSignupOnboardingPoc, mail.web.pass_nudge=passNudge, mail.any.search=contentSearch, mail.any.search_index=contentSearchIndex, mail.web.newsletter_subscriptions=mailNewsletterSubscriptions, mail.web.composer_bookings=mailComposerBookings, any.web.unlimited_offer_2025=unlimitedOffer2025, any.web.unlimited_to_duo_offer=unlimitedToDuoOffer, any.web.unlimited_to_duo_discounted_offer=unlimitedToDuoDiscountedOffer, mail.es_migration_tool=esMigrationTool, any.web.security_center=securityCenter, any.web.vpn_drawer=vpnDrawer, drive.web.feature_performance_unauth=driveWebFeaturePerformance, drive.web.actions_unauth=driveWebActions, drive.web.post_signup_one_dollar=drivePostSignupOneDollar, any.web.collapsible_left_sidebar=collapsibleLeftSidebar, any.web.smart_banner=smartBanner, common.any.client_installs=clientInstalls, any.web.client_search=clientSearch, any.web.b2b_onboarding=b2bOnboarding, mail.any.bring_your_own_email=mailBringYourOwnEmail, any.web.account_import_flow=accountImportFlow, any.web.app_switcher=appSwitcher, account.web.explore_apps=accountExploreApps, any.web.prevent_wasm_loading=preventWasmLoading, common.web.suggestions=docsSuggestions, drive.docs.homepage=docsHomepage, drive.docs.editor=docsEditor, vpn.any.tv_signin=vpnTv, vpn.web.always_on_policy=vpnAlwaysOnPolicy, vpn.web.b2b_user_activity=vpnB2bUserActivity, mail.common.foreground_activity=mailForegroundActivity
+  # TelemetryMeasurementGroups: account.any.signup=accountSignup, account.web.org_logo_upload=accountOrgLogoUpload, account.web.security_checkup=accountSecurityCheckup, account.web.safety_review_ctr=accountSafetyReviewCtr, account.web.safety_review_score_diff=accountSafetyReviewScoreDiff, account.web.recovery_settings=accountRecoverySettings, account.web.password_reminder=accountPasswordReminder, account.web.reset_password=accountResetPassword, account.web.unauth_lost_2fa=accountUnauthLost2FA, account.web.dashboard=accountDashboard, account.web.upgrade_page=accountUpgradePage, any.web.referral_discover=referralDiscover, any.web.always_on_upsell=alwaysOnUpsell, calendar.web.ics_surgery=calendarIcsSurgery, calendar.client=calendarClient, calendar.web.timezone_selector=calendarTimeZoneSelector, calendar.web.video_conferencing=calendarVideoConferencing, meet.web.meet_funnel_telemetry=meetFunnelTelemetry, meet.web.actions=meetActions, meet.web.dashboard=meetDashboard, meet.web.performance=meetPerformance, meet.web.connection=meetConnection, account.web.cancellation=accountCancellation, account.web.cancellation_feedback_first=accountCancellationFeedbackFirst, any.web.settings_heart_beat=settingsHeartBeat, any.web.calendar_settings_heart_beat=calendarSettingsHeartBeat, any.web.calendar_invite=calendarInvite, any.web.key_transparency=keyTransparency, any.web.subscription_modal=subscriptionModal, any.web.paid_users_nudge=paidUsersNudge, mail.web.privacy_dropdown=mailPrivacyDropdown, mail.web.select_all=mailSelectAll, mail.web.snooze=mailSnooze, mail.web.signup=mailSignup, mail.web.composer_assistant=mailComposerAssistant, mail.web.lumo=mailLumo, mail.web.one_time_code=mailOneTimeCode, mail.web.proton_tips=mailProtonTips, any.web.post_subscription_tour_events=postSubscriptionTourEvents, mail.desktop.default_mailto=mailDesktopDefaultMailto, mail.desktop.daily_stats=mailDesktopDailyStats, mail.web.clicks_mail_actions=mailActions, mail.web.list_settings=mailListSettings, mail.web.post_signup_one_dollar=mailPostSignupOneDollar, mail.web.post_signup_zero_ninety_nine=mailPostSignupZeroNinetyNine, mail.web.paging_controls=mailPagingControls, mail.web.expand_blockquotes=mailExpandBlockquotes, mail.any.categories_view=categoriesView, mail.any.signup_onboarding=mailOnboarding, mail.any.signup_onboarding_account_poc=mailSignupOnboardingPoc, mail.web.pass_nudge=passNudge, mail.any.search=contentSearch, mail.any.search_index=contentSearchIndex, mail.web.newsletter_subscriptions=mailNewsletterSubscriptions, mail.web.composer_bookings=mailComposerBookings, mail.web.byoe_inbox_cleanup=mailBYOEInboxCleanup, any.web.unlimited_offer_2025=unlimitedOffer2025, any.web.unlimited_to_duo_offer=unlimitedToDuoOffer, any.web.unlimited_to_duo_discounted_offer=unlimitedToDuoDiscountedOffer, mail.es_migration_tool=esMigrationTool, any.web.security_center=securityCenter, any.web.vpn_drawer=vpnDrawer, drive.web.feature_performance_unauth=driveWebFeaturePerformance, drive.web.actions_unauth=driveWebActions, drive.web.post_signup_one_dollar=drivePostSignupOneDollar, any.web.collapsible_left_sidebar=collapsibleLeftSidebar, any.web.smart_banner=smartBanner, common.any.client_installs=clientInstalls, any.web.client_search=clientSearch, any.web.b2b_onboarding=b2bOnboarding, mail.any.bring_your_own_email=mailBringYourOwnEmail, any.web.account_import_flow=accountImportFlow, any.web.app_switcher=appSwitcher, account.web.explore_apps=accountExploreApps, any.web.prevent_wasm_loading=preventWasmLoading, common.web.suggestions=docsSuggestions, drive.docs.homepage=docsHomepage, drive.docs.editor=docsEditor, vpn.any.tv_signin=vpnTv, vpn.web.always_on_policy=vpnAlwaysOnPolicy, vpn.web.b2b_user_activity=vpnB2bUserActivity, mail.common.foreground_activity=mailForegroundActivity
   # TelemetryMeetActionsEvents: prejoin_viewed=prejoin_viewed, display_name_entered=display_name_entered, waiting_room_toggled=waiting_room_toggled, waiting_room_retry_clicked=waiting_room_retry_clicked, desktop_app_banner_shown=desktop_app_banner_shown, desktop_app_banner_clicked=desktop_app_banner_clicked, join_clicked=join_clicked, mic_toggled=mic_toggled, camera_toggled=camera_toggled, device_selected=device_selected, camera_rotated=camera_rotated, mic_test_completed=mic_test_completed, speaker_test_completed=speaker_test_completed, permission_requested=permission_requested, permission_blocked_modal_shown=permission_blocked_modal_shown, no_device_detected=no_device_detected, noise_cancellation_toggled=noise_cancellation_toggled, background_effect_selected=background_effect_selected, custom_background_uploaded=custom_background_uploaded, custom_background_deleted=custom_background_deleted, screen_share_toggled=screen_share_toggled, screen_share_leave_warning_answered=screen_share_leave_warning_answered, picture_in_picture_toggled=picture_in_picture_toggled, layout_changed=layout_changed, self_view_toggled=self_view_toggled, incoming_video_toggled=incoming_video_toggled, participant_list_toggled=participant_list_toggled, participant_muted_by_host=participant_muted_by_host, participant_removed=participant_removed, host_assigned=host_assigned, hand_lowered_by_host=hand_lowered_by_host, waiting_room_admission_handled=waiting_room_admission_handled, poor_connection_indicator_shown=poor_connection_indicator_shown, chat_toggled=chat_toggled, chat_reaction_sent=chat_reaction_sent, chat_mention_used=chat_mention_used, chat_scrolled_to_message=chat_scrolled_to_message, emoji_reaction_sent=emoji_reaction_sent, hand_raise_toggled=hand_raise_toggled, captions_toggled=captions_toggled, captions_failed=captions_failed, recording_toggled=recording_toggled, recording_upsell_shown=recording_upsell_shown, recording_upsell_clicked=recording_upsell_clicked, recording_download_prompt_answered=recording_download_prompt_answered, settings_opened=settings_opened, meeting_lock_toggled=meeting_lock_toggled, meeting_details_opened=meeting_details_opened, connection_lost_modal_shown=connection_lost_modal_shown, connection_lost_modal_answered=connection_lost_modal_answered, audio_playback_recovered=audio_playback_recovered
+  # TelemetryMeetConnectionEvents: join_finished=join_finished, rejoin_finished=rejoin_finished, meeting_left=meeting_left
   # TelemetryMeetDashboardEvents: dashboard_viewed=dashboard_viewed, meeting_started_instant=meeting_started_instant, join_with_link_opened=join_with_link_opened, join_with_link_submitted=join_with_link_submitted, schedule_meeting_opened=schedule_meeting_opened, meeting_scheduled=meeting_scheduled, room_created=room_created, room_edited=room_edited, meeting_deleted=meeting_deleted, meeting_link_copied=meeting_link_copied, personal_link_rotated=personal_link_rotated, upsell_banner_shown=upsell_banner_shown, upsell_banner_clicked=upsell_banner_clicked, recordings_page_viewed=recordings_page_viewed, recording_downloaded=recording_downloaded, recording_deleted=recording_deleted, sign_in_clicked=sign_in_clicked, sign_up_clicked=sign_up_clicked
   # TelemetryMeetFunnelTelemetry: spotlight_displayed=spotlight_displayed, explore_meet_clicked=explore_meet_clicked, meeting_created=meeting_created, meet_opened=meet_opened
   # TelemetryMeetPerformanceEvents: app_loaded=app_loaded, join_succeeded=join_succeeded
@@ -456,7 +448,7 @@ components:
   # WaitingRoomState: 0=DISABLED, 1=ENABLED
   # WEEKLY_TYPE: 0=ON_DAYS
   # YEARLY_TYPE: 0=BY_MONTH_ON_MONTH_DAY
-  # ZoneManager: wix=WIX, porkbun=PORKBUN, amazon-route-53=AMAZON_ROUTE_53, hostpoint=HOSTPOINT, ovh=OVH
+  # ZoneManager: amazon-route-53=AMAZON_ROUTE_53, bluehost=BLUEHOST, cloudflare=CLOUDFLARE, gandi=GANDI, godaddy=GODADDY, hostpoint=HOSTPOINT, infomaniak=INFOMANIAK, namecheap=NAMECHEAP, ovh=OVH, porkbun=PORKBUN, squarespace=SQUARESPACE, wix=WIX
 
 tags:
   - name: Account
@@ -1453,6 +1445,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /account/v1/session-verifications:
+    get:
+      tags: [Account]
+      summary: Get Session Verifications
+      operationId: getSessionVerifications
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /account/v1/session-verifications/{uid}/approve:
+    post:
+      tags: [Account]
+      summary: Approve Session Verification
+      operationId: approveSessionVerification
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /account/v1/session-verifications/{uid}/deny:
+    post:
+      tags: [Account]
+      summary: Deny Session Verification
+      operationId: denySessionVerification
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /account/v1/session-verifications/{uid}/status:
+    get:
+      tags: [Account]
+      summary: Get Session Verification Status
+      operationId: getSessionVerificationStatus
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /account/v4/breaches:
     get:
       tags: [Account]
@@ -1601,6 +1659,7 @@ paths:
                 - RequestedModel
                 - HasGeneratedImages
                 - ToolsUsed
+                - FeatureFlags
                 - Platform
                 - NativeAppVersion
                 - AppVersion
@@ -1628,6 +1687,8 @@ paths:
                 ToolsUsed:
                   type: array
                   items: {}
+                FeatureFlags:
+                  type: object
                 Platform:
                   type: string
                 NativeAppVersion:
@@ -1749,6 +1810,63 @@ paths:
       tags: [Auth]
       summary: Set Refresh Cookies
       operationId: setRefreshCookies
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /auth/v4/2fa:
+    post:
+      tags: [Auth]
+      summary: Auth2 FA
+      operationId: auth2FA
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /auth/v4/cookies:
+    post:
+      tags: [Auth]
+      summary: Set Cookies
+      operationId: setCookies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - UID
+                - ResponseType
+                - GrantType
+                - RefreshToken
+                - RedirectURI
+                - Persistent
+                - State
+              properties:
+                UID:
+                  type: string
+                ResponseType:
+                  type: string
+                GrantType:
+                  type: string
+                RefreshToken:
+                  type: string
+                RedirectURI:
+                  type: string
+                Persistent:
+                  type: integer
+                State:
+                  type: string
       responses:
         "200":
           description: Success
@@ -1931,6 +2049,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /auth/v4/info:
+    post:
+      tags: [Auth]
+      summary: Get Info
+      operationId: getInfo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Intent
+              properties:
+                ReauthScope:
+                  type: string
+                IsTesting:
+                  type: string
+                Intent:
+                  type: string
+                ClaimedAddressID:
+                  type: string
+                Username:
+                  type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /auth/v4/mnemonic:
     post:
       tags: [Auth]
@@ -1945,6 +2093,8 @@ paths:
                 - Username
                 - PersistentCookies
               properties:
+                Ephemeral:
+                  type: string
                 Username:
                   type: string
                 PersistentCookies:
@@ -4487,6 +4637,7 @@ paths:
                 - Domain
                 - DisplayName
                 - Signature
+                - UpdateSsoLogin
               properties:
                 MemberID:
                   type: string
@@ -4498,6 +4649,8 @@ paths:
                   type: string
                 Signature:
                   type: string
+                UpdateSsoLogin:
+                  type: boolean
       responses:
         "200":
           description: Success
@@ -4801,7 +4954,6 @@ paths:
               type: object
               required:
                 - Type
-                - SignedKeyList
               properties:
                 Type:
                   type: integer
@@ -4838,95 +4990,10 @@ paths:
               required:
                 - PersistentCookies
               properties:
+                Ephemeral:
+                  type: string
                 PersistentCookies:
                   type: integer
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-  /core/v4/auth/2fa:
-    post:
-      tags: [Core]
-      summary: Auth2 FA
-      operationId: auth2FA
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-  /core/v4/auth/cookies:
-    post:
-      tags: [Core]
-      summary: Set Cookies
-      operationId: setCookies
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - UID
-                - ResponseType
-                - GrantType
-                - RefreshToken
-                - RedirectURI
-                - Persistent
-                - State
-              properties:
-                UID:
-                  type: string
-                ResponseType:
-                  type: string
-                GrantType:
-                  type: string
-                RefreshToken:
-                  type: string
-                RedirectURI:
-                  type: string
-                Persistent:
-                  type: integer
-                State:
-                  type: string
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-  /core/v4/auth/info:
-    post:
-      tags: [Core]
-      summary: Get Info
-      operationId: getInfo
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - Intent
-              properties:
-                ReauthScope:
-                  type: string
-                IsTesting:
-                  type: string
-                Intent:
-                  type: string
-                ClaimedAddressID:
-                  type: string
-                Username:
-                  type: string
       responses:
         "200":
           description: Success
@@ -7158,6 +7225,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /core/v4/members/{memberID}/addresses/order:
+    put:
+      tags: [Core]
+      summary: Update Member Addresses Order
+      operationId: updateMemberAddressesOrder
+      parameters:
+        - name: memberID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - AddressIDs
+              properties:
+                AddressIDs:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /core/v4/members/{memberID}/ai:
     put:
       tags: [Core]
@@ -8480,6 +8576,8 @@ paths:
                   type: string
                 DeviceModel:
                   type: string
+                AIAgentConsent:
+                  type: boolean
       responses:
         "200":
           description: Success
@@ -9506,6 +9604,8 @@ paths:
                   type: string
                 MnemonicAuth:
                   type: object
+                PersistPasswordScope:
+                  type: boolean
       responses:
         "200":
           description: Success
@@ -10934,6 +11034,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /domains/{domainID}/flags:
+    put:
+      tags: [Domains]
+      summary: Update Domain Flags
+      operationId: updateDomainFlags
+      parameters:
+        - name: domainID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                AllowedForMail:
+                  type: boolean
+                AllowedForSSO:
+                  type: boolean
+                AllowedForExternalAddress:
+                  type: boolean
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /domains/{domainID}/registrar:
     get:
       tags: [Domains]
@@ -10966,6 +11096,7 @@ paths:
               required:
                 - LinkID
                 - RevisionID
+                - AddressID
                 - VolumeID
                 - ShareID
                 - Thumbnail
@@ -10990,7 +11121,7 @@ paths:
                   description: Request for thumbnail upload
                 ThumbnailHash:
                   type: string
-                  description: sha256 hash of thumbnail contents
+                  description: "Format: byte"
                 ThumbnailSize:
                   type: integer
                   description: Size of thumbnail contents
@@ -11280,10 +11411,6 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-                - Layout
-                - Sort
-                - RevisionRetentionDays
               properties:
                 Layout:
                   type: integer
@@ -11305,6 +11432,9 @@ paths:
                   type: array
                   items: {}
                   description: Order and visibility of Photo Tags, tags not in the list should not be shown; Use defaults when NULL; Show no tags if empty array.
+                ContentSearchEnabled:
+                  type: boolean
+                  description: Indicates if content search enabled. If null, the default value to 1 = true will be used by backend.
       responses:
         "200":
           description: Success
@@ -12449,10 +12579,10 @@ paths:
               properties:
                 SharePassphrase:
                   type: string
-                  description: "Passphrase for reported Share's Share key, unencrypted, as a base64 encoded string"
+                  description: "Format: byte"
                 MemberSessionKey:
                   type: string
-                  description: Session-key of the membership, or invitation. Required for reporting direct Shares
+                  description: "Format: byte"
                 AbuseCategory:
                   type: string
                 ReporterMessage:
@@ -12602,6 +12732,221 @@ paths:
                       Code:
                         type: integer
                         description: ProtonResponseCode
+  /drive/search/extracted-data:
+    get:
+      tags: [Drive]
+      summary: List extracted search data
+      operationId: getDriveSearchExtractedData
+      description: Returns the stored extracted data of the requested context to build a local search index, at most 50 items per page. RecentlyAccessed covers the 100 most recently accessed nodes the user can still access, most recent first.
+      parameters:
+        - name: Context
+          in: query
+          schema:
+            type: string
+          description: Only RecentlyAccessed is supported for now
+        - name: Extractor
+          in: query
+          schema:
+            type: array
+        - name: Anchor
+          in: query
+          schema:
+            type: string
+          description: "Anchor of the previous response, sent back unchanged to get the next page. Send it null to start from the most recently accessed node. It is opaque: do not parse, build or modify it. An anchor not issued by the server is rejected with a 422. Nodes accessed again and extracts added before the anchor since it was issued are only returned after restarting without an anchor."
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      ExtractedData:
+                        type: array
+                        items: {}
+                      ExtractsFullyUpToDate:
+                        type: boolean
+                        description: True when this is the last page and every node from the request Anchor on has readable extracted data for each requested extractor. Nodes before the Anchor were covered by earlier pages
+                      Anchor:
+                        type: string
+                        description: Opaque position after the last returned item, send it as the Anchor query parameter to get the next page. When no item is returned it is the request Anchor unchanged, null on a first call. The same position is encoded differently on every call, so do not compare anchors, use ExtractsFullyUpToDate to know when everything has been received.
+                      Code:
+                        type: integer
+                        description: ProtonResponseCode
+    post:
+      tags: [Drive]
+      summary: Submit extracted search data
+      operationId: postDriveSearchExtractedData
+      description: Stores encrypted extracted data per node and extractor. Each item is accepted or rejected on its own, and the response holds one entry per item in request order.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ClientUID
+                - ExtractedData
+              properties:
+                ClientUID:
+                  type: string
+                  description: Client unique ID of the client submitting the extracted data.
+                ExtractedData:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Code:
+                        type: integer
+                      Responses:
+                        type: array
+                        items: {}
+  /drive/search/extraction-issues:
+    post:
+      tags: [Drive]
+      summary: Report extraction issues
+      operationId: postDriveSearchExtractionIssues
+      description: Reports nodes the client failed to extract, so they are not endlessly re-queued to a failing client and problems can be triaged. Issues are tracked per node and extractor; a later report overwrites the previous one.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ExtractionIssues
+              properties:
+                ExtractionIssues:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Code:
+                        type: integer
+                        description: ProtonResponseCode
+  /drive/search/extraction-queue:
+    post:
+      tags: [Drive]
+      summary: Get extraction queue
+      operationId: postDriveSearchExtractionQueue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ClientUID
+                - ActiveSearch
+                - Limit
+                - AvailableExtractors
+              properties:
+                ClientUID:
+                  type: string
+                  description: Client unique ID. Indicates which client started extraction, and thus can/should continue.
+                ActiveSearch:
+                  type: boolean
+                Limit:
+                  type: integer
+                AvailableExtractors:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Queue:
+                        type: array
+                        items: {}
+                      UpToDate:
+                        type: array
+                        items: {}
+                      BlockedExtractors:
+                        type: string
+                      DeadlineBy:
+                        type: integer
+                      RequestAgainAfter:
+                        type: integer
+                      Code:
+                        type: integer
+                        description: ProtonResponseCode
+  /drive/search/initialize:
+    get:
+      tags: [Drive]
+      summary: Get search key
+      operationId: getDriveSearchInitialize
+      description: Retrieves the current search key so the client can initialize the search module before fetching or uploading extracted data
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      EncryptedSearchKey:
+                        type: string
+                        description: "Format: byte"
+                      Version:
+                        type: integer
+                        description: Version of the search key; null when search is not initialised yet
+                      Code:
+                        type: integer
+                        description: ProtonResponseCode
+    post:
+      tags: [Drive]
+      summary: Initialize search
+      operationId: postDriveSearchInitialize
+      description: It stores a new searchKey to be used to index all search content. Only accepted once; in case of password reset, it can be called again to store a new key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - EncryptedSearchKey
+              properties:
+                EncryptedSearchKey:
+                  type: string
+                  description: "Format: byte"
+                PreviousVersion:
+                  type: integer
+                  description: It should be null unless the user has reset their password; if set, should match current version and would be overridden
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Code:
+                        type: integer
   /drive/shares:
     get:
       tags: [Drive]
@@ -12788,6 +13133,7 @@ paths:
               properties:
                 ContentKeyPacket:
                   type: string
+                  description: "Format: byte"
                 ManifestSignature:
                   type: string
                 ContentKeyPacketSignature:
@@ -12800,7 +13146,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -12907,6 +13253,16 @@ paths:
           required: true
           schema:
             type: string
+        - name: CalledFrom
+          in: query
+          schema:
+            type: string
+          description: Context in which the client polled the event loop. Used for metrics only, it does not affect the response.
+        - name: Trigger
+          in: query
+          schema:
+            type: string
+          description: What caused the client to poll the event loop. Used for metrics only, it does not affect the response.
       responses:
         "200":
           description: Success
@@ -12966,6 +13322,7 @@ paths:
                   type: string
                 ContentKeyPacket:
                   type: string
+                  description: "Format: byte"
                 ContentKeyPacketSignature:
                   type: string
                   description: Unencrypted signature of the content session key (plain text of the ContentKeyPacket), signed with the NodeKey.
@@ -12979,7 +13336,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -13370,7 +13727,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -13709,7 +14066,6 @@ paths:
                 - NameSignatureEmail
                 - SignatureAddress
                 - OriginalHash
-                - NewShareID
                 - ContentHash
                 - NodePassphraseSignature
                 - SignatureEmail
@@ -13722,7 +14078,7 @@ paths:
                   description: Node passphrase, reusing same session key as previously.
                 Hash:
                   type: string
-                  description: Name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NameSignatureEmail:
@@ -13733,13 +14089,10 @@ paths:
                   description: "Format: email"
                 OriginalHash:
                   type: string
-                  description: Current name hash before move operation. Used to prevent race conditions.
-                NewShareID:
-                  type: string
-                  description: "Deprecated: Target ShareID (for move between shares/devices). Determined on the backend automatically"
+                  description: "Format: hex"
                 ContentHash:
                   type: string
-                  description: "Optional, except when moving a Photo-Link. Photo content hash, hmacsha256 of sha1 content using parent folder's hash key [ lower_hex(hmacSha256(folder hash key, lower_hex(sha1(plain content)))) ]"
+                  description: "Format: hex"
                 NodePassphraseSignature:
                   type: string
                   description: Node Passphrase Signature. Required when moving an anonymous Link. It must be signed by the SignatureEmail address.
@@ -13782,6 +14135,7 @@ paths:
               type: object
               required:
                 - Name
+                - Hash
                 - NameSignatureEmail
                 - SignatureAddress
                 - OriginalHash
@@ -13851,31 +14205,32 @@ paths:
                     properties:
                       VerificationCode:
                         type: string
+                        description: "Format: byte"
                       ContentKeyPacket:
                         type: string
+                        description: "Format: byte"
                       Code:
                         type: integer
                         description: ProtonResponseCode
   /drive/shares/{shareID}/map:
     get:
       tags: [Drive]
-      summary: Search map
-      operationId: getDriveSharesByShareIDMap
-      description: Used only for search on web that does not scale. Should be replaced by better version in the future.
+      summary: Query Share Map
+      operationId: queryShareMap
       parameters:
         - name: shareID
           in: path
           required: true
           schema:
             type: string
-        - name: SessionName
-          in: query
-          schema:
-            type: string
         - name: LastIndex
           in: query
           schema:
             type: integer
+        - name: SessionName
+          in: query
+          schema:
+            type: string
         - name: PageSize
           in: query
           schema:
@@ -13886,22 +14241,7 @@ paths:
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      SessionName:
-                        type: string
-                      More:
-                        type: integer
-                      Total:
-                        type: integer
-                      Links:
-                        type: array
-                        items: {}
-                      Code:
-                        type: integer
-                        description: ProtonResponseCode
+                $ref: '#/components/schemas/ApiResponse'
   /drive/shares/{shareID}/trash:
     delete:
       tags: [Drive]
@@ -14113,10 +14453,13 @@ paths:
                   description: "Permission bitfield, cannot exceed the owner's permissions. Valid permissions: - 4: read access - 6: read + write access"
                 UrlPasswordSalt:
                   type: string
+                  description: "Format: byte"
                 SharePasswordSalt:
                   type: string
+                  description: "Format: byte"
                 SRPVerifier:
                   type: string
+                  description: "Format: byte"
                 SRPModulusID:
                   type: string
                 Flags:
@@ -14124,6 +14467,7 @@ paths:
                   description: "Bitmap: 1 = custom password set, 2 = random password set"
                 SharePassphraseKeyPacket:
                   type: string
+                  description: "Format: byte"
                 Password:
                   type: string
                   description: "PGP encrypted password. The password is encrypted with the user's address key."
@@ -14267,10 +14611,13 @@ paths:
                   description: "Permission bitfield, cannot exceed the owner's permissions. Valid permissions: - 4: read access - 6: read + write access"
                 UrlPasswordSalt:
                   type: string
+                  description: "Format: byte"
                 SharePasswordSalt:
                   type: string
+                  description: "Format: byte"
                 SRPVerifier:
                   type: string
+                  description: "Format: byte"
                 SRPModulusID:
                   type: string
                 Flags:
@@ -14278,6 +14625,7 @@ paths:
                   description: "Bitmap: 1 = custom password set, 2 = random password set"
                 SharePassphraseKeyPacket:
                   type: string
+                  description: "Format: byte"
                 Password:
                   type: string
                   description: "PGP encrypted password. The password is encrypted with the user's address key."
@@ -14312,6 +14660,7 @@ paths:
               required:
                 - LinkID
                 - RevisionID
+                - AddressID
                 - VolumeID
                 - ShareID
                 - Thumbnail
@@ -14336,7 +14685,7 @@ paths:
                   description: Request for thumbnail upload
                 ThumbnailHash:
                   type: string
-                  description: sha256 hash of thumbnail contents
+                  description: "Format: byte"
                 ThumbnailSize:
                   type: integer
                   description: Size of thumbnail contents
@@ -14392,10 +14741,10 @@ paths:
               properties:
                 SharePassphrase:
                   type: string
-                  description: "Passphrase for reported Share's Share key, unencrypted, as a base64 encoded string"
+                  description: "Format: byte"
                 MemberSessionKey:
                   type: string
-                  description: Session-key of the membership, or invitation. Required for reporting direct Shares
+                  description: "Format: byte"
                 AbuseCategory:
                   type: string
                 ReporterMessage:
@@ -14495,6 +14844,7 @@ paths:
               properties:
                 ContentKeyPacket:
                   type: string
+                  description: "Format: byte"
                 ManifestSignature:
                   type: string
                 ContentKeyPacketSignature:
@@ -14507,7 +14857,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -14569,6 +14919,7 @@ paths:
                   type: string
                 ContentKeyPacket:
                   type: string
+                  description: "Format: byte"
                 ContentKeyPacketSignature:
                   type: string
                   description: Unencrypted signature of the content session key (plain text of the ContentKeyPacket), signed with the NodeKey.
@@ -14582,7 +14933,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -14913,7 +15264,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -15103,6 +15454,7 @@ paths:
               type: object
               required:
                 - Name
+                - Hash
                 - NameSignatureEmail
                 - SignatureAddress
                 - OriginalHash
@@ -15167,8 +15519,10 @@ paths:
                     properties:
                       VerificationCode:
                         type: string
+                        description: "Format: byte"
                       ContentKeyPacket:
                         type: string
+                        description: "Format: byte"
                       Code:
                         type: integer
                         description: ProtonResponseCode
@@ -15202,12 +15556,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /drive/unauth/volumes/{volumeID}/revisions/thumbnails:
+    post:
+      tags: [Drive]
+      summary: Fetch the thumbnails of file revisions by revision IDs and thumbnail type.
+      operationId: postDriveUnauthVolumesByVolumeIDRevisionsThumbnails
+      description: "See /drive/volumes/{volumeID}/revisions/thumbnails for full documentation"
+      parameters:
+        - name: volumeID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - RevisionIDs
+                - Type
+              properties:
+                RevisionIDs:
+                  type: array
+                  items: {}
+                  description: List of encrypted RevisionIDs. Maximum 150.
+                Type:
+                  type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Thumbnails:
+                        type: array
+                        items: {}
+                        description: One entry per distinct requested RevisionID that has a thumbnail of the requested type.
+                      Errors:
+                        type: array
+                        items: {}
+                        description: "One entry per distinct requested RevisionID without a thumbnail of the requested type, with code 2501: Thumbnail not found. Returned alike when the revision does not exist, is a draft, is deleted, cannot be read by the caller, or has no thumbnail of the requested type."
+                      Code:
+                        type: integer
+                        description: ProtonResponseCode
   /drive/unauth/volumes/{volumeID}/thumbnails:
     post:
       tags: [Drive]
       summary: Fetch thumbnails by IDs.
       operationId: postDriveUnauthVolumesByVolumeIDThumbnails
-      description: "See /drive/volumes/{volumeID}/thumbnails for full documentation"
+      description: "See /drive/volumes/{volumeID}/thumbnails for full documentation Deprecated: use POST /drive/unauth/volumes/{volumeID}/revisions/thumbnails to fetch them by RevisionID and Type."
       parameters:
         - name: volumeID
           in: path
@@ -15248,9 +15650,8 @@ paths:
   /drive/urls/{token}:
     get:
       tags: [Drive]
-      summary: Get Shared File Information.
-      operationId: getDriveUrlsByToken
-      description: ErrorCode
+      summary: Query Shared URL Information
+      operationId: querySharedURLInformation
       parameters:
         - name: token
           in: path
@@ -15263,15 +15664,7 @@ paths:
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      Token:
-                        type: object
-                      Code:
-                        type: integer
-                        description: ProtonResponseCode
+                $ref: '#/components/schemas/ApiResponse'
       x-expected-errors: [all]
   /drive/urls/{token}/auth:
     post:
@@ -15297,10 +15690,13 @@ paths:
               properties:
                 ClientEphemeral:
                   type: string
+                  description: "Format: byte"
                 ClientProof:
                   type: string
+                  description: "Format: byte"
                 SRPSession:
                   type: string
+                  description: "Format: byte"
       responses:
         "200":
           description: Success
@@ -15316,6 +15712,7 @@ paths:
                         description: Session UID
                       ServerProof:
                         type: string
+                        description: "Format: byte"
                       Share:
                         type: object
                       AccessToken:
@@ -15331,78 +15728,6 @@ paths:
                         type: integer
                         description: ProtonResponseCode
       x-expected-errors: [all]
-  /drive/urls/{token}/documents:
-    post:
-      tags: [Drive]
-      summary: Create anonymous document.
-      operationId: postDriveUrlsByTokenDocuments
-      description: Create a new anonymous proton document.
-      parameters:
-        - name: token
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - ContentKeyPacket
-                - ManifestSignature
-                - ContentKeyPacketSignature
-                - Name
-                - Hash
-                - ParentLinkID
-                - NodePassphrase
-                - NodePassphraseSignature
-                - NodeKey
-                - SignatureAddress
-              properties:
-                ContentKeyPacket:
-                  type: string
-                ManifestSignature:
-                  type: string
-                ContentKeyPacketSignature:
-                  type: string
-                  description: Unencrypted signature of the content session key (plain text of the ContentKeyPacket), signed with the NodeKey.
-                DocumentType:
-                  type: integer
-                  description: Document=1, Sheet=2
-                Name:
-                  type: string
-                Hash:
-                  type: string
-                  description: File/folder name hash
-                ParentLinkID:
-                  type: string
-                NodePassphrase:
-                  type: string
-                NodePassphraseSignature:
-                  type: string
-                NodeKey:
-                  type: string
-                SignatureAddress:
-                  type: string
-                  description: "Format: email"
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      Document:
-                        type: object
-                      AuthorizationToken:
-                        type: string
-                      Code:
-                        type: integer
-                        description: ProtonResponseCode
   /drive/urls/{token}/files/{linkID}:
     get:
       tags: [Drive]
@@ -15486,10 +15811,13 @@ paths:
                         type: string
                       ServerEphemeral:
                         type: string
+                        description: "Format: byte"
                       UrlPasswordSalt:
                         type: string
+                        description: "Format: byte"
                       SRPSession:
                         type: string
+                        description: "Format: byte"
                       Version:
                         type: integer
                       Flags:
@@ -15508,9 +15836,8 @@ paths:
   /drive/urls/{token}/links/fetch_metadata:
     post:
       tags: [Drive]
-      summary: Fetch links metadata using token
-      operationId: postDriveUrlsByTokenLinksFetch_metadata
-      description: "This endpoint is a sibling of /drive/volumes/{volumeID}/links/fetch_metadata, but using token instead of volumeID. Is meant to be used in public sharing."
+      summary: Query Shared URL Metadata
+      operationId: querySharedURLMetadata
       parameters:
         - name: token
           in: path
@@ -15534,16 +15861,7 @@ paths:
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      Links:
-                        type: array
-                        items: {}
-                      Code:
-                        type: integer
-                        description: ProtonResponseCode
+                $ref: '#/components/schemas/ApiResponse'
       x-expected-errors: [all]
   /drive/urls/{token}/links/{linkID}/path:
     get:
@@ -15581,9 +15899,9 @@ paths:
   /drive/urls/{token}/links/{linkID}/rename:
     put:
       tags: [Drive]
-      summary: Rename entry
-      operationId: putDriveUrlsByTokenLinksByLinkIDRename
-      description: Rename a file or folder. Client must provide new values for fields linked to name. Clients renaming a file or folder MUST reuse the existing session key for the name as it is also used by shares pointing to the link.
+      summary: Query Public Rename Link
+      operationId: queryPublicRenameLink
+      description: Public
       security: []
       parameters:
         - name: token
@@ -15605,25 +15923,17 @@ paths:
                 - Name
                 - Hash
                 - OriginalHash
-                - NameSignatureEmail
-                - MIMEType
-                - AuthorizationToken
               properties:
                 Name:
                   type: string
-                  description: Name, reusing same session key as previously.
-                Hash:
-                  type: string
-                  description: Name hash
-                OriginalHash:
-                  type: string
-                  description: Current name hash before move operation. Used to prevent race conditions.
-                NameSignatureEmail:
-                  type: string
-                  description: "Format: email"
                 MIMEType:
                   type: string
-                  description: MIME type, optional, only on files.
+                Hash:
+                  type: string
+                NameSignatureEmail:
+                  type: string
+                OriginalHash:
+                  type: string
                 AuthorizationToken:
                   type: string
       responses:
@@ -15632,12 +15942,7 @@ paths:
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      Code:
-                        type: integer
+                $ref: '#/components/schemas/ApiResponse'
   /drive/urls/{token}/security:
     post:
       tags: [Drive]
@@ -16052,7 +16357,7 @@ paths:
               properties:
                 SessionKeySignature:
                   type: string
-                  description: "Signature of the share passphrase's session key with the private key of the user (invitee) and the signature context `drive.share-member.member`, base64 encoded"
+                  description: "Format: byte"
       responses:
         "200":
           description: Success
@@ -16779,6 +17084,7 @@ paths:
               properties:
                 ContentKeyPacket:
                   type: string
+                  description: "Format: byte"
                 ManifestSignature:
                   type: string
                 ContentKeyPacketSignature:
@@ -16791,7 +17097,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -16835,6 +17141,16 @@ paths:
           required: true
           schema:
             type: string
+        - name: CalledFrom
+          in: query
+          schema:
+            type: string
+          description: Context in which the client polled the event loop. Used for metrics only, it does not affect the response.
+        - name: Trigger
+          in: query
+          schema:
+            type: string
+          description: What caused the client to poll the event loop. Used for metrics only, it does not affect the response.
       responses:
         "200":
           description: Success
@@ -16900,6 +17216,7 @@ paths:
                   type: string
                 ContentKeyPacket:
                   type: string
+                  description: "Format: byte"
                 ContentKeyPacketSignature:
                   type: string
                   description: Unencrypted signature of the content session key (plain text of the ContentKeyPacket), signed with the NodeKey.
@@ -16913,7 +17230,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -17362,7 +17679,7 @@ paths:
                   type: string
                 Hash:
                   type: string
-                  description: File/folder name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
                 NodePassphrase:
@@ -17533,9 +17850,9 @@ paths:
   /drive/v2/volumes/{volumeID}/links/{linkID}/move:
     put:
       tags: [Drive]
-      summary: Move link (v2)
+      summary: Move link
       operationId: putDriveV2VolumesByVolumeIDLinksByLinkIDMove
-      description: Move a file or folder. Client must provide new values for fields encrypted with parent NodeKey. Clients moving a file or folder MUST reuse the existing session keys for the name and passphrase as these are also used by shares pointing to the link. The passphrase should NOT be changed,reusing same session key as previously
+      description: Move a file or folder. Client must provide new values for fields encrypted with parent NodeKey. Clients moving a file or folder MUST reuse the existing session keys for the name and passphrase as these are also used by shares pointing to the link. The passphrase should NOT be changed, reusing same session key as previously.
       parameters:
         - name: volumeID
           in: path
@@ -17557,8 +17874,9 @@ paths:
                 - NodePassphrase
                 - Hash
                 - ParentLinkID
-                - OriginalHash
                 - NameSignatureEmail
+                - SignatureAddress
+                - OriginalHash
                 - ContentHash
                 - NodePassphraseSignature
                 - SignatureEmail
@@ -17571,18 +17889,21 @@ paths:
                   description: Node passphrase, reusing same session key as previously.
                 Hash:
                   type: string
-                  description: Name hash
+                  description: "Format: hex"
                 ParentLinkID:
                   type: string
-                OriginalHash:
-                  type: string
-                  description: Current name hash before move operation. Used to prevent race conditions.
                 NameSignatureEmail:
                   type: string
-                  description: Signature email address used for signing name
+                  description: "Format: email"
+                SignatureAddress:
+                  type: string
+                  description: "Format: email"
+                OriginalHash:
+                  type: string
+                  description: "Format: hex"
                 ContentHash:
                   type: string
-                  description: "Optional, except when moving a Photo-Link. Photo content hash, hmacsha256 of sha1 content using parent folder's hash key [ lower_hex(hmacSha256(folder hash key, lower_hex(sha1(plain content)))) ]"
+                  description: "Format: hex"
                 NodePassphraseSignature:
                   type: string
                   description: Node Passphrase Signature. Required when moving an anonymous Link. It must be signed by the SignatureEmail address.
@@ -17625,6 +17946,7 @@ paths:
               type: object
               required:
                 - Name
+                - Hash
                 - NameSignatureEmail
                 - SignatureAddress
                 - OriginalHash
@@ -17694,8 +18016,10 @@ paths:
                     properties:
                       VerificationCode:
                         type: string
+                        description: "Format: byte"
                       ContentKeyPacket:
                         type: string
+                        description: "Format: byte"
                       Code:
                         type: integer
                         description: ProtonResponseCode
@@ -17951,14 +18275,18 @@ paths:
               properties:
                 XAttr:
                   type: string
+                  description: "Format: byte"
                 ParentLinkID:
                   type: string
                 NodeKey:
                   type: string
+                  description: "Format: byte"
                 Name:
                   type: string
+                  description: "Format: byte"
                 NameHash:
                   type: string
+                  description: "Format: hex"
       responses:
         "200":
           description: Success
@@ -18003,10 +18331,13 @@ paths:
                   type: string
                 NodeKey:
                   type: string
+                  description: "Format: byte"
                 Name:
                   type: string
+                  description: "Format: byte"
                 NameHash:
                   type: string
+                  description: "Format: hex"
       responses:
         "200":
           description: Success
@@ -18059,10 +18390,13 @@ paths:
                   type: string
                 NodeKey:
                   type: string
+                  description: "Format: byte"
                 Name:
                   type: string
+                  description: "Format: byte"
                 NameHash:
                   type: string
+                  description: "Format: hex"
       responses:
         "200":
           description: Success
@@ -18223,6 +18557,7 @@ paths:
               properties:
                 ManifestHash:
                   type: string
+                  description: "Format: hex"
                 SignatureEmail:
                   type: string
                   description: "Format: email"
@@ -18230,8 +18565,10 @@ paths:
                   type: string
                 Salt:
                   type: string
+                  description: "Format: byte"
                 XAttr:
                   type: string
+                  description: "Format: byte"
                 Photo:
                   type: object
                 ChecksumVerified:
@@ -18276,14 +18613,18 @@ paths:
               properties:
                 XAttr:
                   type: string
+                  description: "Format: byte"
                 ParentLinkID:
                   type: string
                 NodeKey:
                   type: string
+                  description: "Format: byte"
                 Name:
                   type: string
+                  description: "Format: byte"
                 NameHash:
                   type: string
+                  description: "Format: hex"
       responses:
         "200":
           description: Success
@@ -18299,6 +18640,44 @@ paths:
                       Code:
                         type: integer
                         description: ProtonResponseCode
+  /drive/v3/volumes/{volumeID}/links/hybrid-keys:
+    post:
+      tags: [Drive]
+      summary: Set hybrid folder keys
+      operationId: postDriveV3VolumesByVolumeIDLinksHybridKeys
+      description: Turns existing V1 folders into hybrid ones by setting their hybrid folder key, which allows them to hold children of both crypto versions. The hybrid folder key can only be set once per folder.
+      parameters:
+        - name: volumeID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Links
+              properties:
+                Links:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Code:
+                        type: integer
+                      Responses:
+                        type: array
+                        items: {}
   /drive/volumes:
     get:
       tags: [Drive]
@@ -18350,6 +18729,7 @@ paths:
                 - FolderPassphrase
                 - FolderPassphraseSignature
                 - FolderHashKey
+                - AddressKeyID
                 - VolumeName
                 - ShareName
               properties:
@@ -18489,6 +18869,16 @@ paths:
           required: true
           schema:
             type: string
+        - name: CalledFrom
+          in: query
+          schema:
+            type: string
+          description: Context in which the client polled the event loop. Used for metrics only, it does not affect the response.
+        - name: Trigger
+          in: query
+          schema:
+            type: string
+          description: What caused the client to poll the event loop. Used for metrics only, it does not affect the response.
       responses:
         "200":
           description: Success
@@ -18772,7 +19162,7 @@ paths:
                   description: Node passphrase, reusing same session key as previously.
                 Hash:
                   type: string
-                  description: Name hash
+                  description: "Format: hex"
                 TargetVolumeID:
                   type: string
                   description: Volume ID to copy to.
@@ -18971,6 +19361,7 @@ paths:
                 - MainShares
                 - Devices
                 - PhotoShares
+                - AddressKeyID
               properties:
                 SignatureAddress:
                   type: string
@@ -18996,6 +19387,54 @@ paths:
                   - $ref: '#/components/schemas/ApiResponse'
                   - type: object
                     properties:
+                      Code:
+                        type: integer
+                        description: ProtonResponseCode
+  /drive/volumes/{volumeID}/revisions/thumbnails:
+    post:
+      tags: [Drive]
+      summary: Fetch the thumbnails of file revisions by revision IDs and thumbnail type.
+      operationId: postDriveVolumesByVolumeIDRevisionsThumbnails
+      description: Returns one result per distinct revision ID, at most 150 per request. Active and obsolete revisions of active or trashed files are served; draft revisions and draft files are not. Revisions of trashed files, and of files under a trashed folder, are only resolved for the volume owner. A revision that does not exist, is a draft, is deleted, cannot be read by the caller or has no thumbnail of the requested type gets the same not found error.
+      parameters:
+        - name: volumeID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - RevisionIDs
+                - Type
+              properties:
+                RevisionIDs:
+                  type: array
+                  items: {}
+                  description: List of encrypted RevisionIDs. Maximum 150.
+                Type:
+                  type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      Thumbnails:
+                        type: array
+                        items: {}
+                        description: One entry per distinct requested RevisionID that has a thumbnail of the requested type.
+                      Errors:
+                        type: array
+                        items: {}
+                        description: "One entry per distinct requested RevisionID without a thumbnail of the requested type, with code 2501: Thumbnail not found. Returned alike when the revision does not exist, is a draft, is deleted, cannot be read by the caller, or has no thumbnail of the requested type."
                       Code:
                         type: integer
                         description: ProtonResponseCode
@@ -19039,9 +19478,10 @@ paths:
                   type: string
                 PassphraseKeyPacket:
                   type: string
-                  description: "Key packet for passphrase of referenced link's node key passphrase"
+                  description: "Format: byte"
                 NameKeyPacket:
                   type: string
+                  description: "Format: byte"
                 Name:
                   type: string
       responses:
@@ -19064,6 +19504,7 @@ paths:
       tags: [Drive]
       summary: Fetch thumbnails by IDs.
       operationId: postDriveVolumesByVolumeIDThumbnails
+      description: "Deprecated: use POST /drive/volumes/{volumeID}/revisions/thumbnails to fetch them by RevisionID and Type."
       parameters:
         - name: volumeID
           in: path
