@@ -20,7 +20,7 @@ import (
 // scope.go with a different secret and an exchange of its own.
 //
 // The exchange is SRP again, and deliberately not the one in auth.go: the
-// parameters come from a GET rather than from /core/v4/auth/info, they name the
+// parameters come from a GET rather than from /auth/v4/info, they name the
 // session differently, and no second factor is ever asked for. Mirrors
 // verifyExtraPassword in WebClients (packages/pass/lib/auth/password.ts) and the
 // same flow in Proton's own Pass CLI (protonpass/pass-cli,

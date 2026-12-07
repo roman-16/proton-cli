@@ -173,6 +173,7 @@ PATCH /account/v1/breaches/email-notifications
 PATCH /core/v4/settings/news
 POST /account/v1/access
 POST /account/v4/personal-access-token
+POST /auth/v4/info
 POST /auth/v4/sessions
 POST /auth/v4/sessions/forks
 POST /calendar/v1
@@ -183,7 +184,6 @@ POST /calendar/v1/{id}/keys
 POST /calendar/v1/{id}/members
 POST /calendar/v1/{id}/urls
 POST /contacts/v4/contacts
-POST /core/v4/auth/info
 POST /core/v4/keys/address
 POST /core/v4/keys/address/{id}/delete
 POST /core/v4/labels

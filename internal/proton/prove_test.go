@@ -58,7 +58,7 @@ func newProvingServer(t *testing.T, password string) *provingServer {
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/core/v4/auth/info":
+		case "/auth/v4/info":
 			var asked map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&asked)
 			if _, named := asked["ReauthScope"]; named {

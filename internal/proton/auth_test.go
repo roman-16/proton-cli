@@ -414,7 +414,7 @@ func newLegacyAccount(t *testing.T, username, password string) *legacyAccount {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"Code": 1000, "UID": "unauth", "AccessToken": "a", "RefreshToken": "r",
 			})
-		case "/core/v4/auth/info":
+		case "/auth/v4/info":
 			a.asked = append(a.asked, body)
 			ephemeral, err := server.GenerateChallenge()
 			if err != nil {

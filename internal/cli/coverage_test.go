@@ -25,7 +25,7 @@ var unreachable = map[string]string{
 
 	"GET /core/v4/keys/salts": "only a first unlock derives the key password, and the suite resumes a session",
 
-	"POST /core/v4/auth/2fa": "only a sign-in answers a second factor there, and no test signs in from nothing",
+	"POST /auth/v4/2fa": "only a sign-in answers a second factor there, and no test signs in from nothing",
 
 	"GET /core/v4/settings/2fa/register":     "registering a key is a person touching one, which no run can do or should",
 	"POST /core/v4/settings/2fa/register":    "the same: there is nothing to hand back without a key somebody touched",

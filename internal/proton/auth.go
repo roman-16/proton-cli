@@ -393,7 +393,7 @@ func (c *Client) getAuthInfo(ctx context.Context, username string, reauthScope S
 		payload["ReauthScope"] = string(reauthScope)
 	}
 	resp, err := c.authCall(ctx, Request{
-		Method: "POST", Path: "/core/v4/auth/info", Body: payload, Door: door,
+		Method: "POST", Path: "/auth/v4/info", Body: payload, Door: door,
 	})
 	if err != nil {
 		return nil, err
@@ -476,7 +476,7 @@ func (c *Client) auth2FA(ctx context.Context, offer SecondFactorOffer, answer Se
 	// blames the person for something Proton did. A challenge a key has signed is
 	// spent in the same way.
 	_, err = c.authCall(ctx, Request{
-		Method: "POST", Path: "/core/v4/auth/2fa", Body: body,
+		Method: "POST", Path: "/auth/v4/2fa", Body: body,
 	})
 	return refusedSecondFactor(err)
 }
