@@ -203,10 +203,13 @@ jobs:
           assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           echo "Assets on $TAG:"; echo "$assets"
           missing=()
+          v="${TAG#v}"
           for a in checksums.txt checksums.txt.sig \
                    proton-cli_linux_amd64 proton-cli_linux_arm64 \
                    proton-cli_darwin_amd64 proton-cli_darwin_arm64 \
-                   proton-cli_windows_amd64.exe proton-cli_windows_arm64.exe; do
+                   proton-cli_windows_amd64.exe proton-cli_windows_arm64.exe \
+                   "proton-cli_${v}_linux_amd64.tar.gz" "proton-cli_${v}_linux_arm64.tar.gz" \
+                   "proton-cli_${v}_darwin_amd64.tar.gz" "proton-cli_${v}_darwin_arm64.tar.gz"; do
             grep -qxF "$a" <<<"$assets" || missing+=("$a")
           done
           grep -q '_linux_amd64\.deb$' <<<"$assets" || missing+=("*_linux_amd64.deb")
@@ -282,8 +285,81 @@ jobs:
           VERSION: ${{ needs.resolve.outputs.tag }}
         run: node scripts/publish-npm.mjs
 
+  flake:
+    needs: [resolve, release]
+    if: >-
+      !cancelled() &&
+      needs.resolve.result == 'success' &&
+      needs.release.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Point the flake at the latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName')
+          version="${tag#v}"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --dir "$RUNNER_TEMP"
+          jq --null-input --raw-input --sort-keys --arg version "$version" '
+            [inputs | split("  ") | select(length == 2) | {sha256: .[0], archive: .[1]}
+              | select(.archive | startswith("proton-cli_\($version)_") and endswith(".tar.gz"))
+              | {key: (.archive | ltrimstr("proton-cli_\($version)_") | rtrimstr(".tar.gz")), value: .sha256}]
+            | from_entries
+            | if keys == ["darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"] then {sha256: ., version: $version}
+              else error("checksums.txt for \($version) lists \(keys) rather than the four Unix archives") end
+          ' "$RUNNER_TEMP/checksums.txt" > "$RUNNER_TEMP/flake.release.json"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if cmp --silent "$RUNNER_TEMP/flake.release.json" flake.release.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The flake already installs $version." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            cp "$RUNNER_TEMP/flake.release.json" flake.release.json
+          fi
+
+      - name: Install Nix
+        if: steps.latest.outputs.changed == 'true'
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+
+      - name: Build the flake
+        if: steps.latest.outputs.changed == 'true'
+        run: nix build --no-link --print-build-logs
+
+      - name: Commit and push
+        if: steps.latest.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          git config user.name "Roman"
+          git config user.email "roman@lerchster.dev"
+          for attempt in 1 2 3 4; do
+            git fetch --quiet origin main
+            git reset --quiet --hard FETCH_HEAD
+            cp "$RUNNER_TEMP/flake.release.json" flake.release.json
+            if git diff --quiet -- flake.release.json; then
+              echo "main already points the flake at $VERSION." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git commit --quiet --message "chore(flake): point at $VERSION" -- flake.release.json
+            if git push --quiet origin HEAD:main; then
+              echo "The flake installs $VERSION." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Push $attempt of 4 was rejected; main moved."
+          done
+          echo "::error::main moved under each of 4 pushes; the next run on main points the flake at $VERSION"
+          exit 1
+
   report:
-    needs: [resolve, release, apt, npm-publish]
+    needs: [resolve, release, apt, flake, npm-publish]
     if: always() && needs.resolve.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -292,6 +368,7 @@ jobs:
       - name: Channel status report
         env:
           APT_RESULT: ${{ needs.apt.result }}
+          FLAKE_RESULT: ${{ needs.flake.result }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GORELEASER_RESULT: ${{ needs.release.outputs.goreleaser }}
           NPM_RESULT: ${{ needs.npm-publish.result }}
@@ -328,6 +405,7 @@ jobs:
           aur="$(poll probe_aur "$v" 300)"
           npm="$(poll probe_npm "$v")"
           brew=$(gh api repos/roman-16/homebrew-tap/contents/Casks/proton-cli.rb --jq '.content' 2>/dev/null | base64 -d 2>/dev/null | sed -n 's/.*version "\([^"]*\)".*/\1/p' | head -1)
+          flake=$(gh api "repos/$GITHUB_REPOSITORY/contents/flake.release.json" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null | jq -r '.version // ""' 2>/dev/null || true)
 
           row() { printf '| %s | %s | %s |\n' "$1" "$2" "$3" >> "$GITHUB_STEP_SUMMARY"; }
           {
@@ -366,6 +444,7 @@ jobs:
           check "apt" "$v" "${apt:-}" "$APT_RESULT"
           check "AUR" "$v" "$aur" "$GORELEASER_RESULT"
           check "Homebrew" "$v" "$brew" "$GORELEASER_RESULT"
+          check "Nix flake" "$v" "$flake" "$FLAKE_RESULT"
           check "npm" "$v" "$npm" "$NPM_RESULT"
 
           # The manifest is what makes a version installable; the branch in the

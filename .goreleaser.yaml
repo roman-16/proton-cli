@@ -116,9 +116,6 @@ aurs:
     commit_author:
       name: Roman
       email: roman@lerchster.dev
-    optdepends:
-      - "gtk3: CAPTCHA/human-verification webview"
-      - "webkit2gtk-4.1: CAPTCHA/human-verification webview"
     package: |-
       install -Dm755 "./proton" "${pkgdir}/usr/bin/proton"
       ln -s proton "${pkgdir}/usr/bin/proton-cli"

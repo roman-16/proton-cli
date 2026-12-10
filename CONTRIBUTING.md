@@ -48,14 +48,13 @@ Without devbox you need Go 1.27.3 or newer, plus `actionlint`, `bun`, `charm-fre
 `just --list` is the full set. The ones you'll reach for:
 
 ```bash
-go build ./cmd/proton  # quick build (no CAPTCHA helper)
+go build ./cmd/proton  # quick build
 just build             # release-shaped binary
 just run -- mail messages list
 just lint              # format, regenerate, and check everything; run before every commit
 just test-fast         # everything decidable without Proton
 just docs              # regenerate the command reference from the tree
 just golden            # update the pinned bytes of every response and help screen
-just flake             # build the nix package, after a dependency bump
 just snapshot          # every release artifact, without publishing
 just demo              # regenerate the README demo images
 just web-dev           # serve the documentation site while you edit the pages

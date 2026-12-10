@@ -29,15 +29,6 @@ demo: build
 docs:
     go run ./scripts/gendocs
 
-[doc("Build the nix package from the working tree, which a flake only sees once tracked")]
-flake:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    work=$(just worktree)
-    trap 'rm --recursive --force "$work"' EXIT
-    cd "$work"
-    nix build --print-build-logs
-
 [doc("Update the golden files that pin every response's and every help screen's exact bytes")]
 golden:
     go test ./internal/ui/ ./internal/cli/ -update -count=1
@@ -238,43 +229,9 @@ update:
     go get toolchain@patch
     go mod tidy
     nix flake update
-    just vendor-hash
     (cd scripts && bun update)
     (cd web && bun update)
     devbox update
     just lint
     just test-fast
-    just flake
-
-[doc("Recompute the vendorHash in flake.nix, which every change to go.mod invalidates")]
-vendor-hash:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    work=$(just worktree)
-    trap 'rm --recursive --force "$work"' EXIT
-    sed --in-place 's|vendorHash = "[^"]*"|vendorHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="|' "$work/flake.nix"
-    git -C "$work" add --all
-    log=$(cd "$work" && nix build --print-build-logs 2>&1 || true)
-    hash=$(printf '%s\n' "$log" | sed --quiet 's/^ *got: *//p' | tail -1)
-    if [ -z "$hash" ]; then
-        printf '%s\n' "$log" >&2
-        exit 1
-    fi
-    sed --in-place "s|vendorHash = \"[^\"]*\"|vendorHash = \"$hash\"|" flake.nix
-    printf 'vendorHash = %s\n' "$hash"
-
-[private]
-worktree:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    work=$(mktemp --directory)
-    # What is packed is what is on disk, so a file deleted but not yet staged is
-    # absent from the copy rather than fatal to it: the point of this is to build
-    # the working tree, and the index is only how its paths are enumerated.
-    git ls-files --cached --others --exclude-standard -z \
-        | while IFS= read -r -d '' path; do [ -e "$path" ] && printf '%s\0' "$path"; done \
-        | tar --create --null --files-from=- \
-        | tar --extract --directory="$work"
-    git -C "$work" init --quiet
-    git -C "$work" add --all
-    printf '%s\n' "$work"
+    nix build --no-link --print-build-logs

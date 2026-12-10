@@ -59,6 +59,8 @@ environment.systemPackages = [
 ];
 ```
 
+Run `nix flake update proton` and rebuild to move to a new release.
+
 ## Download a binary
 
 Every release ships raw binaries, archives, `checksums.txt` and its signature `checksums.txt.sig` on the [releases page](https://github.com/roman-16/proton-cli/releases/latest). The binaries are named `proton-cli_<os>_<arch>` for `linux`, `darwin` and `windows` on `amd64` and `arm64`.
