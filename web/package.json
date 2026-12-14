@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/starlight": "^0.42.11",
-    "@scalar/api-reference": "^1.78.1",
-    "astro": "^7.4.12",
-    "starlight-links-validator": "^0.27.0",
+    "@astrojs/starlight": "^0.43.3",
+    "@scalar/api-reference": "^1.88.0",
+    "astro": "^7.5.1",
+    "starlight-links-validator": "^0.27.2",
     "starlight-llms-txt": "^0.12.0",
-    "starlight-theme-black": "^0.7.1",
+    "starlight-theme-black": "^0.7.2",
     "typescript": "^6.0.3"
   }
 }

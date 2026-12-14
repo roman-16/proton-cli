@@ -69,7 +69,7 @@ func (d *syncDoer) Decode(_ context.Context, r proton.Request, out any) error {
 	switch {
 	case r.Method == "GET" && r.Path == "/calendar/v1/cal1/events/ev1":
 		return answer(map[string]any{"Event": d.stored})
-	case r.Method == "GET" && r.Path == "/settings/calendar":
+	case r.Method == "GET" && r.Path == "/calendar/v1/user-settings":
 		return answer(map[string]any{"CalendarUserSettings": d.settings})
 	case r.Method == "PUT" && r.Path == "/calendar/v1/cal1/events/sync":
 		if d.refuse != nil {

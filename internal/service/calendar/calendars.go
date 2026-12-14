@@ -243,7 +243,7 @@ func (s *Service) CalendarSetDefault(ctx context.Context, calendarID string) err
 		id = calendarID
 	}
 	return s.C.Decode(ctx, proton.Request{
-		Method: "PUT", Path: "/settings/calendar", Body: map[string]any{"DefaultCalendarID": id},
+		Method: "PUT", Path: "/calendar/v1/user-settings", Body: map[string]any{"DefaultCalendarID": id},
 	}, nil)
 }
 

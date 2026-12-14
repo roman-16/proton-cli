@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.8.1] - 2026-12-14
+
+### Changed
+
+- The Nix flake installs the newest signed release instead of building `main`.
+- The AUR package no longer lists GTK and WebKit as optional dependencies.
+
+### Fixed
+
+- Signing in and password prompts use Proton's current sign-in requests, so they keep working once Proton retires the deprecated ones.
+- Calendar settings, the default calendar and the defaults new events take use Proton's current calendar settings requests, so they keep working once Proton retires the old one.
+
+### Security
+
+- Releases are built with Go 1.27.5 and golang.org/x/net 0.65.0, which fix excessive memory and CPU use in JSON decoding and HTTP handling, and an HTTPS proxy connection reused for the wrong host.
+
 ## [5.8.0] - 2026-12-06
 
 ### Highlights

@@ -21,7 +21,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const settingsPath = "/settings/calendar"
+const settingsPath = "/calendar/v1/user-settings"
 
 var specs = map[string]kit.Setting{
 	"auto-add-meet-links": {

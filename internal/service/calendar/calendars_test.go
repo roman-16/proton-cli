@@ -217,7 +217,7 @@ func TestEachKindOfCalendarIsRemovedByItsOwnRoute(t *testing.T) {
 			continue
 		}
 		sent = append(sent, r.Method+" "+r.Path)
-		if body, ok := r.Body.(map[string]any); ok && r.Path == "/settings/calendar" {
+		if body, ok := r.Body.(map[string]any); ok && r.Path == "/calendar/v1/user-settings" {
 			v, present := body["DefaultCalendarID"]
 			cleared = present && v == nil
 		}
@@ -226,7 +226,7 @@ func TestEachKindOfCalendarIsRemovedByItsOwnRoute(t *testing.T) {
 		"DELETE /calendar/v1/hol/managed",
 		"DELETE /calendar/v1/mine",
 		"DELETE /calendar/v1/team/members/m-team",
-		"PUT /settings/calendar",
+		"PUT /calendar/v1/user-settings",
 	}
 	if strings.Join(sent, "\n") != strings.Join(want, "\n") {
 		t.Errorf("sent:\n%s\nwant:\n%s", strings.Join(sent, "\n"), strings.Join(want, "\n"))
@@ -278,7 +278,7 @@ func servingCalendars(defaultID string, cals ...listed) *Service {
 		switch r.Path {
 		case "/calendar/v1":
 			return calendarListing(cals...), nil
-		case "/settings/calendar":
+		case "/calendar/v1/user-settings":
 			var id any
 			if defaultID != "" {
 				id = defaultID

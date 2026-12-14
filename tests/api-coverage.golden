@@ -56,6 +56,7 @@ GET /calendar/v1/booking/{id}
 GET /calendar/v1/directory
 GET /calendar/v1/events
 GET /calendar/v1/invitations
+GET /calendar/v1/user-settings
 GET /calendar/v1/{id}/alarms
 GET /calendar/v1/{id}/events
 GET /calendar/v1/{id}/events/{id}
@@ -168,7 +169,6 @@ GET /pass/v1/user/alias/domain
 GET /pass/v1/user/alias/mailbox
 GET /pass/v1/user/srp
 GET /pass/v1/user/srp/info
-GET /settings/calendar
 PATCH /account/v1/breaches/email-notifications
 PATCH /core/v4/settings/news
 POST /account/v1/access
@@ -262,6 +262,7 @@ PUT /account/v1/access/{id}
 PUT /account/v1/access/{id}/delete
 PUT /auth/v4/sessions/local/key
 PUT /calendar/v1/booking/{id}
+PUT /calendar/v1/user-settings
 PUT /calendar/v1/{id}/events/sync
 PUT /calendar/v1/{id}/events/{id}/attendees/{id}
 PUT /calendar/v1/{id}/invitations/{id}
@@ -359,4 +360,3 @@ PUT /pass/v1/user/alias/settings/default_mailbox_id
 PUT /pass/v1/user/monitor
 PUT /pass/v1/vault/{id}
 PUT /pass/v1/vault/{id}/owner
-PUT /settings/calendar

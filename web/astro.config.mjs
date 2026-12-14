@@ -118,6 +118,12 @@ export default defineConfig({
     "/scripting/": "/using/scripting/",
     "/troubleshooting/": "/help/troubleshooting/",
   },
+  /*
+   * starlight-theme-black colours links in prose by `a:not([class])`, which keeps
+   * off Starlight's own elements, such as tab labels, only while scoped elements
+   * carry a class.
+   */
+  scopedStyleStrategy: "where",
   site: origin,
   trailingSlash: "always",
 });

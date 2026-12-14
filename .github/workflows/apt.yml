@@ -70,7 +70,7 @@ jobs:
 
       - name: Build signed APT repository
         id: apt
-        uses: morph027/apt-repo-action@b891498be5731844ce362eec9c07e929fe68f4fa # v3.10
+        uses: morph027/apt-repo-action@38fb34edc6d4cb1d2d82bd9c42157e8411248017 # v4.0
         with:
           repo-name: proton-cli
           scan-dir: debs

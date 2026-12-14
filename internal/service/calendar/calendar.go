@@ -47,7 +47,7 @@ type userSettings struct {
 func (s *Service) userSettings(ctx context.Context) (userSettings, error) {
 	return s.settings.Do("", func() (userSettings, error) {
 		var r struct{ CalendarUserSettings userSettings }
-		err := s.C.Decode(ctx, proton.Request{Method: "GET", Path: "/settings/calendar"}, &r)
+		err := s.C.Decode(ctx, proton.Request{Method: "GET", Path: "/calendar/v1/user-settings"}, &r)
 		return r.CalendarUserSettings, err
 	})
 }
