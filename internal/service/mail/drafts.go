@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
@@ -225,13 +226,16 @@ func (s *Service) DraftDetach(ctx context.Context, draftID, attachmentID string)
 	}, nil)
 }
 
-// discard deletes a draft. The delete-messages endpoint is a PUT; using DELETE
-// silently fails and leaks the draft.
 func (s *Service) discard(ctx context.Context, ids ...string) {
-	_, _ = s.C.Do(ctx, proton.Request{
+	_, err := s.C.Do(ctx, proton.Request{
 		Method: "PUT", Path: "/mail/v4/messages/delete",
 		Body: map[string]any{"IDs": ids},
 	})
+	if err != nil {
+		// Recorded and not counted: the send that failed is what the command
+		// reports, and the draft it leaves stays where the user can see it.
+		slog.DebugContext(ctx, "mail: a draft that was not sent could not be discarded", "count", len(ids), "error", err.Error())
+	}
 }
 
 func (s *Service) rekeyCarried(u *keys.Unlocked, c Content) (map[string]string, error) {

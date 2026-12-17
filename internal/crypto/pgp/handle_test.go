@@ -3,6 +3,7 @@ package pgp
 import (
 	"bytes"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/ProtonMail/gopenpgp/v3/constants"
@@ -72,7 +73,7 @@ func TestTextSignatureHoldsAcrossLineEndings(t *testing.T) {
 // the key packet opens the session key for the ring it was sealed to.
 func TestSessionKeyRoundTrip(t *testing.T) {
 	kr := genKeyRing(t)
-	sk, err := PGP.GenerateSessionKey()
+	sk, err := GenerateSessionKey()
 	if err != nil {
 		t.Fatalf("GenerateSessionKey: %v", err)
 	}
@@ -161,4 +162,28 @@ func TestSignatureErrorJudgesAgainstTheVerifierAlone(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestOneKeyCanBeUsedFromManyGoroutines(t *testing.T) {
+	kr := genKeyRing(t)
+	msg, err := EncryptText(kr, kr, multiline)
+	if err != nil {
+		t.Fatalf("EncryptText: %v", err)
+	}
+	cold, err := kr.Copy()
+	if err != nil {
+		t.Fatalf("Copy: %v", err)
+	}
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if _, err := DecryptText(cold, cold, msg.Bytes(), gopenpgp.Bytes); err != nil {
+				t.Errorf("DecryptText: %v", err)
+			}
+			if _, err := SignTextArmored(cold, multiline); err != nil {
+				t.Errorf("SignTextArmored: %v", err)
+			}
+		})
+	}
+	wg.Wait()
 }

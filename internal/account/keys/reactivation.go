@@ -100,7 +100,7 @@ func (u *Unlocked) Reactivate(ctx context.Context, c proton.Doer, secret Secret)
 			out.StillLocked = append(out.StillLocked, locked)
 			continue
 		}
-		if sound, err := key.Check(); err != nil || !sound {
+		if !keySound(key) {
 			// A key whose halves do not match was written broken and would be
 			// broken again for every client of the account; Proton's clients leave
 			// it shut too.

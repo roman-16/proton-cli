@@ -78,7 +78,7 @@ type owed struct {
 }
 
 func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (res export.Result, err error) {
-	ledger, err := c.Ledger(export.AppMail)
+	ledger, err := c.Ledger(ctx, export.AppMail)
 	if err != nil {
 		return res, err
 	}

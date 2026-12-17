@@ -23,9 +23,10 @@ import (
 const lanesAtOnce = 4
 
 const (
-	calendarLane   = "calendar"
-	mailLabelsLane = "mail labels"
-	passVaultsLane = "pass vaults"
+	calendarLane        = "calendar"
+	contactsAddressLane = "contacts for the secondary address"
+	mailLabelsLane      = "mail labels"
+	passVaultsLane      = "pass vaults"
 )
 
 var mergedLanes = map[string]string{
@@ -37,6 +38,8 @@ var mergedLanes = map[string]string{
 	"calendar_links":         calendarLane,
 	"calendar_reminders":     calendarLane,
 	"calendar_settings":      calendarLane,
+	"contacts_emails":        contactsAddressLane,
+	"contacts_keys":          contactsAddressLane,
 	"mail_labels":            mailLabelsLane,
 	"pass_access_tokens":     passVaultsLane,
 	"pass_sharing":           passVaultsLane,
@@ -56,6 +59,7 @@ var sharedWrites = []sharedWrite{
 	{[]string{"calendar", "events", "import"}, calendarLane, "the Default calendar"},
 	{[]string{"calendar", "events", "respond"}, calendarLane, "the Default calendar"},
 	{[]string{"calendar", "events", "update"}, calendarLane, "the Default calendar"},
+	{[]string{"contacts", "keys", "trust"}, contactsAddressLane, "the key a send to an address is held to"},
 	{[]string{"mail", "settings", "folders", "create"}, mailLabelsLane, "the order of the labels and folders"},
 	{[]string{"mail", "settings", "labels", "create"}, mailLabelsLane, "the order of the labels and folders"},
 	{[]string{"pass", "vaults", "create"}, passVaultsLane, "the one vault a free account has to spare"},
@@ -76,6 +80,9 @@ var accountWide = [][]string{
 	{"account", "settings", "two-factor", "disable"},
 	{"account", "settings", "two-factor", "enable"},
 	{"drive", "trash", "empty"},
+	{"index", "create"},
+	{"index", "update"},
+	{"index", "watch"},
 	{"mail", "messages", "empty"},
 	{"mail", "settings", "categories", "disable"},
 	{"mail", "settings", "categories", "enable"},

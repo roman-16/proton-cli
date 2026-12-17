@@ -11,7 +11,6 @@ import (
 	"sort"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
-
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
@@ -165,7 +164,7 @@ func (s *Service) LinkCreate(ctx context.Context, cal Calendar, n NewLink) (*Lin
 	}
 	var passphraseKey []byte
 	if n.Full {
-		sk, err := pgphelper.PGP.GenerateSessionKey()
+		sk, err := pgphelper.GenerateSessionKey()
 		if err != nil {
 			return nil, err
 		}

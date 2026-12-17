@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
@@ -15,7 +16,6 @@ import (
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
-	"time"
 )
 
 // Forwarding hands every message arriving at one of your addresses to somebody
@@ -426,9 +426,23 @@ func openForwardingKey(
 // user ID says anything else is rewritten to say this, which is what Proton's
 // own clients do, because the address as Proton holds it is what everything
 // afterwards compares against.
+type derivedForwarding struct {
+	derived   *openpgp.Entity
+	instances []packet.ForwardingInstance
+}
+
+func primaryEmail(entity *openpgp.Entity) string {
+	return pgphelper.Inspect(func() string {
+		if _, id := entity.PrimaryIdentity(time.Now(), nil); id != nil && id.UserId != nil {
+			return id.UserId.Email
+		}
+		return ""
+	})
+}
+
 func addressedTo(key *pgp.Key, email string) (*pgp.Key, error) {
 	entity := key.GetEntity()
-	if _, id := entity.PrimaryIdentity(time.Now(), nil); id != nil && id.UserId != nil && id.UserId.Email == email {
+	if primaryEmail(entity) == email {
 		return key, nil
 	}
 	for name := range entity.Identities {
@@ -557,8 +571,8 @@ func keyEmail(kr *pgp.KeyRing) string {
 		if entity == nil {
 			continue
 		}
-		if _, id := entity.PrimaryIdentity(time.Now(), nil); id != nil && id.UserId != nil && id.UserId.Email != "" {
-			return id.UserId.Email
+		if address := primaryEmail(entity); address != "" {
+			return address
 		}
 	}
 	return ""
@@ -587,8 +601,11 @@ func deriveForwarding(
 	}
 	passphrase := hex.EncodeToString(raw)
 
-	derived, instances, err := forwarder.NewForwardingEntity(
-		forwardee, "", forwardee, config, false)
+	forwarding, err := pgphelper.Use(func(*pgp.PGPHandle) (derivedForwarding, error) {
+		derived, instances, err := forwarder.NewForwardingEntity(forwardee, "", forwardee, config, false)
+		return derivedForwarding{derived, instances}, err
+	})
+	derived, instances := forwarding.derived, forwarding.instances
 	if err != nil {
 		return nil, errs.Problemf("The key for that address cannot be forwarded from: %v", err).
 			Hint("Proton derives a forwarding key from an ECC encryption key, which older keys are not")

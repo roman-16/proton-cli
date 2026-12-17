@@ -142,7 +142,7 @@ func (ck *calKeys) calendarSessionKey(keyPacket string, event map[string]any) (*
 		}
 		return pgphelper.DecryptSessionKey(ck.calKR, kp)
 	}
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		return nil, err
 	}
@@ -178,6 +178,11 @@ type syncOp map[string]any
 
 func deleteOp(eventID string) syncOp { return syncOp{"ID": eventID} }
 
+func (op syncOp) deletes() bool {
+	_, writes := op["Event"]
+	return !writes
+}
+
 func (s *Service) sync(ctx context.Context, calendarID, memberID string, ops []syncOp) ([]string, error) {
 	return s.syncBatch(ctx, calendarID, memberID, ops, false)
 }
@@ -196,38 +201,34 @@ func (s *Service) syncBatch(ctx context.Context, calendarID, memberID string, op
 	if len(ops) == 0 {
 		return nil, nil
 	}
-	var r struct {
-		Responses []struct {
-			Index    int
-			Response struct {
-				Code  int
-				Error string
-				Event struct{ ID string }
-			}
-		}
-	}
+	var r proton.Answers[struct {
+		proton.Status
+		Event struct{ ID string }
+	}]
+	path := "/calendar/v1/" + calendarID + "/events/sync"
 	body := map[string]any{"MemberID": memberID, "Events": ops}
 	if isImport {
 		body["IsImport"] = 1
 	}
-	if err := s.C.Decode(ctx, proton.Request{
-		Method: "PUT", Path: "/calendar/v1/" + calendarID + "/events/sync",
-		Body: body,
-	}, &r); err != nil {
+	if err := s.C.Decode(ctx, proton.Request{Method: "PUT", Path: path, Body: body}, &r); err != nil {
 		return nil, err
 	}
-	// Proton answers a batch inside a 200, so whether an event was written is in
-	// the entry rather than in the status. A refusal read as an empty ID would be
-	// reported as a success that changed nothing.
-	written := make([]string, 0, len(r.Responses))
-	for _, resp := range r.Responses {
-		if resp.Response.Error != "" {
-			return nil, fmt.Errorf("%s", resp.Response.Error)
+	answers, err := r.ByIndex(ctx, path, len(ops), func(i int) bool { return ops[i].deletes() })
+	if err != nil {
+		return nil, err
+	}
+	written := make([]string, 0, len(answers))
+	for i, answer := range answers {
+		switch {
+		case answer == nil:
+		case answer.Error != "" || !answer.Accepted():
+			return nil, fmt.Errorf("%s", answer.Refusal())
+		case ops[i].deletes():
+		case answer.Event.ID == "":
+			return nil, fmt.Errorf("nothing came back about event %d", i)
+		default:
+			written = append(written, answer.Event.ID)
 		}
-		if resp.Response.Event.ID == "" {
-			return nil, fmt.Errorf("nothing came back about event %d", resp.Index)
-		}
-		written = append(written, resp.Response.Event.ID)
 	}
 	return written, nil
 }

@@ -33,7 +33,7 @@ func (s *Service) buildPackages(ctx context.Context, c Content, del Delivery, at
 		if err != nil {
 			return nil, err
 		}
-		sessionKey, err := pgphelper.PGP.GenerateSessionKey()
+		sessionKey, err := pgphelper.GenerateSessionKey()
 		if err != nil {
 			return nil, err
 		}

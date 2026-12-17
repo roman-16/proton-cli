@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/proton"
@@ -43,15 +41,6 @@ var blockRetryBaseDelay = 500 * time.Millisecond
 
 var blockClient = &http.Client{CheckRedirect: proton.SameOrigin}
 
-// storageError is what a block transfer failed with, said without quoting what
-// failed.
-//
-// A signed storage URL is a credential for the block it names, and it appears in
-// every transport error net/http produces and in some of what an endpoint
-// answers with. An error is read in logs, pasted into issues and printed by
-// whatever ran the command, so what it carries is the operation and the status
-// and nothing else. The cause is kept for errors.Is, which is how a cancelled
-// context stays recognisable as one.
 type storageError struct {
 	operation string
 	status    int
@@ -100,19 +89,12 @@ func backoffDelay(attempt int) time.Duration {
 }
 
 func retryAfter(header string, attempt int) time.Duration {
-	if secs, err := strconv.Atoi(strings.TrimSpace(header)); err == nil && secs >= 0 {
-		d := time.Duration(secs) * time.Second
-		if d > blockMaxRateLimit {
-			d = blockMaxRateLimit
-		}
+	if d, ok := proton.RetryAfter(header, time.Now(), blockMaxRateLimit); ok {
 		return d
 	}
 	return backoffDelay(attempt)
 }
 
-// tokenRejected reports whether a storage response status means the upload
-// token is no longer usable, so a fresh link must be requested (mirrors the web
-// client's NOT_FOUND / ALREADY_EXISTS handling).
 func tokenRejected(status int) bool {
 	switch status {
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound,
@@ -122,9 +104,6 @@ func tokenRejected(status int) bool {
 	return false
 }
 
-// putBlock uploads one encrypted block's bytes to its storage URL and returns
-// the HTTP status and the Retry-After header. The response body is discarded:
-// storage can reflect the signed URL back, and no caller needs its text.
 func putBlock(ctx context.Context, link uploadLink, data []byte) (status int, retryAfterHdr string, err error) {
 	const boundary = "proton-cli-boundary"
 	var buf bytes.Buffer
@@ -286,16 +265,6 @@ func (s *Service) requestBlockLinks(ctx context.Context, dc *Context, linkID, re
 	return links, nil
 }
 
-// blockLinksRequest asks for somewhere to put a batch of blocks, of whichever
-// endpoint serves the tree the file is in.
-//
-// A share is named along with the address the blocks are written by. A link
-// names the volume its items live on instead, and the address is nobody's where
-// the link was opened without an account.
-//
-// Repeatable: asking a second time hands back a second set of links and changes
-// nothing else, so a request whose answer was lost is worth making again rather
-// than failing an upload part way through.
 func blockLinksRequest(dc *Context, linkID, revisionID string, by author, blockList []map[string]any) proton.Request {
 	body := map[string]any{"LinkID": linkID, "RevisionID": revisionID, "BlockList": blockList}
 	if dc.Public() {

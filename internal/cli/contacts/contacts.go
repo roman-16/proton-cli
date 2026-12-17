@@ -1,10 +1,3 @@
-// Package contacts is the `proton contacts` tree.
-//
-// The app hosts its primary collection's verbs directly - `contacts list`, not
-// `contacts contacts list` - under a rule that applies to exactly one app: an
-// app whose name is already the plural of its primary collection needs no second
-// level to say so. Groups and pinned keys are secondary collections and do get
-// their own level.
 package contacts
 
 import (
@@ -23,7 +16,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// screenful is how many contacts a listing holds when nothing asked for more.
 const screenful = 50
 
 func New() *cobra.Command {
@@ -36,8 +28,6 @@ func New() *cobra.Command {
 	return c
 }
 
-// columns is the contact table. ID leads, as it does in every collection, so the
-// thing you paste into the next command is always in the same place.
 func columns() []ui.Column[ctsvc.Contact] {
 	return []ui.Column[ctsvc.Contact]{
 		{Header: "ID", ID: true, Cell: func(c ctsvc.Contact) string { return c.ID }},
@@ -160,8 +150,6 @@ func getCmd() *cobra.Command {
 	}
 }
 
-// details are the fields a contact carries. create and update share them so the
-// two commands can never drift apart on what a contact is.
 type details struct {
 	nc    ctsvc.NewContact
 	photo string
@@ -201,7 +189,6 @@ func (d *details) register(c *cobra.Command, verb string) {
 		verb+" the photo: an image file, - for stdin, or a web address")
 }
 
-// registerClears gives every detail a --clear-x that takes it away.
 func (d *details) registerClears(c *cobra.Command) {
 	d.clear = map[ctsvc.Detail]*bool{}
 	for _, detail := range []struct {
@@ -234,9 +221,6 @@ func (d *details) registerClears(c *cobra.Command) {
 	}
 }
 
-// contact is what the flags describe, with the photo read and fitted. It is
-// judged before anything is sent: a file that is not an image is wrong whoever
-// is signed in.
 func (d *details) contact(c *kit.Invocation) (ctsvc.NewContact, error) {
 	nc := d.nc
 	for detail, on := range d.clear {
@@ -398,8 +382,6 @@ func deleteCmd() *cobra.Command {
 	}
 }
 
-// ── export and import ──
-
 // Export writes contacts as vCards, which is what every other address book
 // reads and what Proton's own Contacts widget offers.
 //
@@ -435,14 +417,10 @@ func exportCmd() *cobra.Command {
 				Detail: "to " + dest.Describe(), AnswerFollows: dest.Stdout(),
 				Preview: kit.Preview("contacts", columns(), chosen),
 			}, func() error {
-				// Membership is read from the labels, where it lives, rather than
-				// from the copy in the stored card, which no client keeps current.
 				groups, err := c.App.Contacts.Membership(c.Ctx)
 				if err != nil {
 					return err
 				}
-				// One stream carries every card one after another, which is what a
-				// .vcf file is; separate files get one contact each.
 				if dest.Stdout() {
 					var doc strings.Builder
 					for _, ct := range chosen {
@@ -470,8 +448,6 @@ func exportCmd() *cobra.Command {
 	return c
 }
 
-// chooseContacts resolves what to export: the references named, or everything
-// the keyword matched.
 func chooseContacts(c *kit.Invocation, all []ctsvc.Contact, keyword string) ([]ctsvc.Contact, error) {
 	if len(c.Args) == 0 {
 		return matchContacts(all, keyword), nil
@@ -551,8 +527,6 @@ func importCmd() *cobra.Command {
 	return c
 }
 
-// offeredContact is one card as the file offers it, for the preview that shows
-// what an import would take and where it would put it.
 type offeredContact struct {
 	Name      string
 	Addresses []string
@@ -587,9 +561,6 @@ func offeredColumns() []ui.Column[offeredContact] {
 	}
 }
 
-// groupedNote says where an import put the addresses, naming what it created
-// because a group that did not exist a moment ago is the one thing about the
-// result worth a second look.
 func groupedNote(res *ctsvc.ImportResult) string {
 	note := "Put " + ui.Quantity(res.Grouped, "addresses") + " in " + ui.Quantity(len(res.GroupsUsed), "groups")
 	if len(res.GroupsCreated) > 0 {
@@ -602,7 +573,6 @@ func groupedNote(res *ctsvc.ImportResult) string {
 	return note + "."
 }
 
-// readWholeArg reads a path, or standard input when it is "-".
 func readWholeArg(c *kit.Invocation, path string) (string, error) {
 	if path == "-" {
 		return kit.ReadTextArg(c, "-", "PATH")
@@ -614,8 +584,6 @@ func readWholeArg(c *kit.Invocation, path string) (string, error) {
 	return string(b), nil
 }
 
-// ── merge ──
-
 // Merge folds duplicate contacts together, which is what Proton's own Contacts
 // offers and what an address book imported from two places needs.
 func mergeCmd() *cobra.Command {
@@ -625,9 +593,8 @@ func mergeCmd() *cobra.Command {
 		Long: "Fold duplicate contacts into one.\n\n" +
 			"Contacts are duplicates when they share an email address, compared without\n" +
 			"regard to case. Sharing only a name is not enough.\n\n" +
-			"The oldest contact of each set is kept, so groups and trusted keys that refer\n" +
-			"to it keep working. Fields from the others are added; nothing is\n" +
-			"overwritten.",
+			"The oldest contact of each set is kept. Fields and groups from the others are\n" +
+			"added; nothing is overwritten.",
 		RunE: kit.Run(nil, func(c *kit.Invocation) error {
 			all, err := c.App.Contacts.List(c.Ctx)
 			if err != nil {
@@ -667,8 +634,6 @@ func duplicateDetail(groups []ctsvc.Duplicate) string {
 	return "into " + ui.Quantity(len(groups), "contacts")
 }
 
-// duplicateColumns previews what a merge would fold, by the address that says
-// they are the same person.
 func duplicateColumns() []ui.Column[ctsvc.Duplicate] {
 	return []ui.Column[ctsvc.Duplicate]{
 		{Header: "EMAIL", Flex: true, Cell: func(d ctsvc.Duplicate) string { return d.Email }},

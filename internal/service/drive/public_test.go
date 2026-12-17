@@ -109,7 +109,7 @@ func newPublicTree(t *testing.T, password, rootName string, rootType int) *publi
 	if err != nil {
 		t.Fatalf("generate a share key: %v", err)
 	}
-	locked, err := pgphelper.PGP.LockKey(shareKey, []byte(passphrase))
+	locked, err := pgphelper.LockKey(shareKey, []byte(passphrase))
 	if err != nil {
 		t.Fatalf("lock the share key: %v", err)
 	}

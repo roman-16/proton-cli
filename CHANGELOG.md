@@ -6,6 +6,59 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.9.0] - 2026-12-17
+
+### Highlights
+
+- **Know whether a change happened** - a change that reached Proton without an answer exits `9`, and a send that ends that way keeps the message instead of deleting what may already have gone out.
+- **Recurring events keep your changes** - `calendar events update --onwards` keeps cancelled dates cancelled and counts a new `COUNT` from the split, and an edit to a whole series names the single-occurrence changes it drops and asks first.
+- **Dry runs write nothing** - `--dry-run` on a download or `report --dest` no longer writes a file or creates a folder, and a send's dry run lists every recipient.
+
+### Added
+
+- Exit code `9`: the change may or may not have happened. Check before running it again.
+- `--dry-run` on `mail messages send`, `reply` and `forward` and on `mail drafts create` and `send` lists the sending address and every recipient. `--output json` carries `from`, `to`, `cc` and `bcc`.
+- `calendar events update --onwards` prints the new series' reference and returns it in `ids`.
+- `removed_exceptions` in the JSON of a `calendar events update` that drops changes made to single occurrences.
+
+### Changed
+
+- **Breaking.** A change that may have reached Proton without an answer exits `9` instead of `5`. A script retrying on `5` no longer sends it twice.
+- **Breaking.** `calendar events update` asks before dropping changes made to single occurrences of a series. Pass `--yes` in a script.
+- **Breaking.** Under a confirmation policy that asks about changes, `send`, `reply`, `forward` and every `create` ask too.
+- **Breaking.** `--rrule` refuses a rule that is not valid iCalendar, such as `COUNT=0` or `COUNT` with `UNTIL`, and refuses one occurrence without `--onwards`.
+- `mail messages reply --everyone` leaves out every address of yours, not only the one the message arrived on.
+- A download to `--dest -` prints its receipt on stderr.
+- `pass items list --risk compromised` stops with exit `5` when the breach check cannot be reached, instead of leaving items out.
+- Signing out refuses while another run is indexing for that profile.
+
+### Fixed
+
+- A send whose answer was lost deleted the message, which may already have gone out, so running it again sent it twice.
+- A send Proton refused inside a successful answer was reported as sent.
+- A bulk change Proton answered only in part was reported as done.
+- An event whose guest list could not be read lost its guests on the next `calendar events update`. It is refused now.
+- `calendar events update --onwards` counted a new `COUNT` from the start of the series, brought cancelled dates back, moved the whole new series to an edited occurrence's time, and made optional guests required.
+- The `--onwards` dry run showed one occurrence instead of those from the split.
+- A date-only `--start` that lands where the clocks change moved the event silently. It is refused with the times that exist.
+- An invitation in two calendars lost one copy in `calendar events search` and in lookup by title.
+- Deleting a series whose main event could not be read left its edited occurrences behind.
+- A series of exactly 10,000 occurrences failed, and a very large `COUNT` was counted wrong.
+- A series whose rule cannot be read was listed as one event. It is left out with a warning.
+- `mail messages reply --everyone` dropped a person whose address differed from another's only by a dot.
+- `contacts merge` lost the groups the deleted duplicates were in, and did not always keep the oldest contact.
+- `--dry-run` wrote the file on `mail attachments download` of one attachment and on `report --dest`, created the folder on `drive items download --recursive`, and downloaded anyway with `--dest -`.
+- Two files that land on one local name in one download overwrote each other. The later one is saved as `name (2)`, also with `--force`.
+- `account export` deleted your files named `.proton-cli-...` when it resumed, and after a crash forgot what it had exported, so files came back as `name (2)`.
+- A search while `index watch` ran could drop records from the index, and `index delete` during a watch broke it. `index delete` now refuses while another run indexes.
+- `index watch --dry-run` started watching. It shows what the first pass would index.
+- `pass items list --risk compromised` could call a password safe when the breach check's answer was cut short.
+- A Pass vault removed while items were being listed failed the listing. It is passed over.
+
+### Security
+
+- An error from the Pass breach check showed the first characters of the password's hash. It no longer does.
+
 ## [5.8.1] - 2026-12-14
 
 ### Changed

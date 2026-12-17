@@ -174,6 +174,12 @@ test-fast:
     set -euo pipefail
     go test $(go list ./... | grep --invert-match --extended-regexp '{{ notFast }}') -count=1
 
+[doc("The fast tests again under Go's race detector, which needs a C compiler")]
+test-race:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    CGO_ENABLED=1 go test -race $(go list ./... | grep --invert-match --extended-regexp '{{ notFast }}') -count=1
+
 [doc("Run a single test (or a `|`-separated regex of test names)")]
 test-one pattern:
     go test ./tests/live/ -v -count=1 -run '{{ pattern }}' -timeout {{ liveTimeout }} -parallel {{ liveParallel }}

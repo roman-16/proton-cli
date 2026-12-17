@@ -47,8 +47,6 @@ import (
 // contents do. Counting both halves would report a drive of eight thousand
 // items as nine.
 
-// stored is one link as the index holds it: what a listing shows, the parent it
-// hangs from, and what the file says.
 type stored struct {
 	LinkID     string `json:"link_id"`
 	ParentID   string `json:"parent_id,omitempty"`
@@ -58,27 +56,13 @@ type stored struct {
 	Size       int64  `json:"size,omitempty"`
 	CreateTime int64  `json:"create_time,omitempty"`
 	ModifyTime int64  `json:"modify_time,omitempty"`
-	// Trashed is when the item was put in the trash. A trashed item is in the
-	// account but not in the tree, so it is held and left out of a listing.
-	Trashed int64 `json:"trashed,omitempty"`
-	// Unreadable says the name would not decrypt with this account's keys, and
-	// Sealed that this is a folder whose key would not open, so nothing inside it
-	// was ever reached. Either way the item is held by what it does say about
-	// itself.
-	Unreadable bool `json:"unreadable,omitempty"`
-	Sealed     bool `json:"sealed,omitempty"`
-	// Revision is the version of the file the index last saw, and Text what that
-	// version says. A file uploaded over has a new version, which is what makes
-	// the text it held no longer the file's.
-	Revision string `json:"revision,omitempty"`
-	Text     string `json:"text,omitempty"`
-	// Fetched says the version's contents were downloaded and decided on, and
-	// Opaque that what came back is not text this can search - bytes that are not
-	// text, or contents that would not open. One is the index holding what the
-	// file says; the other is it having established that there is nothing to
-	// hold, which is as settled as holding it.
-	Fetched bool `json:"fetched,omitempty"`
-	Opaque  bool `json:"opaque,omitempty"`
+	Trashed    int64  `json:"trashed,omitempty"`
+	Unreadable bool   `json:"unreadable,omitempty"`
+	Sealed     bool   `json:"sealed,omitempty"`
+	Revision   string `json:"revision,omitempty"`
+	Text       string `json:"text,omitempty"`
+	Fetched    bool   `json:"fetched,omitempty"`
+	Opaque     bool   `json:"opaque,omitempty"`
 }
 
 func (in stored) child(path string) Child {
@@ -88,21 +72,13 @@ func (in stored) child(path string) Child {
 	}
 }
 
-// wantsText reports that the index should be holding this file's contents.
-//
-// The trash is left out with everything else about it: an item in it is in the
-// account and out of the tree, so no listing would ever match its text.
 func (in stored) wantsText() bool {
 	return in.Type == TypeFile && in.Trashed == 0 &&
 		in.Size > 0 && in.Size <= maxTextSize && isText(in.MIMEType, in.Name)
 }
 
-// settled reports that the index is not waiting on this file: it holds the
-// text, it has established there is none to hold, or it never wanted any.
 func (in stored) settled() bool { return in.Fetched || !in.wantsText() }
 
-// whole reports that the index holds everything the account says about the
-// item, which is what `index list` counts the exceptions to.
 func (in stored) whole() bool { return !in.Unreadable && !in.Sealed && !in.Opaque }
 
 // texted carries over what the index holds about a file's contents, where what
@@ -125,10 +101,8 @@ func indexed(link *Link, name string, unreadable, sealed bool) stored {
 	}
 }
 
-// SetIndex hands the service the profile's index directory.
 func (s *Service) SetIndex(store *search.Store) { s.index = store }
 
-// IndexPart is what `index` drives to keep the Drive index current.
 func (s *Service) IndexPart() search.Part { return indexPart{s: s} }
 
 type indexPart struct{ s *Service }
@@ -166,27 +140,16 @@ func (p indexPart) Count(ctx context.Context) (int, error) {
 	return count + owed, err
 }
 
-// indexSession is the Drive index, open: the log decrypted once, and what this
-// run has worked out about what is in it.
 type indexSession struct {
 	s   *Service
 	log *search.Log
 	dc  *Context
 
-	// surveyed says the records have been read through, which is what the counts
-	// below are made of. It is put off until something needs them: a catch-up
-	// that finds an empty feed - which is what a listing's is, nearly every time
-	// - needs none of them, and reading them is the whole file.
-	surveyed bool
-	// texts is how many files the index holds the contents of, wanted how many
-	// have contents to hold, and unreadable how many items went in without all of
-	// what the account says about them.
+	surveyed   bool
 	texts      int
 	wanted     int
 	unreadable int
-	// owed is the files still to download, by link, with when each last changed -
-	// which is the order they are fetched in.
-	owed map[string]int64
+	owed       map[string]int64
 }
 
 func (s *Service) openIndex(ctx context.Context) (*indexSession, error) {
@@ -204,8 +167,6 @@ func (x *indexSession) Status() search.Status {
 	return x.log.Status()
 }
 
-// survey reads what is in the log, which is where the run's picture of it
-// starts: how much of it is whole, and which files it owes contents to.
 func (x *indexSession) survey(ctx context.Context) {
 	if x.surveyed {
 		return
@@ -222,9 +183,6 @@ func (x *indexSession) survey(ctx context.Context) {
 	x.counts()
 }
 
-// reckon takes one record into the run's picture of the index: an item may have
-// gained the text it was owed, lost the text it held to a new version of the
-// file, or stopped being a file whose text is held at all.
 func (x *indexSession) reckon(before stored, had bool, now stored) {
 	x.wanted += boolCount(now.wantsText()) - boolCount(had && before.wantsText())
 	x.texts += boolCount(now.wantsText() && now.Fetched) - boolCount(had && before.wantsText() && before.Fetched)
@@ -236,7 +194,6 @@ func (x *indexSession) reckon(before stored, had bool, now stored) {
 	x.owed[now.LinkID] = now.ModifyTime
 }
 
-// dropped takes an item the account no longer has out of the picture.
 func (x *indexSession) dropped(before stored, had bool) {
 	if !had {
 		return
@@ -254,23 +211,13 @@ func boolCount(b bool) int {
 	return 0
 }
 
-// counts hands what the run has kept to the state beside the log, which is what
-// `index list` reads and what a listing says its answer covers.
 func (x *indexSession) counts() {
 	x.log.State.Bodies, x.log.State.Texts = x.texts, x.wanted
 	x.log.State.Unreadable = x.unreadable
 }
 
-// owing reports whether the summary beside the log says there are contents
-// still to fetch.
-//
-// The summary is written after the work it summarises, so a run stopped between
-// the two leaves one that says less than the log holds - never more. One that
-// says nothing is owed can be taken at its word; one that says something is has
-// to be checked against the log, which is what a survey does.
 func (x *indexSession) owing() bool { return x.log.State.Bodies < x.log.State.Texts }
 
-// context is the account's own volume and share, looked up once a run needs it.
 func (x *indexSession) context(ctx context.Context) (*Context, error) {
 	if x.dc != nil {
 		return x.dc, nil
@@ -283,8 +230,6 @@ func (x *indexSession) context(ctx context.Context) (*Context, error) {
 	return dc, nil
 }
 
-// save writes the state file, with the counts this run has kept, and with the
-// log read through first where the summary claims there is work to do.
 func (x *indexSession) save(ctx context.Context) error {
 	if x.owing() {
 		x.survey(ctx)
@@ -329,8 +274,6 @@ func (x *indexSession) walkVolume(ctx context.Context, sink progress.Sink) (sear
 	if err != nil {
 		return search.Result{}, err
 	}
-	// The cursor is taken before the walk, so a file uploaded while it runs is
-	// caught by the first sync rather than missed by both.
 	if log.State.Cursor == "" {
 		cursor, err := x.s.latestVolumeEvent(ctx, dc.VolumeID)
 		if err != nil {
@@ -344,8 +287,6 @@ func (x *indexSession) walkVolume(ctx context.Context, sink progress.Sink) (sear
 	}
 	x.survey(ctx)
 
-	// How many there are is what the walk is finding out, so the bar counts up
-	// rather than towards anything and closes when the walk ends.
 	progress.Counting(sink, "items")
 	sink.Start(0, "Indexing drive")
 	var done search.Result
@@ -389,8 +330,6 @@ func (x *indexSession) walkVolume(ctx context.Context, sink progress.Sink) (sear
 	}
 	sink.Done()
 
-	// A walk that could not read part of the tree has not established that what
-	// it did not see is gone, so the index keeps it and says it is unfinished.
 	if tally.whole() {
 		gone, err := x.tombstoneUnseen(seen)
 		done = search.Total(done, gone)
@@ -409,8 +348,6 @@ func (x *indexSession) walkVolume(ctx context.Context, sink progress.Sink) (sear
 	return done, x.save(ctx)
 }
 
-// tombstoneUnseen takes out everything a reading of the tree did not come
-// across - and everything there is, when nothing was seen.
 func (x *indexSession) tombstoneUnseen(seen map[string]bool) (search.Result, error) {
 	var done search.Result
 	var records []search.Record
@@ -426,13 +363,6 @@ func (x *indexSession) tombstoneUnseen(seen map[string]bool) (search.Result, err
 	return done, x.log.Append(records...)
 }
 
-// fetchOwedTexts downloads the contents of every file the index holds without
-// them, most recently changed first.
-//
-// An index that owes nothing is left unread. Working out what is owed means
-// reading every record, and the commonest run there is - a catch-up on an index
-// that is already current - would otherwise pay for the whole tree to find out
-// that there is nothing to do.
 func (x *indexSession) fetchOwedTexts(ctx context.Context, sink progress.Sink) (search.Result, error) {
 	if x.owing() {
 		x.survey(ctx)
@@ -464,10 +394,6 @@ func (x *indexSession) fetchOwedTexts(ctx context.Context, sink progress.Sink) (
 	return done, x.save(ctx)
 }
 
-// owedNow is the files the index is still owed contents for, newest first, as
-// the records to write once the text is there. A file stays owed until its text
-// is written, so one whose download failed is asked for again by the next run,
-// whether that is a new process or the next poll of the same one.
 func (x *indexSession) owedNow() []stored {
 	out := make([]stored, 0, len(x.owed))
 	for id := range x.owed {
@@ -484,11 +410,6 @@ func (x *indexSession) owedNow() []stored {
 	return out
 }
 
-// fetchTexts downloads the contents of the files it is given and writes them
-// down whole.
-//
-// What it is given is the record the index will hold, so one worker covers a
-// build filling in what it walked and a catch-up taking in what just changed.
 func (x *indexSession) fetchTexts(ctx context.Context, dc *Context, names *naming, want []stored, sink progress.Sink) (search.Result, error) {
 	filled := make([]stored, len(want))
 	var mu sync.Mutex
@@ -546,37 +467,20 @@ func (x *indexSession) fetchTexts(ctx context.Context, dc *Context, names *namin
 	if err := x.log.Append(records...); err != nil {
 		return done, err
 	}
-	// What was fetched before the run was stopped is kept: every record of it is
-	// whole, and the next run is owed only what is still missing.
 	return done, ctx.Err()
 }
 
-// fetchText is one file's contents, as the record that will hold them.
-//
-// Contents that will not open are not a reason to leave the file out. The
-// alternative is a drive where a file exists in a listing and not in a search,
-// which is the shape of a search nobody can trust; indexed without its text, it
-// is still found by its name, its size and its date, and `index list` says how
-// many are in that state.
-//
-// Contents that could not be asked for at all are a different thing, and are
-// left owed rather than written off: the file keeps its place in the index and
-// the next run asks again.
 func (x *indexSession) fetchText(ctx context.Context, dc *Context, names *naming, in stored) (stored, bool, error) {
 	link, err := x.s.getLink(ctx, dc.ShareID, in.LinkID)
 	if err != nil {
 		if ctx.Err() != nil {
 			return stored{}, false, err
 		}
-		// Recorded and counted: the file stays in the index by its name, and what
-		// is missing is the text a keyword would have matched.
 		skip.Record(ctx, skip.KindItem, in.LinkID, skip.Unreadable, err)
 		return stored{}, false, nil
 	}
 	in.MIMEType, in.Size, in.Revision = link.MIMEType, link.Size, activeRevisionID(link)
 	if !in.wantsText() {
-		// The file is not one whose contents are held any more - it grew, or it
-		// went to the trash - and writing down what it is now settles it.
 		return in, true, nil
 	}
 	parentKR, err := names.of(ctx, link.ParentLinkID)
@@ -586,9 +490,6 @@ func (x *indexSession) fetchText(ctx context.Context, dc *Context, names *naming
 	}
 	nodeKR, err := unlockNode(link, parentKR, nil)
 	if err != nil {
-		// Recorded and counted where it shows: a key that will not open is this
-		// account's permanent answer about the file, so the index settles for what
-		// the listing already said about it and counts it as one it could not read.
 		slog.DebugContext(ctx, "drive: a file's key would not open for the index",
 			"kind", string(skip.KindItem), "reason", string(skip.Unlockable),
 			"link", in.LinkID, "parent", link.ParentLinkID, "error", err)
@@ -608,12 +509,8 @@ func (x *indexSession) fetchText(ctx context.Context, dc *Context, names *naming
 	return in, true, nil
 }
 
-// indexBatch is how many records one write carries. A build of a large tree
-// would otherwise hold the whole of it before writing any of it, and lose the
-// lot when somebody stops it.
 const indexBatch = 200
 
-// walkFiles walks the account's own file tree from its root.
 func (s *Service) walkFiles(ctx context.Context, dc *Context, visit func(found) error) (walked, error) {
 	res, err := s.ResolvePath(ctx, dc, "/")
 	if err != nil {
@@ -670,9 +567,6 @@ func (x *indexSession) Sync(ctx context.Context) (search.Result, error) {
 		if err != nil {
 			return done, err
 		}
-		// The cursor moves once the page is in the index, so a page that could not
-		// be applied is asked for again rather than skipped - by the next run, or by
-		// the next poll of a watch that keeps this session open.
 		log.State.Cursor = batch.EventID
 		if batch.More == 0 {
 			break
@@ -681,14 +575,6 @@ func (x *indexSession) Sync(ctx context.Context) (search.Result, error) {
 	return done, x.save(ctx)
 }
 
-// forgetVolume empties an index whose volume is not the one the account's files
-// are on any more.
-//
-// A different volume is a different tree altogether, with a history of its own:
-// what is indexed says nothing about it, and the feed that was being followed
-// does not describe it. So the index is left owing a reading of the account with
-// no cursor and no volume, which is what has the build that follows read the
-// new tree and take a cursor into its history.
 func (x *indexSession) forgetVolume(ctx context.Context) (search.Result, error) {
 	slog.WarnContext(ctx, "The account's files are on a different volume from the one the Drive index was built from, so it will be read from Proton again.",
 		"kind", string(skip.KindVolume), "reason", string(skip.Unreadable))
@@ -703,8 +589,6 @@ func (x *indexSession) forgetVolume(ctx context.Context) (search.Result, error) 
 	return done, x.save(ctx)
 }
 
-// maxDrain caps how many pages one catch-up follows, so a long backlog cannot
-// hold the run indefinitely.
 const maxDrain = 50
 
 // The volume feed's event types, as Proton numbers them.
@@ -735,14 +619,6 @@ func (s *Service) latestVolumeEvent(ctx context.Context, volumeID string) (strin
 	return r.EventID, nil
 }
 
-// applyEvents writes one page of changes into the index.
-//
-// An item whose name, place or size moved is rewritten from the event itself,
-// which carries the whole link, and keeps whatever text the index holds for the
-// version the file is still at. One that arrived or was uploaded over is owed
-// its contents, and they are fetched here - so a download that fails leaves a
-// file the index holds and will ask about again, rather than one it never heard
-// of.
 func (x *indexSession) applyEvents(ctx context.Context, dc *Context, names *naming, batch volumeEvents) (search.Result, error) {
 	if len(batch.Events) == 0 {
 		return search.Result{}, nil
@@ -781,9 +657,6 @@ func (x *indexSession) applyEvents(ctx context.Context, dc *Context, names *nami
 		unreadable := false
 		name, err := names.name(ctx, e.Link)
 		if err != nil {
-			// Recorded and counted where it shows: the item goes into the index by
-			// everything but its name, which is what a walk would have shown as
-			// well, and `index list` counts it under what it could not read.
 			slog.DebugContext(ctx, "drive: a changed item's name could not be read",
 				"kind", string(skip.KindFolder), "reason", string(skip.Unlockable),
 				"link", e.Link.LinkID, "parent", e.Link.ParentLinkID, "error", err)
@@ -815,8 +688,6 @@ func (x *indexSession) applyEvents(ctx context.Context, dc *Context, names *nami
 	return search.Total(done, fetched), err
 }
 
-// descendants is which links hang under which, for the one question the feed
-// cannot answer: what was inside a folder that is gone.
 type descendants struct{ byParent map[string][]string }
 
 func childrenOf(ctx context.Context, log *search.Log) *descendants {
@@ -827,7 +698,6 @@ func childrenOf(ctx context.Context, log *search.Log) *descendants {
 	return d
 }
 
-// under is every link below one, however deep.
 func (d *descendants) under(linkID string) []string {
 	var out []string
 	queue := append([]string{}, d.byParent[linkID]...)
@@ -840,17 +710,8 @@ func (d *descendants) under(linkID string) []string {
 	return out
 }
 
-// maxTree is more items than a folder anybody keeps holds, and a bound on a
-// cascade that a cycle in the records could otherwise spin in.
 const maxTree = 1 << 20
 
-// naming opens the folders a run has to read a name or a file out of, once
-// each.
-//
-// Ten texts are fetched at a time and the files in one folder share its key, so
-// the answer is kept behind a lock: what it costs is a request, and the workers
-// that want the same folder wait for the first of them rather than each asking
-// for it.
 type naming struct {
 	s    *Service
 	dc   *Context
@@ -862,8 +723,6 @@ func newNaming(s *Service, dc *Context) *naming {
 	return &naming{s: s, dc: dc, keys: map[string]*pgp.KeyRing{}}
 }
 
-// name is a link's name in the clear, which needs the key of the folder holding
-// it.
 func (f *naming) name(ctx context.Context, l Link) (string, error) {
 	kr, err := f.of(ctx, l.ParentLinkID)
 	if err != nil {
@@ -872,17 +731,12 @@ func (f *naming) name(ctx context.Context, l Link) (string, error) {
 	return decryptName(l.Name, kr)
 }
 
-// of is a folder's own key, found by opening every folder from the root down to
-// it. A tree is deep in tens rather than thousands, and every ancestor of the
-// next changed item is already open by then.
 func (f *naming) of(ctx context.Context, linkID string) (*pgp.KeyRing, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.open(ctx, linkID)
 }
 
-// open is of, with the folders already opened in hand. It recurses to itself
-// rather than to of, which holds the lock it is called under.
 func (f *naming) open(ctx context.Context, linkID string) (*pgp.KeyRing, error) {
 	if linkID == "" {
 		return nil, fmt.Errorf("drive: a link with no parent has no name to read")
@@ -914,11 +768,6 @@ func (f *naming) open(ctx context.Context, linkID string) (*pgp.KeyRing, error) 
 	return kr, nil
 }
 
-// indexedItems is everything the index holds, by link.
-//
-// A record that will not read back is one item missing from whatever is about
-// to be answered, so it is counted rather than passed over: a tree that is
-// quietly short is a wrong answer that looks like a right one.
 func indexedItems(ctx context.Context, log *search.Log) map[string]stored {
 	out := make(map[string]stored, len(log.Records()))
 	for _, rec := range log.Records() {
@@ -932,7 +781,6 @@ func indexedItems(ctx context.Context, log *search.Log) map[string]stored {
 	return out
 }
 
-// held is what the index holds about one link.
 func held(log *search.Log, linkID string) (stored, bool) {
 	rec, ok := log.Get(linkID)
 	if !ok {
@@ -945,15 +793,6 @@ func held(log *search.Log, linkID string) (stored, bool) {
 	return in, true
 }
 
-// pathTo is where an item sits, and whether it is in the tree at all.
-//
-// The path is the parents': a folder that is renamed or moved changes the path
-// of everything under it, and the feed reports the folder alone - so working it
-// out here is what makes one event about one folder true of the whole subtree,
-// with nothing to rewrite and nothing to get out of step.
-//
-// The trash is the same shape. An item in it is in the account and not in the
-// tree, and so is everything under it, which no event ever says.
 func pathTo(held map[string]stored, memo map[string]string, linkID, rootID string, depth int) (string, bool) {
 	if path, worked := memo[linkID]; worked {
 		return path, path != ""
@@ -976,8 +815,6 @@ func pathTo(held map[string]stored, memo map[string]string, linkID, rootID strin
 	return path, true
 }
 
-// maxDepth is deeper than any tree a person keeps and shallow enough to stop a
-// cycle.
 const maxDepth = 64
 
 func record(in stored) (search.Record, error) {
@@ -988,15 +825,8 @@ func record(in stored) (search.Record, error) {
 	return search.Record{ID: in.LinkID, Data: data}, nil
 }
 
-// Indexed reports whether this machine holds a copy of the tree.
 func (s *Service) Indexed() bool { return s.index != nil && s.index.Exists(search.AppDrive) }
 
-// indexedTree is the account's own tree as the index holds it, brought up to
-// date first, and what it did not cover where it cannot answer at all.
-//
-// A tree somebody else shared, a computer's backup and a public link are not in
-// it: the index is built from the one share this account's own files hang from,
-// and answering for another from it would answer about the wrong tree.
 func (s *Service) indexedTree(ctx context.Context, dc *Context, prefix string, terms []string) ([]Child, Coverage, bool) {
 	if dc == nil || dc.Public() || dc.Type != shareTypeMain || dc.VolumeID == "" {
 		return nil, Coverage{Foreign: true}, false
@@ -1013,6 +843,10 @@ func (s *Service) indexedTree(ctx context.Context, dc *Context, prefix string, t
 	if !status.Complete || status.Stale || status.Volume != dc.VolumeID {
 		return nil, Coverage{Unfinished: true}, false
 	}
+	lock, busy := s.index.Claim()
+	if busy == nil {
+		defer lock.Release()
+	}
 	x, err := s.openIndex(ctx)
 	if err != nil {
 		slog.DebugContext(ctx, "drive: the index could not be opened, so the tree was walked",
@@ -1020,10 +854,12 @@ func (s *Service) indexedTree(ctx context.Context, dc *Context, prefix string, t
 		return nil, Coverage{Unfinished: true}, false
 	}
 	x.dc = dc
-	x.syncBeforeRead(ctx)
-	// What the catch-up found out about the index counts as much as what the file
-	// said before it: one that has just been told it owes a reading of the tree
-	// answers for nothing.
+	if busy != nil {
+		slog.DebugContext(ctx, "drive: the index was busy, so it was read as it stands",
+			"kind", string(skip.KindVolume), "reason", string(skip.Unreadable), "error", busy)
+	} else {
+		x.syncBeforeRead(ctx)
+	}
 	if !x.log.State.Complete || x.log.State.Stale {
 		return nil, Coverage{Unfinished: true}, false
 	}
@@ -1046,17 +882,7 @@ func (s *Service) indexedTree(ctx context.Context, dc *Context, prefix string, t
 	return out, Coverage{Indexed: true, Texts: status.Texts, Read: status.Bodies}, true
 }
 
-// syncBeforeRead brings the index up to date before it is read, so an answer is
-// never older than the command that asked for it. A directory another run is
-// writing to is left alone: whatever holds it is keeping the index current.
 func (x *indexSession) syncBeforeRead(ctx context.Context) {
-	lock, err := x.s.index.Claim()
-	if err != nil {
-		slog.DebugContext(ctx, "drive: the index was busy, so it was read as it stands",
-			"kind", string(skip.KindVolume), "reason", string(skip.Unreadable), "error", err)
-		return
-	}
-	defer lock.Release()
 	if _, err := x.Sync(ctx); err != nil {
 		// Recorded and not counted: what the index holds is still every item the
 		// last catch-up saw, and the tree it answers with says as much as it did

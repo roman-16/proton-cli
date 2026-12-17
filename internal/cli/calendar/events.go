@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/ical"
 	"github.com/roman-16/proton-cli/internal/ref"
 	calsvc "github.com/roman-16/proton-cli/internal/service/calendar"
@@ -357,7 +358,12 @@ func eventsUpdateCmd() *cobra.Command {
 			"A reference that names one occurrence of a recurring event changes only that\n" +
 			"occurrence. Add --onwards to change it and every later one, or drop the @ part\n" +
 			"of the reference to change the whole series, which --dry-run will show you\n" +
-			"before you do.\n\n" +
+			"before you do. With --onwards, the new series' reference is printed.\n\n" +
+			"Moving a whole series, or changing its --rrule, drops the changes made to\n" +
+			"single occurrences, and --onwards drops those from that occurrence on.\n" +
+			"Either asks first, or takes --yes. Cancelled occurrences stay cancelled\n" +
+			"across --onwards. --rrule changes a series, so it needs the whole series\n" +
+			"or --onwards.\n\n" +
 			"--meet gives the event a Proton Meet link, printed below the confirmation.\n" +
 			"--no-meet takes it off and deletes its meeting, except on one occurrence or\n" +
 			"with --onwards, where the series keeps the meeting.\n\n" + colorParagraph,
@@ -373,7 +379,7 @@ func eventsUpdateCmd() *cobra.Command {
 				return kit.Fail("--onwards needs a reference that names an occurrence.").
 					Hint("`events list` prints one, as CALENDAR/EVENT@2026-04-16T09:00")
 			}
-			reached, err := reachOf(c, calID, eventID, occurrence)
+			reached, err := reachOf(c, calID, eventID, occurrence, onwards)
 			if err != nil {
 				return err
 			}
@@ -381,23 +387,47 @@ func eventsUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var res *calsvc.EventResult
-			if err := kit.Mutate(c, ui.ResultSpec{
-				Action: ui.Updated, Kind: "events", Count: 1, Name: reached.name(d.title),
-				IDs: []string{calsvc.Reference(calID, eventID, occurrence)}, Preview: reached.preview(), Extra: reached.extra(),
-				Detail: clauses(reached.clause(occurrence, onwards), reached.moved(patch), length, meetClause(patch.Meet)),
-			}, func() error {
-				var err error
-				switch {
-				case occurrence == "":
-					res, err = c.App.Calendar.EventUpdate(c.Ctx, calID, eventID, patch)
-				case onwards:
-					res, err = c.App.Calendar.SeriesSplit(c.Ctx, calID, eventID, occurrence, patch)
-				default:
-					res, err = c.App.Calendar.OccurrenceUpdate(c.Ctx, calID, eventID, occurrence, patch)
+			if at, ok := reached.at(); ok && patch.TouchesTimes() {
+				if _, err := patch.Landing(at); err != nil {
+					return kit.Fail("--start: %v.", err)
 				}
-				return err
-			}); err != nil {
+			}
+			dropped := reached.dropped(patch)
+			reached.losing(dropped)
+			extra := reached.extra()
+			if len(dropped) > 0 {
+				if extra == nil {
+					extra = map[string]any{}
+				}
+				extra["removed_exceptions"] = dropped
+			}
+			spec := ui.ResultSpec{
+				Action: ui.Updated, Kind: "events", Count: 1, Name: reached.name(d.title),
+				IDs: []string{calsvc.Reference(calID, eventID, occurrence)}, Extra: extra,
+				Preview: droppedPreview(dropped, reached.preview()), Loses: len(dropped) > 0,
+				Detail: clauses(reached.clause(occurrence, onwards), reached.moved(patch), length, meetClause(patch.Meet), droppedClause(dropped)),
+			}
+			var res *calsvc.EventResult
+			if onwards {
+				err = kit.Create(c, spec, func() (string, error) {
+					var err error
+					if res, err = c.App.Calendar.SeriesSplit(c.Ctx, calID, eventID, occurrence, patch); err != nil {
+						return "", err
+					}
+					return calsvc.Reference(calID, res.ID, ""), nil
+				})
+			} else {
+				err = kit.Mutate(c, spec, func() error {
+					var err error
+					if occurrence == "" {
+						res, err = c.App.Calendar.EventUpdate(c.Ctx, calID, eventID, patch)
+					} else {
+						res, err = c.App.Calendar.OccurrenceUpdate(c.Ctx, calID, eventID, occurrence, patch)
+					}
+					return err
+				})
+			}
+			if err != nil {
 				return err
 			}
 			showCall(c, res)
@@ -520,10 +550,12 @@ type reach struct {
 	rows   []calsvc.Event
 	total  *int
 	series bool
+	start  *ical.DateTime
+	got    *calsvc.Reach
 }
 
-func reachOf(c *kit.Invocation, calID, eventID, occurrence string) (*reach, error) {
-	if occurrence != "" {
+func reachOf(c *kit.Invocation, calID, eventID, occurrence string, onwards bool) (*reach, error) {
+	if occurrence != "" && !onwards {
 		ev, err := c.App.Calendar.EventGet(c.Ctx, calID, eventID, occurrence)
 		if err != nil {
 			return nil, err
@@ -531,18 +563,63 @@ func reachOf(c *kit.Invocation, calID, eventID, occurrence string) (*reach, erro
 		one := 1
 		return &reach{title: ev.Title, allDay: ev.AllDay, rows: []calsvc.Event{ev.Event}, total: &one}, nil
 	}
-	got, err := c.App.Calendar.Series(c.Ctx, calID, eventID, previewSample)
+	got, err := c.App.Calendar.Series(c.Ctx, calID, eventID, occurrence, previewSample)
 	if err != nil {
 		return nil, err
 	}
-	r := &reach{rows: got.Rows, total: got.Total}
+	r := &reach{rows: got.Rows, total: got.Total, start: &got.Start, got: got, allDay: got.Start.AllDay}
 	if len(got.Rows) > 0 {
 		first := got.Rows[0]
-		r.title, r.allDay, r.series = first.Title, first.AllDay, first.RRule != ""
+		r.title, r.series = first.Title, first.RRule != ""
 	}
 	return r, nil
 }
 
+func (r *reach) dropped(p calsvc.EventPatch) []calsvc.Exception {
+	if r.got == nil {
+		return nil
+	}
+	return r.got.Dropped(p)
+}
+
+func (r *reach) losing(dropped []calsvc.Exception) {
+	if r.total == nil {
+		return
+	}
+	restored := *r.total
+	for _, d := range dropped {
+		if d.Change == "cancelled" {
+			restored++
+		}
+	}
+	r.total = &restored
+}
+
+func droppedClause(dropped []calsvc.Exception) string {
+	if len(dropped) == 0 {
+		return ""
+	}
+	return "dropping the changes made to " + ui.Quantity(len(dropped), "single occurrences")
+}
+
+func droppedPreview(dropped []calsvc.Exception, before func(*ui.UI) error) func(*ui.UI) error {
+	if len(dropped) == 0 {
+		return before
+	}
+	table := kit.Preview("single occurrences", []ui.Column[calsvc.Exception]{
+		{Header: "OCCURRENCE", Cell: func(e calsvc.Exception) string { return strings.Replace(e.Occurrence, "T", " ", 1) }},
+		{Header: "CHANGE", Cell: func(e calsvc.Exception) string { return e.Change }},
+	}, dropped)
+	return func(u *ui.UI) error {
+		if before != nil {
+			if err := before(u); err != nil {
+				return err
+			}
+			u.Notef("The changes made to these single occurrences would be dropped:")
+		}
+		return table(u)
+	}
+}
 func (r *reach) name(renamed string) string {
 	if renamed != "" {
 		return renamed
@@ -567,6 +644,9 @@ func (r *reach) clause(occurrence string, onwards bool) string {
 }
 
 func (r *reach) at() (ical.DateTime, bool) {
+	if r.start != nil {
+		return *r.start, true
+	}
 	if len(r.rows) == 0 {
 		return ical.DateTime{}, false
 	}
@@ -599,6 +679,13 @@ func (r *reach) extra() map[string]any {
 	return map[string]any{"occurrences": r.total}
 }
 
+func firstArg(c *kit.Invocation) string {
+	if len(c.Args) == 0 {
+		return ""
+	}
+	return c.Args[0]
+}
+
 func clauses(parts ...string) string {
 	kept := make([]string, 0, len(parts))
 	for _, part := range parts {
@@ -611,6 +698,21 @@ func clauses(parts ...string) string {
 
 func (d *details) check(needsStart bool) kit.Step {
 	return func(c *kit.Invocation) error {
+		if c.Changed("rrule") {
+			rule, err := ical.ParseRule(d.rrule)
+			if err != nil {
+				return kit.Fail("--rrule: %v.", err)
+			}
+			d.rrule = rule
+			onwards := false
+			if c.Cmd != nil {
+				onwards, _ = c.Cmd.Flags().GetBool("onwards")
+			}
+			if _, occurrence := splitOccurrence(firstArg(c)); occurrence != "" && !onwards {
+				return kit.Fail("--rrule changes a whole series, and %s names one occurrence.", firstArg(c)).
+					Hint("add --onwards to change it from there on, or drop the @" + occurrence + " part for the whole series")
+			}
+		}
 		if d.end != "" && d.duration != "" {
 			return kit.Fail("--end and --duration both say when it ends.").
 				Hint("pass one of them.")
@@ -798,7 +900,8 @@ func eventsDeleteCmd() *cobra.Command {
 			targets := make([]target, 0, len(c.Args))
 			var rows []calsvc.Event
 			var reached *reach
-			counted, endless := 0, false
+			counted, endless, anySeries := 0, false, false
+			seen, spanned, singles := map[string]bool{}, map[string]string{}, map[string][]string{}
 			for _, ref := range c.Args {
 				calID, eventID, occurrence, err := resolveEvent(c, ref)
 				if err != nil {
@@ -811,10 +914,32 @@ func eventsDeleteCmd() *cobra.Command {
 					return kit.Fail("--onwards needs a reference that names an occurrence.").
 						Hint("`events list` prints one, as CALENDAR/EVENT@2026-04-16T09:00")
 				}
-				reached, err = reachOf(c, calID, eventID, occurrence)
+				reached, err = reachOf(c, calID, eventID, occurrence, onwards)
 				if err != nil {
 					return err
 				}
+				event, at := calsvc.Reference(calID, eventID, ""), calsvc.Reference(calID, eventID, occurrence)
+				spans := occurrence == "" || onwards
+				earlier := ""
+				switch {
+				case seen[at]:
+					earlier = at
+				case spanned[event] != "":
+					earlier = spanned[event]
+				case spans && len(singles[event]) > 0:
+					earlier = singles[event][0]
+				}
+				if earlier != "" {
+					return errs.Naming(reached.title, kit.Fail("%s and %s both name event %q.", earlier, at, reached.title).
+						Hint("pass each event once"))
+				}
+				seen[at] = true
+				if spans {
+					spanned[event] = at
+				} else {
+					singles[event] = append(singles[event], at)
+				}
+				anySeries = anySeries || reached.series
 				targets = append(targets, target{calID: calID, eventID: eventID, occurrence: occurrence})
 				rows = append(rows, reached.rows...)
 				if reached.total == nil {
@@ -828,7 +953,7 @@ func eventsDeleteCmd() *cobra.Command {
 			for _, t := range targets {
 				refs = append(refs, calsvc.Reference(t.calID, t.eventID, t.occurrence))
 			}
-			whole := &reach{rows: rows, total: &counted, series: reached.series}
+			whole := &reach{rows: rows, total: &counted, series: anySeries}
 			if endless {
 				whole.total = nil
 			}

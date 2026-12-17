@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/localfile"
+	"github.com/roman-16/proton-cli/internal/progress"
+	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/spf13/cobra"
 )
 
@@ -14,6 +16,7 @@ type Destination struct {
 	dest    string
 	destDir string
 	force   bool
+	claimed map[string]bool
 }
 
 func (d *Destination) Register(c *cobra.Command) {
@@ -31,6 +34,9 @@ func (d *Destination) Validate(single bool) error {
 	if err := d.free(d.dest); err != nil {
 		return err
 	}
+	if err := directory(d.Dir()); err != nil {
+		return err
+	}
 	if !single && d.dest != "" {
 		names := "--dest names one file"
 		if d.dest == "-" {
@@ -42,8 +48,22 @@ func (d *Destination) Validate(single bool) error {
 	return nil
 }
 
+func directory(dir string) error {
+	if fi, err := os.Stat(dir); err == nil && !fi.IsDir() {
+		return Fail("%s exists and is not a directory.", dir)
+	}
+	return nil
+}
+
 func (d *Destination) free(path string) error {
-	if path == "" || path == "-" || d.force || !localfile.Exists(path) {
+	if path == "" || path == "-" {
+		return nil
+	}
+	return Unclaimed(path, d.force)
+}
+
+func Unclaimed(path string, force bool) error {
+	if force || !localfile.Exists(path) {
 		return nil
 	}
 	return Fail("%s already exists.", path).Hint("--force to overwrite it.")
@@ -53,9 +73,16 @@ func (d *Destination) Force() bool { return d.force }
 
 func (d *Destination) Stdout() bool { return d.dest == "-" }
 
+func (d *Destination) Progress(c *Invocation) progress.Sink {
+	if d.Stdout() {
+		return nil
+	}
+	return ui.NewProgress(c.UI())
+}
+
 func WriteNamed(path string, data []byte, force bool) (string, error) {
-	if !force && localfile.Exists(path) {
-		return "", Fail("%s already exists.", path).Hint("--force to overwrite it.")
+	if err := Unclaimed(path, force); err != nil {
+		return "", err
 	}
 	return path, localfile.Publish(path, data, time.Time{})
 }
@@ -79,11 +106,21 @@ func (d *Destination) Where(name string) (string, error) {
 	case d.dest != "":
 		return d.dest, nil
 	}
-	target := filepath.Join(d.destDir, localfile.SafeName(name))
-	if d.force {
-		return target, nil
+	return d.target(name)
+}
+
+func (d *Destination) target(name string) (string, error) {
+	return localfile.FreeOf(filepath.Join(d.destDir, localfile.SafeName(name)), func(path string) bool {
+		return d.claimed[localfile.Fold(path)] || (!d.force && localfile.Exists(path))
+	})
+}
+
+func (d *Destination) claim(path string) string {
+	if d.claimed == nil {
+		d.claimed = map[string]bool{}
 	}
-	return localfile.Free(target)
+	d.claimed[localfile.Fold(path)] = true
+	return path
 }
 
 func (d *Destination) Write(c *Invocation, name string, data []byte) (string, error) {
@@ -94,15 +131,11 @@ func (d *Destination) Write(c *Invocation, name string, data []byte) (string, er
 	if d.dest != "" {
 		return WriteNamed(d.dest, data, d.force)
 	}
-	target := filepath.Join(d.destDir, localfile.SafeName(name))
-	if !d.force {
-		free, err := localfile.Free(target)
-		if err != nil {
-			return "", err
-		}
-		target = free
+	target, err := d.target(name)
+	if err != nil {
+		return "", err
 	}
-	return target, localfile.Publish(target, data, time.Time{})
+	return d.claim(target), localfile.Publish(target, data, time.Time{})
 }
 
 func (d *Destination) Stream(c *Invocation, name string, write func(io.Writer) error) (string, error) {
@@ -121,8 +154,8 @@ func (d *Destination) StreamStamped(c *Invocation, write func(io.Writer) (string
 		_, _, err := write(c.UI().Out)
 		return "", err
 	}
-	dir, err := d.Dir()
-	if err != nil {
+	dir := d.Dir()
+	if err := localfile.EnsureDir(dir); err != nil {
 		return "", err
 	}
 	tmp, err := localfile.Temp(dir)
@@ -158,27 +191,21 @@ func (d *Destination) Reserve(name string) (string, error) {
 		}
 		return d.dest, nil
 	}
-	if d.destDir != "" {
-		if err := localfile.EnsureDir(d.destDir); err != nil {
-			return "", err
-		}
+	target, err := d.target(name)
+	if err != nil {
+		return "", err
 	}
-	target := filepath.Join(d.destDir, localfile.SafeName(name))
-	if d.force {
-		return target, nil
-	}
-	return localfile.Free(target)
+	return d.claim(target), nil
 }
 
-func (d *Destination) Dir() (string, error) {
+func (d *Destination) Dir() string {
 	switch {
-	case d.dest != "":
-		dir := filepath.Dir(d.dest)
-		return dir, localfile.EnsureDir(dir)
+	case d.dest != "" && d.dest != "-":
+		return filepath.Dir(d.dest)
 	case d.destDir != "":
-		return d.destDir, localfile.EnsureDir(d.destDir)
+		return d.destDir
 	}
-	return ".", nil
+	return "."
 }
 
 func ReadTextArg(c *Invocation, value, flag string) (string, error) {

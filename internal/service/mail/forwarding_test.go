@@ -104,7 +104,7 @@ func freshKeyAt(t *testing.T, name string, now func() time.Time) *pgp.Key {
 
 func armoredLocked(t *testing.T, key *pgp.Key, passphrase string) string {
 	t.Helper()
-	shut, err := pgphelper.PGP.LockKey(key, []byte(passphrase))
+	shut, err := pgphelper.LockKey(key, []byte(passphrase))
 	if err != nil {
 		t.Fatalf("lock: %v", err)
 	}

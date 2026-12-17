@@ -74,7 +74,7 @@ func TestAnIndexedEventReadsBackAsItself(t *testing.T) {
 		t.Errorf("reminders = %v, want %v", got.raw.triggers(), want.raw.triggers())
 	}
 
-	row := expand([]stored{got}, daysAtVienna(t, 6, 1, 6, 30))
+	row := expand(context.Background(), []stored{got}, daysAtVienna(t, 6, 1, 6, 30))
 	if len(row) != 1 || row[0].Title != "Dentist" {
 		t.Fatalf("the indexed event lists as %+v", row)
 	}
@@ -93,7 +93,7 @@ func TestAnEventThatWouldNotOpenIsIndexedByItsFrame(t *testing.T) {
 	if got.readErr == nil {
 		t.Error("an event with no content read back as though it had some")
 	}
-	rows := expand([]stored{got}, daysAtVienna(t, 6, 1, 6, 30))
+	rows := expand(context.Background(), []stored{got}, daysAtVienna(t, 6, 1, 6, 30))
 	if len(rows) != 1 {
 		t.Fatalf("an unreadable event should still be listed: %+v", rows)
 	}
@@ -108,7 +108,7 @@ func TestASearchOverTheIndexExpandsASeries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("record: %v", err)
 	}
-	rows := expand([]stored{storedFrom(t, rec.Data)}, daysAtVienna(t, 4, 1, 4, 30))
+	rows := expand(context.Background(), []stored{storedFrom(t, rec.Data)}, daysAtVienna(t, 4, 1, 4, 30))
 	if len(rows) != 4 {
 		t.Fatalf("got %d rows, want one per occurrence", len(rows))
 	}

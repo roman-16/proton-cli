@@ -1,13 +1,12 @@
 package ical
 
-import "strings"
+import (
+	"fmt"
+	"strconv"
+	"strings"
 
-// A recurrence rule is edited in place, as text.
-//
-// Round-tripping a rule through a parser would normalise it: parts reordered,
-// defaults dropped, a rule the user typed coming back spelled differently. Since
-// the only edits the CLI makes are to COUNT and UNTIL, they are made to the text
-// and everything else survives exactly as it was written.
+	"github.com/teambition/rrule-go"
+)
 
 type rulePart struct{ key, value string }
 
@@ -32,7 +31,6 @@ func joinRule(parts []rulePart) string {
 	return strings.Join(out, ";")
 }
 
-// RuleValue returns the value of one rule part, or "".
 func RuleValue(rule, key string) string {
 	for _, p := range ruleParts(rule) {
 		if strings.EqualFold(p.key, key) {
@@ -42,8 +40,6 @@ func RuleValue(rule, key string) string {
 	return ""
 }
 
-// RuleWith sets a rule part, replacing it where it already appears and appending
-// it where it does not.
 func RuleWith(rule, key, value string) string {
 	parts := ruleParts(rule)
 	for i := range parts {
@@ -55,7 +51,6 @@ func RuleWith(rule, key, value string) string {
 	return joinRule(append(parts, rulePart{key: key, value: value}))
 }
 
-// RuleWithout removes rule parts.
 func RuleWithout(rule string, keys ...string) string {
 	parts := ruleParts(rule)
 	kept := parts[:0]
@@ -74,15 +69,47 @@ func RuleWithout(rule string, keys ...string) string {
 	return joinRule(kept)
 }
 
-// ruleCount is the rule's COUNT, or 0 when it does not end after a fixed number
-// of occurrences.
 func ruleCount(rule string) int {
-	n := 0
-	for _, c := range RuleValue(rule, "COUNT") {
-		if c < '0' || c > '9' {
-			return 0
-		}
-		n = n*10 + int(c-'0')
+	n, err := strconv.ParseUint(RuleValue(rule, "COUNT"), 10, 31)
+	if err != nil {
+		return 0
 	}
-	return n
+	return int(n)
+}
+
+func ParseRule(input string) (string, error) {
+	rule := strings.ToUpper(strings.TrimSpace(input))
+	rule = strings.TrimPrefix(rule, "RRULE:")
+	if rule == "" {
+		return "", nil
+	}
+	if strings.ContainsAny(rule, "\r\n") || strings.Contains(rule, "DTSTART") {
+		return "", fmt.Errorf("give the rule alone, as FREQ=WEEKLY;COUNT=10")
+	}
+	seen := map[string]bool{}
+	for _, part := range strings.Split(rule, ";") {
+		key, value, ok := strings.Cut(part, "=")
+		if !ok || key == "" || value == "" {
+			return "", fmt.Errorf("%q is not a KEY=VALUE part", part)
+		}
+		if seen[key] {
+			return "", fmt.Errorf("%s is given twice", key)
+		}
+		seen[key] = true
+		if key == "COUNT" || key == "INTERVAL" {
+			if n, err := strconv.ParseUint(value, 10, 31); err != nil || n == 0 {
+				return "", fmt.Errorf("%s must be a whole number of at least 1", key)
+			}
+		}
+	}
+	if !seen["FREQ"] {
+		return "", fmt.Errorf("FREQ is missing, as in FREQ=WEEKLY")
+	}
+	if seen["COUNT"] && seen["UNTIL"] {
+		return "", fmt.Errorf("COUNT and UNTIL can't be used together")
+	}
+	if _, err := rrule.StrToROption(rule); err != nil {
+		return "", err
+	}
+	return rule, nil
 }

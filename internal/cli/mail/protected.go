@@ -2,7 +2,6 @@ package mail
 
 import (
 	"fmt"
-	"path/filepath"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 	"github.com/roman-16/proton-cli/internal/errs"
@@ -24,20 +23,12 @@ func protectedCmd() *cobra.Command {
 	return c
 }
 
-// protectedPassword is the flag group every command here shares: the password
-// is what opens the message, so none of them works without it.
 func protectedPassword(c *cobra.Command) *kit.Password {
 	p := kit.EOPasswordToOpen()
 	p.Declare(c)
 	return p
 }
 
-// openProtected opens the message the command addresses, which is the first
-// thing each of them does.
-//
-// What follows is authorised by the link and by the password, so a preview of
-// it is as true signed out as signed in - which is what the invocation is told
-// here, rather than each command remembering to.
 func openProtected(c *kit.Invocation, password *kit.Password) (*mailsvc.EOMessage, error) {
 	secret, err := password.Value()
 	if err != nil {
@@ -51,12 +42,6 @@ func openProtected(c *kit.Invocation, password *kit.Password) (*mailsvc.EOMessag
 	return m, nil
 }
 
-// protectedElsewhere turns such a link, typed at the mailbox, into a pointer at
-// the command that opens it.
-//
-// It answers for a whole link only. A bare id is the shape every reference in
-// the mailbox has, so reading one as a link would refuse to act on messages of
-// your own.
 func protectedElsewhere(reference string) error {
 	if !mailsvc.IsEOLink(reference) {
 		return nil
@@ -90,9 +75,7 @@ func protectedGetCmd() *cobra.Command {
 			return err
 		}
 		return kit.Read(c, ui.DocumentSpec{
-			Object: m,
-			// Asking for html or raw means asking for the body as it is, so the
-			// header block and attachment list would only get in the way.
+			Object:   m,
 			BodyOnly: bodyOnly || shape != "text",
 			Parts: []ui.Part{
 				bodyPart(&m.Full, protectedHeader(m), shape, stripQuotes, includeInline),
@@ -231,21 +214,14 @@ func protectedAttachmentsDownloadCmd() *cobra.Command {
 }
 
 func downloadProtectedOne(c *kit.Invocation, m *mailsvc.EOMessage, reference string, dest *kit.Destination) error {
-	data, name, err := c.App.Mail.EOAttachment(c.Ctx, m, reference)
+	at, err := mailsvc.MatchAttachment("in that message", reference, protectedAttachments(m, true), func(a mailsvc.Attachment) mailsvc.Attachment { return a })
 	if err != nil {
 		return err
 	}
-	written, err := dest.Write(c, name, data)
-	if err != nil {
-		return err
-	}
-	if written == "" {
-		return nil // streamed to stdout
-	}
-	return kit.Mutate(c, ui.ResultSpec{
-		Action: ui.Downloaded, Count: 1, Name: filepath.Base(written),
-		Detail: "to " + written,
-	}, func() error { return nil })
+	return downloadNamed(c, at.Name, dest, func() ([]byte, error) {
+		data, _, err := c.App.Mail.EOAttachment(c.Ctx, m, at.ID)
+		return data, err
+	})
 }
 
 func downloadProtectedAll(c *kit.Invocation, m *mailsvc.EOMessage, dest *kit.Destination, includeInline bool) error {
@@ -271,8 +247,6 @@ func downloadProtectedAll(c *kit.Invocation, m *mailsvc.EOMessage, dest *kit.Des
 	})
 }
 
-// protectedAttachments is what the message carries, less the inline images the
-// body embeds unless those were asked for.
 func protectedAttachments(m *mailsvc.EOMessage, includeInline bool) []mailsvc.Attachment {
 	if includeInline {
 		return m.Attachments

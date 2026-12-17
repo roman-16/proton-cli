@@ -150,7 +150,7 @@ proton mail messages trash --from newsletter@example.com --older-than 90d --yes
 
 Exit `6` is a confirmation policy refusing the command outright. `--yes` does not answer a policy, and no other spelling of the command gets past it.
 
-Nothing that changes something is ever retried. A send, an upload or a create that ends in exit `5` may or may not have happened: check with the `list` beside it before running it again.
+Nothing that changes something is ever retried. A send, an upload or a create that ends in exit `9` may or may not have happened: check with the `list` beside it before running it again.
 
 A bulk verb acts on at most `--limit` things, 150 by default; `--limit 0` lifts the cap. When a selection fills the cap, the answer says so.
 
@@ -175,9 +175,10 @@ Secrets go in the same way they come out. `pass items create` and `pass items up
 | `2` | Nobody is signed in, or Proton refused | Sign in with `proton account login` |
 | `3` | No such thing | |
 | `4` | The reference matched several things | Use the ID a listing printed |
-| `5` | Proton or the network is having trouble | Retry a read; never blindly retry a change |
+| `5` | Proton or the network is having trouble | Wait and retry |
 | `6` | A confirmation policy refuses it | Nothing makes that command go ahead |
 | `7` | A bug in proton | `proton report` collects what an issue needs |
+| `9` | A change may or may not have happened | Check with the `list` beside it before running it again |
 | `130` | Cancelled | |
 
 Exit `2` with a page and a token is Proton asking for a CAPTCHA. Only a person can answer one: the page has to be opened, and the command run again with `--verified TOKEN`. It is always two runs.

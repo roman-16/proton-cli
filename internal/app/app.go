@@ -22,6 +22,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/confirm"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/idcache"
+	"github.com/roman-16/proton-cli/internal/localfile"
 	"github.com/roman-16/proton-cli/internal/profile"
 	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/runlog"
@@ -283,19 +284,30 @@ func idCachePath(name profile.Name) string {
 }
 
 func (a *App) Forget(ctx context.Context, name profile.Name, local bool) error {
-	if err := a.SignOut(ctx, name, local); err != nil {
-		return err
+	var lock *localfile.Lock
+	index := search.New(indexDir(name), nil, nil)
+	if localfile.Exists(indexDir(name)) {
+		held, err := index.Claim()
+		if errors.Is(err, localfile.ErrBusy) {
+			return errs.Problemf("Another run is indexing for this profile.").
+				Hint("stop it, then sign out again").Exit(4)
+		}
+		if err != nil {
+			return err
+		}
+		defer held.Release()
+		lock = held
 	}
-	if err := session.DropLock(name); err != nil {
+	if err := a.SignOut(ctx, name, local); err != nil {
 		return err
 	}
 	if err := Seen(name).Clear(); err != nil {
 		return err
 	}
-	if err := os.RemoveAll(indexDir(name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
+	if lock == nil {
+		return nil
 	}
-	return nil
+	return index.Forget(lock)
 }
 
 func (a *App) SignOut(ctx context.Context, name profile.Name, local bool) error {

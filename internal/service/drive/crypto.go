@@ -194,7 +194,7 @@ func genNodeKeys(parentKR, addrKR *pgp.KeyRing) (nodeKey, passphrase, passSig st
 	if err != nil {
 		return "", "", "", nil, err
 	}
-	locked, err := pgphelper.PGP.LockKey(key, []byte(phrase))
+	locked, err := pgphelper.LockKey(key, []byte(phrase))
 	if err != nil {
 		return "", "", "", nil, err
 	}
@@ -242,7 +242,7 @@ func genShareKeys(nodeKR, addrKR *pgp.KeyRing) (nodeKey, passphrase, passSig str
 	if err != nil {
 		return "", "", "", nil, nil, err
 	}
-	locked, err := pgphelper.PGP.LockKey(key, []byte(phrase))
+	locked, err := pgphelper.LockKey(key, []byte(phrase))
 	if err != nil {
 		return "", "", "", nil, nil, err
 	}
@@ -254,15 +254,17 @@ func genShareKeys(nodeKR, addrKR *pgp.KeyRing) (nodeKey, passphrase, passSig str
 	if err != nil {
 		return "", "", "", nil, nil, err
 	}
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		return "", "", "", nil, nil, err
 	}
-	sealer, err := pgphelper.PGP.Encryption().Recipients(combined).SessionKey(sk).Utf8().New()
-	if err != nil {
-		return "", "", "", nil, nil, err
-	}
-	enc, err := sealer.Encrypt([]byte(phrase))
+	enc, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+		sealer, err := h.Encryption().Recipients(combined).SessionKey(sk).Utf8().New()
+		if err != nil {
+			return nil, err
+		}
+		return sealer.Encrypt([]byte(phrase))
+	})
 	if err != nil {
 		return "", "", "", nil, nil, err
 	}

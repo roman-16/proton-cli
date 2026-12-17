@@ -125,6 +125,8 @@ func TestAnUnhappyCorpusIsAnErrorAndNotAVerdict(t *testing.T) {
 		t.Fatal("a corpus that would not answer should fail rather than clear the password")
 	} else if !strings.Contains(err.Error(), Host) {
 		t.Errorf("the failure should name the host it could not reach: %v", err)
+	} else if coder, ok := err.(interface{ ExitCode() int }); !ok || coder.ExitCode() != 5 {
+		t.Errorf("err %v does not exit 5", err)
 	}
 }
 
@@ -146,5 +148,25 @@ func TestOnlyTheBucketLeavesTheMachine(t *testing.T) {
 	}
 	if c.headers.Get("Add-Padding") != "true" {
 		t.Error("the request should ask for padding, so a bucket's size says nothing")
+	}
+}
+
+func TestABucketPastItsSizeIsAnErrorAndNotAVerdict(t *testing.T) {
+	_, suffix := hashOf("hunter2")
+	c := &corpus{bucket: gzipped(t, strings.Repeat("0000000000000000000000000000000000:1\n", maxBucket/36+1)+suffix+":1\n")}
+	if found, err := at(t, c.serve(t), "hunter2"); err == nil {
+		t.Errorf("found = %v with no error, want the oversized bucket refused", found)
+	}
+}
+
+func TestAnUnreachableCorpusDoesNotNameTheBucket(t *testing.T) {
+	srv := (&corpus{}).serve(t)
+	url := srv.URL
+	srv.Close()
+	client := &http.Client{Transport: rewrite{to: url, inner: http.DefaultTransport}}
+	prefix, _ := hashOf("hunter2")
+	_, err := Compromised(context.Background(), client, "hunter2")
+	if err == nil || strings.Contains(err.Error(), prefix) {
+		t.Errorf("err = %v, want a failure that names no bucket", err)
 	}
 }

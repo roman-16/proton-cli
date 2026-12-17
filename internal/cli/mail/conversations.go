@@ -474,7 +474,10 @@ func convAttachmentsDownloadCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return downloadOne(c, at.MessageID, at.ID, &dest)
+				return downloadNamed(c, at.Name, &dest, func() ([]byte, error) {
+					data, _, err := c.App.Mail.AttachmentDownload(c.Ctx, at.MessageID, at.ID)
+					return data, err
+				})
 			}
 			if !includeInline {
 				kept := list[:0]

@@ -197,14 +197,3 @@ func Hold(ctx context.Context, name profile.Name) (func(), error) {
 		}
 	}
 }
-
-func DropLock(name profile.Name) error {
-	d, err := Dir()
-	if err != nil {
-		return err
-	}
-	if err := os.Remove(pathIn(d, name, ".lock")); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
-}

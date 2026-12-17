@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/roman-16/proton-cli/internal/localfile"
 )
 
 type App string
@@ -126,33 +128,32 @@ func (s *Store) bytes(app App) int64 {
 	return total
 }
 
-func (s *Store) Delete(app App) error {
+func (s *Store) Delete(_ *localfile.Lock, app App) error {
 	for _, p := range []string{s.logPath(app), s.statePath(app)} {
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
-	left, err := s.List()
-	if err != nil {
-		return err
-	}
-	if len(left) > 0 {
-		return nil
+	for _, other := range Apps {
+		for _, p := range []string{s.logPath(other), s.statePath(other)} {
+			if _, err := os.Stat(p); err == nil {
+				return nil
+			}
+		}
 	}
 	if err := os.Remove(s.keyPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if err := os.Remove(s.lockPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if err := os.Remove(s.dir); err != nil && !errors.Is(err, os.ErrNotExist) && !isNotEmpty(err) {
 		return err
 	}
 	return nil
 }
 
-func isNotEmpty(err error) bool {
-	return errors.Is(err, os.ErrExist) || strings.Contains(err.Error(), "not empty")
+func (s *Store) Forget(held *localfile.Lock) error {
+	for _, app := range Apps {
+		if err := s.Delete(held, app); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Store) mine(st State) error {

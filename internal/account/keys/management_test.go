@@ -414,14 +414,3 @@ func TestPrimariesFirstKeepsOnePrimaryOfEachVersion(t *testing.T) {
 		t.Errorf("ordered %+v, want the v4 primary, the v6 primary, then the rest", items)
 	}
 }
-
-func TestCanonicalEmailIsHowKeyTransparencyFilesAnAddress(t *testing.T) {
-	for in, want := range map[string]string{
-		"Me.Myself+news@Proton.me": "memyself@proton.me",
-		"a_b-c@example.com":        "abc@example.com",
-	} {
-		if got := canonicalEmail(in); got != want {
-			t.Errorf("canonicalEmail(%q) = %q, want %q", in, got, want)
-		}
-	}
-}

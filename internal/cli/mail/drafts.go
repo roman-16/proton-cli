@@ -9,12 +9,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// A draft is a message, so `mail messages get` and the organising verbs already
-// work on one. This tree holds only what is specific to a message that has not
-// gone out - writing it, changing it, sending it - plus a list, because a
-// reference here resolves within Drafts only, so updating "Report" can never reach
-// something already sent.
-
 func draftsCmd() *cobra.Command {
 	c := &cobra.Command{Use: "drafts", Short: "Messages not yet sent"}
 	c.AddCommand(draftsListCmd(), draftsCreateCmd(), draftsUpdateCmd(), draftsSendCmd(), draftsDeleteCmd())
@@ -67,9 +61,9 @@ func draftsCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return kit.Create(c, ui.ResultSpec{
+			return kit.Create(c, envelope(ui.ResultSpec{
 				Action: ui.Created, Kind: "drafts", Name: content.Subject,
-			}, func() (string, error) {
+			}, content), func() (string, error) {
 				d, err := c.App.Mail.DraftCreate(c.Ctx, content)
 				if err != nil {
 					return "", err
@@ -108,8 +102,6 @@ func draftsUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			// Resolve every --detach before changing anything, so a typo cannot
-			// leave the draft half-edited.
 			detach := make([]string, 0, len(f.detach))
 			for _, spec := range f.detach {
 				attID, err := matchDraftAttachment(draft, spec)
@@ -144,8 +136,6 @@ func draftsUpdateCmd() *cobra.Command {
 	return c
 }
 
-// matchDraftAttachment resolves a --detach value against the draft's own
-// attachments, which are named the way every other attachment is.
 func matchDraftAttachment(draft *mailsvc.Draft, spec string) (string, error) {
 	at, err := mailsvc.MatchAttachment("on that draft", spec, draft.AttachmentList(),
 		func(a mailsvc.DraftAttachment) mailsvc.Attachment {
@@ -180,22 +170,22 @@ func draftsSendCmd() *cobra.Command {
 			}
 			if !draft.Content.HasRecipients() {
 				return kit.Fail("That draft has no recipients.").
-					Hint("proton mail drafts update " + c.Args[0] + " --to someone@example.com")
+					Hint(kit.Program + " mail drafts update " + c.Args[0] + " --to someone@example.com")
 			}
 			action, detail := ui.Sent, ""
 			if !at.IsZero() {
 				action = ui.Scheduled
 				detail = "for " + at.Format("2006-01-02 15:04 -07:00")
 			}
-			return kit.Mutate(c, ui.ResultSpec{
+			return kit.Mutate(c, envelope(ui.ResultSpec{
 				Action: action, Kind: "messages", Count: 1,
 				Name: draft.Content.Subject, Detail: detail,
 				IDs: []string{id}, EmitIDs: true,
-			}, func() error {
+			}, draft.Content), func() error {
 				if err := withContactSettings(c, &del, draft.Content); err != nil {
 					return err
 				}
-				return c.App.Mail.SendDraft(c.Ctx, draft, del)
+				return unsent(c.App.Mail.SendDraft(c.Ctx, draft, del))
 			})
 		}),
 	}

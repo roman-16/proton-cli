@@ -53,7 +53,7 @@ func (u *Unlocked) clock() func() time.Time {
 // The armour carries no headers because Proton's clients write none, and a key
 // is compared with theirs byte for byte in places nobody here can see.
 func LockAndArmor(key *pgp.Key, passphrase []byte) (string, error) {
-	locked, err := pgphelper.PGP.LockKey(key, passphrase)
+	locked, err := pgphelper.LockKey(key, passphrase)
 	if err != nil {
 		return "", err
 	}

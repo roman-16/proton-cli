@@ -1,15 +1,15 @@
 package export
 
 import (
-	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -35,22 +35,34 @@ type Ledger struct {
 	taken   map[string]string
 }
 
-const maxLine = 1 << 20
-
-func openLedger(at string, c *Copy) (*Ledger, error) {
+func openLedger(ctx context.Context, app App, at string, c *Copy) (*Ledger, error) {
 	l := &Ledger{path: at, copy: c, entries: map[string]Entry{}, taken: map[string]string{}}
 	raw, err := os.ReadFile(at)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	scanner := bufio.NewScanner(bytes.NewReader(raw))
-	scanner.Buffer(make([]byte, 64*1024), maxLine)
-	for scanner.Scan() {
+	whole := raw[:bytes.LastIndexByte(raw, '\n')+1]
+	unreadable := 0
+	for line := range bytes.Lines(whole) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 {
+			continue
+		}
 		var e Entry
-		if json.Unmarshal(scanner.Bytes(), &e) != nil || e.ID == "" {
+		if json.Unmarshal(line, &e) != nil || e.ID == "" {
+			unreadable++
 			continue
 		}
 		l.apply(e)
+	}
+	torn := len(raw) - len(whole)
+	if torn > 0 {
+		if err := os.Truncate(at, int64(len(whole))); err != nil {
+			return nil, err
+		}
+	}
+	if unreadable > 0 || torn > 0 {
+		slog.DebugContext(ctx, "export: the ledger had lines it could not read", "app", string(app), "count", unreadable, "bytes", torn)
 	}
 	if err := l.reopen(); err != nil {
 		return nil, err
@@ -69,7 +81,7 @@ func (l *Ledger) reopen() error {
 
 func (l *Ledger) apply(e Entry) {
 	if was, ok := l.entries[e.ID]; ok && was.Path != "" {
-		delete(l.taken, fold(was.Path))
+		delete(l.taken, localfile.Fold(was.Path))
 	}
 	if e.Gone {
 		delete(l.entries, e.ID)
@@ -77,11 +89,9 @@ func (l *Ledger) apply(e Entry) {
 	}
 	l.entries[e.ID] = e
 	if e.Path != "" {
-		l.taken[fold(e.Path)] = e.ID
+		l.taken[localfile.Fold(e.Path)] = e.ID
 	}
 }
-
-func fold(p string) string { return strings.ToLower(p) }
 
 func (l *Ledger) Get(id string) (Entry, bool) {
 	l.mu.Lock()
@@ -152,7 +162,7 @@ func (l *Ledger) Place(id, want string, suffixes ...string) (string, error) {
 	}
 	taken := func(candidate string) bool {
 		candidate = filepath.ToSlash(candidate)
-		if owner, held := l.taken[fold(candidate)]; held && owner != id {
+		if owner, held := l.taken[localfile.Fold(candidate)]; held && owner != id {
 			return true
 		}
 		return candidate != e.Path && l.anyOf(candidate, suffixes)

@@ -329,12 +329,12 @@ func consent(c *Invocation, spec ui.ResultSpec) error {
 	}
 	asked := c.App.Confirm.Require(classify(c.Cmd))
 	byPolicy := asked.Outcome == confirm.Ask
-	if !spec.Action.Asks(c.computed) && !byPolicy {
+	if !spec.Asks(c.computed) && !byPolicy {
 		return nil
 	}
 	if !c.UI().CanPrompt() {
 		refusal := spec.Refusal()
-		if byPolicy && !spec.Action.Asks(c.computed) {
+		if byPolicy && !spec.Asks(c.computed) {
 			refusal += " " + policyAsks(asked.Class)
 		}
 		return Fail("%s", refusal).
@@ -357,6 +357,9 @@ func Create(c *Invocation, spec ui.ResultSpec, apply func() (string, error)) err
 			return err
 		}
 		return c.result(spec)
+	}
+	if err := consent(c, c.unread(spec)); err != nil {
+		return err
 	}
 	id, err := apply()
 	if err != nil {
@@ -481,6 +484,9 @@ func Attempt[T any](c *Invocation, spec ui.ResultSpec, apply func() ([]T, error)
 	}
 	skipped, err := apply()
 	if err != nil {
+		for _, s := range skipped {
+			c.Warn("%v", s)
+		}
 		return err
 	}
 	spec.Count -= len(skipped)

@@ -59,7 +59,7 @@ func addresses(rs []Recipient) []string {
 }
 
 func TestReplyGoesToTheReplyToAddress(t *testing.T) {
-	to, cc, bcc := replyRecipients(ActionReply, receivedParent(), "me@proton.me")
+	to, cc, bcc := replyRecipients(ActionReply, receivedParent(), []string{"me@proton.me"})
 	if got := addresses(to); len(got) != 1 || got[0] != "alice@example.com" {
 		t.Errorf("to = %v, want the Reply-To address only", got)
 	}
@@ -71,14 +71,14 @@ func TestReplyGoesToTheReplyToAddress(t *testing.T) {
 func TestReplyFallsBackToTheSenderWithoutReplyTo(t *testing.T) {
 	p := receivedParent()
 	p.ReplyTos = nil
-	to, _, _ := replyRecipients(ActionReply, p, "me@proton.me")
+	to, _, _ := replyRecipients(ActionReply, p, []string{"me@proton.me"})
 	if got := addresses(to); len(got) != 1 || got[0] != "alice@example.com" {
 		t.Errorf("to = %v, want the sender", got)
 	}
 }
 
 func TestReplyAllCCsEveryoneButYou(t *testing.T) {
-	to, cc, _ := replyRecipients(ActionReplyAll, receivedParent(), "me@proton.me")
+	to, cc, _ := replyRecipients(ActionReplyAll, receivedParent(), []string{"me@proton.me"})
 	if got := addresses(to); len(got) != 1 || got[0] != "alice@example.com" {
 		t.Errorf("to = %v", got)
 	}
@@ -94,7 +94,7 @@ func TestReplyAllCCsEveryoneButYou(t *testing.T) {
 func TestReplyAllExcludesAliasesOfYourOwnAddress(t *testing.T) {
 	p := receivedParent()
 	p.To = []Recipient{{Address: "M.E+newsletter@proton.me"}, {Address: "carol@example.com"}}
-	_, cc, _ := replyRecipients(ActionReplyAll, p, "me@proton.me")
+	_, cc, _ := replyRecipients(ActionReplyAll, p, []string{"me@proton.me"})
 	for _, r := range cc {
 		if strings.Contains(r.Address, "proton.me") {
 			t.Errorf("reply-all CC'd your own address back: %v", addresses(cc))
@@ -105,7 +105,7 @@ func TestReplyAllExcludesAliasesOfYourOwnAddress(t *testing.T) {
 func TestReplyToYourOwnSentMailAddressesItsRecipients(t *testing.T) {
 	p := receivedParent()
 	p.Sent = true
-	to, cc, _ := replyRecipients(ActionReply, p, "me@proton.me")
+	to, cc, _ := replyRecipients(ActionReply, p, []string{"me@proton.me"})
 	if got := addresses(to); strings.Join(got, ",") != "me@proton.me,carol@example.com" {
 		t.Errorf("to = %v, want the original recipients", got)
 	}
@@ -113,24 +113,27 @@ func TestReplyToYourOwnSentMailAddressesItsRecipients(t *testing.T) {
 		t.Errorf("a plain reply to sent mail must not CC; got %v", addresses(cc))
 	}
 
-	_, cc, _ = replyRecipients(ActionReplyAll, p, "me@proton.me")
+	_, cc, _ = replyRecipients(ActionReplyAll, p, []string{"me@proton.me"})
 	if got := addresses(cc); strings.Join(got, ",") != "dave@example.com" {
 		t.Errorf("reply-all cc = %v, want the original CC list", got)
 	}
 }
 
-func TestCanonicalAddress(t *testing.T) {
-	tests := []struct{ in, want string }{
-		{"Me@Proton.me", "me@proton.me"},
-		{"m.e@proton.me", "me@proton.me"},
-		{"me+tag@proton.me", "me@proton.me"},
-		{"M.E+tag@Proton.me", "me@proton.me"},
-		{"nodomain", "nodomain"},
+func TestReplyAllLeavesOutEveryAddressOfYours(t *testing.T) {
+	p := receivedParent()
+	p.CC = []Recipient{{Address: "me@pm.me"}, {Address: "dave@example.com"}}
+	_, cc, _ := replyRecipients(ActionReplyAll, p, []string{"me@proton.me", "me@pm.me"})
+	if got := addresses(cc); strings.Join(got, ",") != "carol@example.com,dave@example.com" {
+		t.Errorf("cc = %v, want neither of your addresses", got)
 	}
-	for _, tt := range tests {
-		if got := canonicalAddress(tt.in); got != tt.want {
-			t.Errorf("canonicalAddress(%q) = %q, want %q", tt.in, got, tt.want)
-		}
+}
+
+func TestReplyAllKeepsPeopleWhoseAddressesDifferOnlyByADot(t *testing.T) {
+	p := receivedParent()
+	p.CC = []Recipient{{Address: "jean.dupont@example.org"}, {Address: "jeandupont@example.org"}}
+	_, cc, _ := replyRecipients(ActionReplyAll, p, []string{"me@proton.me"})
+	if got := addresses(cc); !strings.Contains(strings.Join(got, ","), "jean.dupont@example.org,jeandupont@example.org") {
+		t.Errorf("cc = %v, want both people", got)
 	}
 }
 

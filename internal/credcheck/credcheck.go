@@ -27,29 +27,24 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
+
+	"github.com/roman-16/proton-cli/internal/errs"
 )
 
-// Host is where the corpus is published. It is named in the help of the command
-// that reaches it, so anyone can see in advance what a check would talk to.
 const Host = "credential-check.protonweb.com"
 
 const base = "https://" + Host
 
-// prefixLength is how many hexadecimal characters of the hash name the bucket.
 const prefixLength = 6
 
-// maxBucket caps what one bucket may be. A bucket is a few tens of kilobytes;
-// anything past this is not the answer to the question that was asked.
 const maxBucket = 8 << 20
 
-// Compromised reports whether the password is in the corpus.
-//
-// A bucket nobody has published is a bucket with nothing in it, which is the
-// ordinary answer for a password that has not leaked.
 func Compromised(ctx context.Context, client *http.Client, password string) (bool, error) {
 	sum := sha1.Sum([]byte(password))
 	hash := strings.ToUpper(hex.EncodeToString(sum[:]))
@@ -59,47 +54,72 @@ func Compromised(ctx context.Context, client *http.Client, password string) (boo
 	if err != nil {
 		return false, err
 	}
-	// The corpus pads its answers when asked, so a bucket's size says nothing
-	// about how many hashes are in it.
 	req.Header.Set("Add-Padding", "true")
 
 	res, err := client.Do(req)
 	if err != nil {
-		return false, fmt.Errorf("reaching %s: %w", Host, err)
+		var located *url.Error
+		if errors.As(err, &located) {
+			err = located.Err
+		}
+		return false, errs.Problemf("Couldn't reach %s: %v.", Host, err).Exit(5)
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode == http.StatusNotFound {
 		return false, nil
 	}
 	if res.StatusCode != http.StatusOK {
-		return false, fmt.Errorf("%s answered %s", Host, res.Status)
+		return false, errs.Problemf("%s answered %s.", Host, res.Status).Exit(5)
 	}
 
 	found, err := holds(res.Body, suffix)
 	if err != nil {
-		return false, fmt.Errorf("reading the answer from %s: %w", Host, err)
+		if errors.Is(err, errOversized) {
+			return false, err
+		}
+		return false, errs.Problemf("Couldn't read the answer from %s: %v.", Host, err).Exit(5)
 	}
 	return found, nil
 }
 
-// bucketURL is where one bucket is published: the prefix again as three pairs of
-// directories, and then the file.
+var errOversized = fmt.Errorf("the bucket is larger than the %d bytes one can be", maxBucket)
+
+type limited struct {
+	r io.Reader
+	n int
+}
+
+func (l *limited) Read(p []byte) (int, error) {
+	n, err := l.r.Read(p)
+	l.n += n
+	return n, err
+}
+
+func (l *limited) or(err error) error {
+	if l.n > maxBucket {
+		return errOversized
+	}
+	return err
+}
+
 func bucketURL(prefix string) string {
 	return fmt.Sprintf("%s/split/sha1/%s/%s/%s/%s.gz",
 		base, prefix[0:2], prefix[2:4], prefix[4:6], prefix)
 }
 
-// holds reports whether a bucket names this hash. Each line is a hash suffix and
-// how often it was seen, separated by a colon; only the suffix is wanted.
 func holds(body io.Reader, suffix string) (bool, error) {
-	gz, err := gzip.NewReader(io.LimitReader(body, maxBucket))
+	sealed := &limited{r: io.LimitReader(body, maxBucket+1)}
+	gz, err := gzip.NewReader(sealed)
 	if err != nil {
-		return false, err
+		return false, sealed.or(err)
 	}
 	defer func() { _ = gz.Close() }()
-	text, err := io.ReadAll(io.LimitReader(gz, maxBucket))
+	text, err := io.ReadAll(io.LimitReader(gz, maxBucket+1))
 	if err != nil {
-		return false, err
+		return false, sealed.or(err)
+	}
+	if len(text) > maxBucket || sealed.n > maxBucket {
+		return false, errOversized
 	}
 	for line := range strings.Lines(string(text)) {
 		candidate, _, _ := strings.Cut(strings.TrimSpace(line), ":")

@@ -655,7 +655,7 @@ func TestPassItemFieldsCarryTheirSection(t *testing.T) {
 // everything that was not there before it ran, not just the item it made: taking
 // only its own would leave the account doubled, and doubled again next run.
 func TestPassExportAndImportRoundTrip(t *testing.T) {
-	inLane(t, passVaultsLane)
+	alone(t)
 	name := testID() + "-backup"
 	ref := createItem(t, "--name", name,
 		"--username", "jane", "--url", "https://example.com",

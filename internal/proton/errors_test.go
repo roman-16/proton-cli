@@ -76,3 +76,11 @@ func TestAPIErrorExitCode(t *testing.T) {
 		})
 	}
 }
+
+func TestADisabledShareIsOneThatIsGone(t *testing.T) {
+	err := &APIError{HTTPStatus: 422, Code: disabledShareCode, Message: "Share disabled"}
+	if !DoesNotExist(err) || RequestFailed(context.Background(), err) || err.ExitCode() != 3 {
+		t.Errorf("a disabled share reads as failed=%v gone=%v exit=%d, want gone and exit 3",
+			RequestFailed(context.Background(), err), DoesNotExist(err), err.ExitCode())
+	}
+}

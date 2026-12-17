@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
-
 	"github.com/roman-16/proton-cli/internal/account/keys"
 	"github.com/roman-16/proton-cli/internal/crypto/aead"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
@@ -279,12 +278,13 @@ func sealKeys(open map[int][]byte, to, signWith *pgp.KeyRing, email string) ([]m
 
 	sealed := make([]map[string]any, 0, len(rotations))
 	for _, rotation := range rotations {
-		enc, err := pgphelper.PGP.Encryption().Recipients(to).SigningKeys(signWith).
-			SigningContext(pgp.NewSigningContext(inviteContext, true)).New()
-		if err != nil {
-			return nil, err
-		}
-		msg, err := enc.Encrypt(open[rotation])
+		msg, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+			enc, err := h.Encryption().Recipients(to).SigningKeys(signWith).SigningContext(pgp.NewSigningContext(inviteContext, true)).New()
+			if err != nil {
+				return nil, err
+			}
+			return enc.Encrypt(open[rotation])
+		})
 		if err != nil {
 			return nil, fmt.Errorf("encrypt the key for %s: %w", email, err)
 		}
@@ -647,12 +647,13 @@ func (s *Service) openInviteKey(i rawUserInvite, u *keys.Unlocked, inviter *pgp.
 		if err != nil {
 			return nil, err
 		}
-		dec, err := pgphelper.PGP.Decryption().DecryptionKeys(addrRings.Read).VerificationKeys(inviter).
-			VerificationContext(pgp.NewVerificationContext(inviteContext, true, 0)).New()
-		if err != nil {
-			return nil, err
-		}
-		opened, err := dec.Decrypt(raw, pgp.Bytes)
+		opened, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.VerifiedDataResult, error) {
+			dec, err := h.Decryption().DecryptionKeys(addrRings.Read).VerificationKeys(inviter).VerificationContext(pgp.NewVerificationContext(inviteContext, true, 0)).New()
+			if err != nil {
+				return nil, err
+			}
+			return dec.Decrypt(raw, pgp.Bytes)
+		})
 		if err != nil {
 			return nil, err
 		}

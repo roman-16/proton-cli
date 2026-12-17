@@ -105,9 +105,9 @@ proton contacts merge --dry-run    # what it would fold, and into what
 proton contacts merge
 ```
 
-Contacts are duplicates when they share an **email address**, compared without regard to case. Sharing only a name is not enough, since people are routinely called the same thing.
+Contacts are duplicates when they share an **email address**, compared without regard to case. Sharing only a name is not enough.
 
-The oldest contact of each set is kept, so groups and trusted keys that refer to it keep working. Fields from the others are added, and nothing is overwritten.
+The oldest contact of each set is kept. Fields from the others are added, and nothing is overwritten. The groups the others were in carry over to the kept contact, and no duplicate is deleted until they have.
 
 ## Import and export
 

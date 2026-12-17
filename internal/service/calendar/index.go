@@ -418,8 +418,6 @@ func (x *indexSession) syncCalendar(ctx context.Context, calendarID, cursor stri
 	return done, nil
 }
 
-// The history carries an event without its encrypted parts, so a change is read
-// again whole.
 func (x *indexSession) current(ctx context.Context, calendarID, eventID string, action int) (rawEvent, bool, error) {
 	if action == eventDeleted {
 		return rawEvent{}, false, nil
@@ -472,13 +470,22 @@ func (s *Service) indexedEvents(ctx context.Context, calendarIDs []string) ([]st
 		}
 		return nil, false
 	}
+	lock, busy := s.index.Claim()
+	if busy == nil {
+		defer lock.Release()
+	}
 	x, err := s.openIndex(ctx)
 	if err != nil {
 		slog.DebugContext(ctx, "calendar: the index could not be opened, so Proton answered",
 			"kind", string(skip.KindCalendar), "reason", string(skip.Unreadable), "error", err)
 		return nil, false
 	}
-	x.syncBeforeRead(ctx)
+	if busy != nil {
+		slog.DebugContext(ctx, "calendar: the index was busy, so it was read as it stands",
+			"kind", string(skip.KindCalendar), "reason", string(skip.Unreadable), "error", busy)
+	} else {
+		x.syncBeforeRead(ctx)
+	}
 	if !x.log.State.Complete || x.log.State.Stale {
 		return nil, false
 	}
@@ -503,13 +510,6 @@ func (s *Service) indexedEvents(ctx context.Context, calendarIDs []string) ([]st
 }
 
 func (x *indexSession) syncBeforeRead(ctx context.Context) {
-	lock, err := x.s.index.Claim()
-	if err != nil {
-		slog.DebugContext(ctx, "calendar: the index was busy, so it was read as it stands",
-			"kind", string(skip.KindCalendar), "reason", string(skip.Unreadable), "error", err)
-		return
-	}
-	defer lock.Release()
 	if _, err := x.Sync(ctx); err != nil {
 		// Recorded and not counted: what is indexed is still every event the last
 		// catch-up saw, and the answer covers what it covered before.
@@ -524,7 +524,7 @@ func (s *Service) EventsSearch(ctx context.Context, calendarIDs []string, w ical
 		return nil, err
 	}
 	terms := search.Terms(keyword)
-	rows := expand(events, w)
+	rows := expand(ctx, events, w)
 	out := make([]Event, 0, len(rows))
 	for _, row := range rows {
 		if search.Matches(terms, row.Title, row.Location, row.Description, row.Organizer,

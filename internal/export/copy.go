@@ -1,9 +1,11 @@
 package export
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -72,9 +74,13 @@ func Open(root, userID, email string) (*Copy, error) {
 		c.Close()
 		return nil, err
 	}
-	if err := localfile.Sweep(root); err != nil {
+	removed, err := localfile.Sweep(root)
+	if err != nil {
 		c.Close()
 		return nil, err
+	}
+	if removed > 0 {
+		slog.Debug("export: removed what an interrupted run left", "count", removed)
 	}
 	return c, nil
 }
@@ -107,8 +113,8 @@ func (c *Copy) Root() string { return c.root }
 
 func (c *Copy) Path(rel string) string { return filepath.Join(c.root, filepath.FromSlash(rel)) }
 
-func (c *Copy) Ledger(app App) (*Ledger, error) {
-	return openLedger(filepath.Join(c.root, stateDir, string(app)+".jsonl"), c)
+func (c *Copy) Ledger(ctx context.Context, app App) (*Ledger, error) {
+	return openLedger(ctx, app, filepath.Join(c.root, stateDir, string(app)+".jsonl"), c)
 }
 
 func (c *Copy) Close() {

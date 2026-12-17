@@ -14,7 +14,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/errs"
 )
 
-const tempPattern = ".proton-cli-*"
+const tempPattern = ".proton-cli  *"
 
 func Publish(path string, data []byte, modified time.Time) error {
 	return Stream(path, modified, func(w io.Writer) error {
@@ -98,8 +98,9 @@ func Holds(path string, size int64, modified time.Time) bool {
 	return gap < 2*time.Second && gap > -2*time.Second
 }
 
-func Sweep(dir string) error {
-	return filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+func Sweep(dir string) (int, error) {
+	removed := 0
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return nil
@@ -108,11 +109,13 @@ func Sweep(dir string) error {
 		}
 		if d.Type().IsRegular() {
 			if ok, _ := filepath.Match(tempPattern, d.Name()); ok {
+				removed++
 				return os.Remove(path)
 			}
 		}
 		return nil
 	})
+	return removed, err
 }
 
 func EnsureDir(dir string) error {
@@ -124,6 +127,8 @@ func EnsureDir(dir string) error {
 	}
 	return os.MkdirAll(dir, 0o755)
 }
+
+func Fold(path string) string { return strings.ToLower(path) }
 
 const maxSuffix = 1000
 

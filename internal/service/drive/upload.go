@@ -413,7 +413,7 @@ func xorVerifier(verCode, enc []byte) []byte {
 }
 
 func genFileKeys(nodeKR *pgp.KeyRing) (*pgp.SessionKey, string, string, error) {
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		return nil, "", "", err
 	}

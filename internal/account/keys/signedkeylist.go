@@ -14,6 +14,7 @@ import (
 	"github.com/ProtonMail/gopenpgp/v3/armor"
 	"github.com/ProtonMail/gopenpgp/v3/constants"
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
+	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 )
 
 // The account's own statement of which keys an address holds.
@@ -41,10 +42,8 @@ const sklSigningContext = "key-transparency.key-list"
 // What a key list entry's flags say about the key. Mirrors KEY_FLAG in
 // WebClients (packages/shared/lib/constants.ts).
 const (
-	// keyNotCompromised is carried while signatures by the key are trusted.
 	keyNotCompromised = 1
-	// keyNotObsolete is carried while the key may still be encrypted to.
-	keyNotObsolete = 2
+	keyNotObsolete    = 2
 	// keyEncryptionOff is carried when mail arriving at the address cannot be
 	// encrypted to the key at all, which is what an address forwarding outside
 	// Proton leaves.
@@ -54,8 +53,6 @@ const (
 	keySignaturesOff = 8
 )
 
-// mailKeyFlags is what a key that may encrypt and sign mail carries: neither
-// obsolete nor compromised.
 const mailKeyFlags = keyNotCompromised | keyNotObsolete
 
 // defaultKeyFlags is what a key joining an address carries: one that encrypts
@@ -115,7 +112,6 @@ func composeKeyList(key *pgp.Key, flags int) (string, error) {
 	return string(data), nil
 }
 
-// editKeyList reads a published list, changes it, and writes it back out.
 func editKeyList(data string, edit func([]keyListEntry) ([]keyListEntry, error)) (string, error) {
 	var items []keyListEntry
 	if err := json.Unmarshal([]byte(data), &items); err != nil {
@@ -152,8 +148,6 @@ func primariesFirst(items []keyListEntry) []keyListEntry {
 	return items
 }
 
-// displacePrimary takes the primary mark off every key of the version a new
-// primary is, which is the one it replaces.
 func displacePrimary(items []keyListEntry, version int) {
 	for i := range items {
 		if fingerprintVersion(items[i].Fingerprint) == version {
@@ -162,8 +156,6 @@ func displacePrimary(items []keyListEntry, version int) {
 	}
 }
 
-// withAdded is the published list naming one more key: first, as the key the
-// address writes with, or last, as one it only reads with.
 func withAdded(data string, key *pgp.Key, flags int, primary bool) (string, error) {
 	return editKeyList(data, func(items []keyListEntry) ([]keyListEntry, error) {
 		entry := entryFor(key, primary, flags)
@@ -175,8 +167,6 @@ func withAdded(data string, key *pgp.Key, flags int, primary bool) (string, erro
 	})
 }
 
-// withPrimary is the published list with another key as the one the address
-// writes with. The key it replaces stays, as one the address reads with.
 func withPrimary(data, fingerprint string) (string, error) {
 	return editKeyList(data, func(items []keyListEntry) ([]keyListEntry, error) {
 		displacePrimary(items, fingerprintVersion(fingerprint))
@@ -194,9 +184,6 @@ func withPrimary(data, fingerprint string) (string, error) {
 	})
 }
 
-// withFlags is the published list with one key's flags changed. A key the list
-// does not name - one a password reset locked - leaves it as it was, and its
-// flags travel on its record alone.
 func withFlags(data, fingerprint string, flags int) (string, error) {
 	return editKeyList(data, func(items []keyListEntry) ([]keyListEntry, error) {
 		for i := range items {
@@ -208,7 +195,6 @@ func withFlags(data, fingerprint string, flags int) (string, error) {
 	})
 }
 
-// without is the published list with one key taken out of it.
 func without(data, fingerprint string) (string, error) {
 	return editKeyList(data, func(items []keyListEntry) ([]keyListEntry, error) {
 		kept := items[:0]
@@ -224,8 +210,6 @@ func without(data, fingerprint string) (string, error) {
 	})
 }
 
-// withEncryption is the published list saying that mail to the address is
-// end-to-end encrypted, or that it is not: one flag bit, on every entry.
 func withEncryption(data string, on bool) (string, error) {
 	return editKeyList(data, func(items []keyListEntry) ([]keyListEntry, error) {
 		for i := range items {
@@ -285,8 +269,11 @@ func signKeyList(data string, signers []*pgp.Key, at func() time.Time) (string, 
 	}
 	var packets bytes.Buffer
 	for _, key := range signers {
-		if err := openpgp.DetachSignWithParams(&packets, []*openpgp.Entity{key.GetEntity()}, strings.NewReader(data),
-			&openpgp.SignParams{TextSig: true, Config: config}); err != nil {
+		err := pgphelper.Inspect(func() error {
+			return openpgp.DetachSignWithParams(&packets, []*openpgp.Entity{key.GetEntity()}, strings.NewReader(data),
+				&openpgp.SignParams{TextSig: true, Config: config})
+		})
+		if err != nil {
 			return "", fmt.Errorf("sign the address's key list: %w", err)
 		}
 	}
@@ -296,18 +283,12 @@ func signKeyList(data string, signers []*pgp.Key, at func() time.Time) (string, 
 // addressKey is one of an address's active key records, read far enough to be
 // compared with the list Proton publishes and to be told from a forwarding key.
 type addressKey struct {
-	record Key
-	// fingerprints is the key's own SHA256 fingerprint and its subkeys', joined
-	// the way a list entry names them.
+	record       Key
 	fingerprints string
-	// forwarding marks a key derived for this address by somebody else, which is
-	// exactly what a key list leaves out.
-	forwarding bool
-	key        *pgp.Key
+	forwarding   bool
+	key          *pgp.Key
 }
 
-// addressKeys reads the address's active keys. Only the public halves are
-// wanted, so nothing here needs a key that opened.
 func addressKeys(addr Address) ([]addressKey, error) {
 	var out []addressKey
 	for _, record := range addr.Keys {
@@ -316,9 +297,6 @@ func addressKeys(addr Address) ([]addressKey, error) {
 		}
 		key, err := pgp.NewKeyFromArmored(record.PrivateKey)
 		if err != nil {
-			// Not skipped: a key that will not parse is one this cannot say
-			// whether the published list names, and a list signed without
-			// knowing that is the one thing this must not do.
 			return nil, fmt.Errorf("read one of the address's keys: %w", err)
 		}
 		out = append(out, addressKey{
@@ -331,7 +309,6 @@ func addressKeys(addr Address) ([]addressKey, error) {
 	return out, nil
 }
 
-// listable is the keys a list names: the active ones, forwarding keys aside.
 func listable(held []addressKey) int {
 	n := 0
 	for _, k := range held {
@@ -342,14 +319,6 @@ func listable(held []addressKey) int {
 	return n
 }
 
-// describesAddress reports whether a published list names exactly the keys the
-// account holds for the address, forwarding keys aside.
-//
-// The two ways it can disagree are told apart because they mean different
-// things: a key held and not listed is a list that understates the address,
-// which is what an interrupted write elsewhere leaves behind, and a key listed
-// and not held is a list about some other address or a reading of it this build
-// has got wrong. Neither is repaired here, and both stop the write.
 func describesAddress(data string, held []addressKey) error {
 	var items []keyListEntry
 	if err := json.Unmarshal([]byte(data), &items); err != nil {

@@ -82,7 +82,7 @@ func generatedKey(t *testing.T) *pgp.Key {
 
 func lockedWith(t *testing.T, passphrase string) string {
 	t.Helper()
-	locked, err := pgphelper.PGP.LockKey(generatedKey(t), []byte(passphrase))
+	locked, err := pgphelper.LockKey(generatedKey(t), []byte(passphrase))
 	if err != nil {
 		t.Fatal(err)
 	}

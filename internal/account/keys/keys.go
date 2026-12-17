@@ -708,11 +708,13 @@ func decryptToken(tokenArm, sigArm string, kr *pgp.KeyRing) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	verifier, err := pgphelper.PGP.Verify().VerificationKeys(kr).DisableVerifyTimeCheck().New()
-	if err != nil {
-		return nil, err
-	}
-	verified, err := verifier.VerifyDetached(dec.Bytes(), []byte(sigArm), pgp.Armor)
+	verified, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.VerifyResult, error) {
+		verifier, err := h.Verify().VerificationKeys(kr).DisableVerifyTimeCheck().New()
+		if err != nil {
+			return nil, err
+		}
+		return verifier.VerifyDetached(dec.Bytes(), []byte(sigArm), pgp.Armor)
+	})
 	if err != nil {
 		return nil, err
 	}

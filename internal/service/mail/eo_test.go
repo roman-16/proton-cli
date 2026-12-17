@@ -95,7 +95,7 @@ func newEOServer(t *testing.T) *eoServer {
 	t.Helper()
 	s := &eoServer{t: t, sender: genMailKeyRing(t), attachment: []byte("%PDF-1.7 numbers"), expires: 1778000000}
 
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		t.Fatalf("GenerateSessionKey: %v", err)
 	}

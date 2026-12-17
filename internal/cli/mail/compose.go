@@ -1,19 +1,17 @@
 package mail
 
 import (
+	"errors"
 	"os"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/cli/kit"
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/ical"
 	mailsvc "github.com/roman-16/proton-cli/internal/service/mail"
 	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/spf13/cobra"
 )
-
-// Every command that builds an outgoing message - send, reply, forward, and draft
-// create and update - shares these flags and this assembly, so the same body
-// conventions, attachment handling and identity rules apply to all of them.
 
 type composeFlags struct {
 	to, cc, bcc  []string
@@ -29,9 +27,6 @@ type composeFlags struct {
 	receipt      bool
 }
 
-// registerReceipt adds the read-receipt request, which every command that
-// composes takes: what a message asks of the people who get it is part of the
-// message, whether it goes out now or is stored as a draft.
 func (f *composeFlags) registerReceipt(c *cobra.Command) {
 	c.Flags().BoolVar(&f.receipt, "request-receipt", false,
 		"Ask the recipients to confirm when they read it")
@@ -70,7 +65,6 @@ func (f *composeFlags) registerEML(c *cobra.Command) {
 		"Build the message from an RFC 822 file; other flags override what it says")
 }
 
-// localAttachments reads every --attach and --attach-inline path from disk.
 func (f *composeFlags) localAttachments() ([]mailsvc.LocalAttachment, error) {
 	out := make([]mailsvc.LocalAttachment, 0, len(f.attach)+len(f.attachInline))
 	for _, spec := range []struct {
@@ -89,12 +83,10 @@ func (f *composeFlags) localAttachments() ([]mailsvc.LocalAttachment, error) {
 	return out, nil
 }
 
-// resolvedBody reads the body, honouring "-" for stdin.
 func (f *composeFlags) resolvedBody(c *kit.Invocation) (string, error) {
 	return kit.ReadTextArg(c, f.body, "--body")
 }
 
-// hasRecipients reports whether the command line named anybody to send to.
 func (f *composeFlags) hasRecipients() bool {
 	return len(f.to)+len(f.cc)+len(f.bcc) > 0
 }
@@ -103,9 +95,6 @@ func noRecipients() error {
 	return kit.Fail("At least one recipient is required.").Hint("--to, --cc or --bcc")
 }
 
-// content assembles a fresh message: recipients, subject and body from the flags
-// (or from --eml, which the flags then override), the resolved sending address,
-// and the signature unless suppressed.
 func (f *composeFlags) content(c *kit.Invocation) (mailsvc.Content, error) {
 	body, err := f.resolvedBody(c)
 	if err != nil {
@@ -140,8 +129,6 @@ func (f *composeFlags) content(c *kit.Invocation) (mailsvc.Content, error) {
 	}
 	out.From = sender
 
-	// An .eml is already a finished message; appending to it would corrupt what
-	// the caller handed over.
 	if f.eml == "" && !f.noSignature {
 		sig, err := c.App.Mail.SignatureBlock(c.Ctx, sender)
 		if err != nil {
@@ -152,8 +139,6 @@ func (f *composeFlags) content(c *kit.Invocation) (mailsvc.Content, error) {
 	return out, nil
 }
 
-// applyTo overlays the flags the user actually passed onto a loaded draft, leaving
-// everything unmentioned untouched.
 func (f *composeFlags) applyTo(c *kit.Invocation, draft *mailsvc.Draft) (mailsvc.Content, error) {
 	out := draft.Content
 	if c.Changed("to") {
@@ -209,8 +194,6 @@ func parseEML(path string) (*mailsvc.ParsedEML, error) {
 	return parsed, nil
 }
 
-// mergeEML folds a parsed .eml into Content, letting any flag the user actually
-// passed win over what the file says.
 func (f *composeFlags) mergeEML(out *mailsvc.Content, parsed *mailsvc.ParsedEML, c *kit.Invocation) {
 	if !c.Changed("to") {
 		out.To = parsed.To
@@ -233,8 +216,6 @@ func (f *composeFlags) mergeEML(out *mailsvc.Content, parsed *mailsvc.ParsedEML,
 	out.Attach = append(out.Attach, parsed.Attachments...)
 }
 
-// ── delivery ──
-
 // deliveryFlags are the send-time options: when a message goes out, when it
 // self-destructs, and how recipients outside Proton receive it.
 type deliveryFlags struct {
@@ -255,12 +236,8 @@ func (f *deliveryFlags) register(c *cobra.Command) {
 		"Hint shown to password-protected recipients")
 }
 
-// supply is a step, so the stream is claimed before a body or an attachment can
-// read it.
 func (f *deliveryFlags) supply(c *kit.Invocation) error { return f.eoPassword.Supply(c) }
 
-// delivery parses the flags, also returning the resolved schedule so a caller can
-// echo the time back.
 func (f *deliveryFlags) delivery() (mailsvc.Delivery, time.Time, error) {
 	var del mailsvc.Delivery
 	var at time.Time
@@ -290,9 +267,6 @@ func (f *deliveryFlags) delivery() (mailsvc.Delivery, time.Time, error) {
 	return del, at, nil
 }
 
-// withContactSettings consults Contacts for each recipient: the keys it pins and
-// how mail to the address is to be sent. A contact that would not open is handed
-// on as exactly that, for the send to decide about.
 func withContactSettings(c *kit.Invocation, del *mailsvc.Delivery, content mailsvc.Content) error {
 	for _, email := range content.RecipientAddresses() {
 		es, err := c.App.Contacts.EmailSettingsFor(c.Ctx, email)
@@ -318,31 +292,73 @@ func withContactSettings(c *kit.Invocation, del *mailsvc.Delivery, content mails
 	return nil
 }
 
-// deliver sends content, reporting the schedule when one was set. It is the shared
-// tail of send, reply and forward.
+type envelopeRow struct{ field, address string }
+
+func envelope(spec ui.ResultSpec, content mailsvc.Content) ui.ResultSpec {
+	from := ""
+	var rows []envelopeRow
+	if content.From != nil {
+		from = content.From.Address.Email
+		rows = append(rows, envelopeRow{"from", from})
+	}
+	addresses := func(field string, recipients []mailsvc.Recipient) []string {
+		out := make([]string, 0, len(recipients))
+		for _, r := range recipients {
+			out = append(out, r.Address)
+			rows = append(rows, envelopeRow{field, r.Address})
+		}
+		return out
+	}
+	spec.Extra = map[string]any{
+		"from": from,
+		"to":   addresses("to", content.To),
+		"cc":   addresses("cc", content.CC),
+		"bcc":  addresses("bcc", content.BCC),
+	}
+	spec.Preview = kit.Preview("recipients", []ui.Column[envelopeRow]{
+		{Header: "FIELD", Cell: func(r envelopeRow) string { return r.field }},
+		{Header: "ADDRESS", Cell: func(r envelopeRow) string { return r.address }},
+	}, rows)
+	return spec
+}
+
+func unsent(err error) error {
+	var unconfirmed *mailsvc.Unconfirmed
+	if !errors.As(err, &unconfirmed) {
+		return err
+	}
+	folder := "sent"
+	if unconfirmed.Scheduled {
+		folder = "scheduled"
+	}
+	return errs.Naming(unconfirmed.Subject, kit.Fail("%s", unconfirmed.Error()).
+		Hint(kit.Program+" mail messages list --folder "+folder+" - if it is there, it went out",
+			kit.Program+" mail drafts send "+unconfirmed.Draft+" - if it is still a draft, it was not sent").
+		Exit(errs.ExitUnconfirmed))
+}
+
 func deliver(c *kit.Invocation, content mailsvc.Content, del mailsvc.Delivery, at time.Time) error {
 	action, detail := ui.Sent, ""
 	if !at.IsZero() {
 		action = ui.Scheduled
 		detail = "for " + at.Format("2006-01-02 15:04 -07:00")
 	}
-	return kit.Create(c, ui.ResultSpec{
+	return kit.Create(c, envelope(ui.ResultSpec{
 		Action: action, Kind: "messages",
 		Name: content.Subject, Detail: detail,
-	}, func() (string, error) {
+	}, content), func() (string, error) {
 		if err := withContactSettings(c, &del, content); err != nil {
 			return "", err
 		}
-		return c.App.Mail.Send(c.Ctx, content, del)
+		id, err := c.App.Mail.Send(c.Ctx, content, del)
+		return id, unsent(err)
 	})
 }
 
-// saveDraft stores content without sending, which is what --draft does on reply
-// and forward.
 func saveDraft(c *kit.Invocation, content mailsvc.Content) error {
-	return kit.Create(c, ui.ResultSpec{
+	return kit.Create(c, envelope(ui.ResultSpec{
 		Action: ui.Saved, Kind: "drafts", Name: content.Subject, Detail: "as a draft",
-	}, func() (string, error) {
+	}, content), func() (string, error) {
 		d, err := c.App.Mail.DraftCreate(c.Ctx, content)
 		if err != nil {
 			return "", err
@@ -350,8 +366,6 @@ func saveDraft(c *kit.Invocation, content mailsvc.Content) error {
 		return d.ID, nil
 	})
 }
-
-// ── send, reply, forward ──
 
 func sendCmd() *cobra.Command {
 	var f composeFlags
@@ -366,9 +380,6 @@ func sendCmd() *cobra.Command {
 			if f.eml == "" && f.body == "" {
 				return kit.Fail("A body is required.").Hint("--body \"…\", or --body - to read stdin.")
 			}
-			// Without a document to read them from, the recipients are whatever the
-			// flags say - which is knowable here, before any key is unlocked. With one,
-			// they may come out of it, so that case is judged once the content is built.
 			if f.eml == "" && !f.hasRecipients() {
 				return noRecipients()
 			}
@@ -411,8 +422,6 @@ func forwardCmd() *cobra.Command {
 			"\"Fw:\", and its attachments come along without being re-uploaded.", true)
 }
 
-// answerCmd builds reply and forward, which differ only in how they derive
-// recipients and whether the original's attachments come along.
 func answerCmd(use, short, long string, forward bool) *cobra.Command {
 	var f composeFlags
 	var d deliveryFlags

@@ -223,7 +223,7 @@ func (s *Service) uploadAttachments(ctx context.Context, addrKR *pgp.KeyRing, me
 }
 
 func (s *Service) uploadAttachment(ctx context.Context, addrKR *pgp.KeyRing, messageID string, a LocalAttachment) (*draftAttachment, error) {
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		return nil, err
 	}

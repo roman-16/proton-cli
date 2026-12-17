@@ -53,7 +53,7 @@ type calendarFile struct {
 }
 
 func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (res export.Result, err error) {
-	ledger, err := c.Ledger(export.AppCalendar)
+	ledger, err := c.Ledger(ctx, export.AppCalendar)
 	if err != nil {
 		return res, err
 	}

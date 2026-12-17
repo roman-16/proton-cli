@@ -143,7 +143,7 @@ func TestBuildPackagesGivesEachRecipientTheBodyTheyNeed(t *testing.T) {
 func TestBuildPackagesWrapsAttachmentKeysForReferencedAttachments(t *testing.T) {
 	recKR, recPub := testKeyRing(t, "rec", "rec@ext.com")
 	sndKR, _ := testKeyRing(t, "snd", "snd@proton.me")
-	attSK, err := pgphelper.PGP.GenerateSessionKey()
+	attSK, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		t.Fatalf("attachment session key: %v", err)
 	}

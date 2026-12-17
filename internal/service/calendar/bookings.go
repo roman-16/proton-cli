@@ -15,7 +15,6 @@ import (
 	"time"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
-
 	"github.com/roman-16/proton-cli/internal/account/plan"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/errs"
@@ -800,12 +799,13 @@ func bookingKeyPassword(calendarID string, secret, salt []byte) ([]byte, error) 
 }
 
 func sealBookingSecret(ck *calKeys, calendarID string, secret []byte) (string, error) {
-	enc, err := pgphelper.PGP.Encryption().Recipients(ck.addr.Write).SigningKeys(ck.addr.Write).
-		SigningContext(pgp.NewSigningContext("bookings.secret."+calendarID, true)).New()
-	if err != nil {
-		return "", fmt.Errorf("seal the booking page's secret: %w", err)
-	}
-	msg, err := enc.Encrypt(secret)
+	msg, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+		enc, err := h.Encryption().Recipients(ck.addr.Write).SigningKeys(ck.addr.Write).SigningContext(pgp.NewSigningContext("bookings.secret."+calendarID, true)).New()
+		if err != nil {
+			return nil, err
+		}
+		return enc.Encrypt(secret)
+	})
 	if err != nil {
 		return "", fmt.Errorf("seal the booking page's secret: %w", err)
 	}
@@ -817,12 +817,13 @@ func openBookingSecret(ck *calKeys, calendarID, sealed string) ([]byte, pgphelpe
 	if err != nil {
 		return nil, pgphelper.Unverified, fmt.Errorf("read the booking page's secret: %w", err)
 	}
-	dec, err := pgphelper.PGP.Decryption().DecryptionKeys(ck.addr.Read).VerificationKeys(ck.addr.Read).
-		VerificationContext(pgp.NewVerificationContext("bookings.secret."+calendarID, true, 0)).New()
-	if err != nil {
-		return nil, pgphelper.Unverified, fmt.Errorf("open the booking page's secret: %w", err)
-	}
-	opened, err := dec.Decrypt(bin, pgp.Bytes)
+	opened, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.VerifiedDataResult, error) {
+		dec, err := h.Decryption().DecryptionKeys(ck.addr.Read).VerificationKeys(ck.addr.Read).VerificationContext(pgp.NewVerificationContext("bookings.secret."+calendarID, true, 0)).New()
+		if err != nil {
+			return nil, err
+		}
+		return dec.Decrypt(bin, pgp.Bytes)
+	})
 	if err != nil {
 		return nil, pgphelper.Unverified, fmt.Errorf("open the booking page's secret: %w", err)
 	}
@@ -834,12 +835,13 @@ func openBookingContent(ck *calKeys, password []byte, uid, sealed string) (booki
 	if err != nil {
 		return bookingContent{}, pgphelper.Unverified, fmt.Errorf("read the booking page's content: %w", err)
 	}
-	dec, err := pgphelper.PGP.Decryption().Password(password).VerificationKeys(ck.addr.Read).
-		VerificationContext(pgp.NewVerificationContext("bookings.content."+uid, true, 0)).Utf8().New()
-	if err != nil {
-		return bookingContent{}, pgphelper.Unverified, fmt.Errorf("open the booking page's content: %w", err)
-	}
-	opened, err := dec.Decrypt(bin, pgp.Bytes)
+	opened, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.VerifiedDataResult, error) {
+		dec, err := h.Decryption().Password(password).VerificationKeys(ck.addr.Read).VerificationContext(pgp.NewVerificationContext("bookings.content."+uid, true, 0)).Utf8().New()
+		if err != nil {
+			return nil, err
+		}
+		return dec.Decrypt(bin, pgp.Bytes)
+	})
 	if err != nil {
 		return bookingContent{}, pgphelper.Unverified, fmt.Errorf("open the booking page's content: %w", err)
 	}
@@ -905,24 +907,27 @@ func sealBookingContent(ck *calKeys, password []byte, uid string, content bookin
 	if err != nil {
 		return "", err
 	}
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		return "", err
 	}
-	enc, err := pgphelper.PGP.Encryption().SessionKey(sk).SigningKeys(ck.addr.Write).
-		SigningContext(pgp.NewSigningContext("bookings.content."+uid, true)).Utf8().New()
+	data, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+		enc, err := h.Encryption().SessionKey(sk).SigningKeys(ck.addr.Write).SigningContext(pgp.NewSigningContext("bookings.content."+uid, true)).Utf8().New()
+		if err != nil {
+			return nil, err
+		}
+		return enc.Encrypt([]byte(text))
+	})
 	if err != nil {
 		return "", fmt.Errorf("seal the booking page's content: %w", err)
 	}
-	data, err := enc.Encrypt([]byte(text))
-	if err != nil {
-		return "", fmt.Errorf("seal the booking page's content: %w", err)
-	}
-	toPassword, err := pgphelper.PGP.Encryption().Password(password).New()
-	if err != nil {
-		return "", fmt.Errorf("seal the booking page's content: %w", err)
-	}
-	keyPacket, err := toPassword.EncryptSessionKey(sk)
+	keyPacket, err := pgphelper.Use(func(h *pgp.PGPHandle) ([]byte, error) {
+		toPassword, err := h.Encryption().Password(password).New()
+		if err != nil {
+			return nil, err
+		}
+		return toPassword.EncryptSessionKey(sk)
+	})
 	if err != nil {
 		return "", fmt.Errorf("seal the booking page's content: %w", err)
 	}

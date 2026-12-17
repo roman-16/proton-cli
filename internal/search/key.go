@@ -11,8 +11,6 @@ import (
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 )
 
-// KeyRing is the account's own keys, named here so the layers above hand theirs
-// over without this package reaching into the account for them.
 type KeyRing = pgp.KeyRing
 
 // signedFor binds the index key's signature to what the key is for, so a
@@ -22,12 +20,6 @@ type KeyRing = pgp.KeyRing
 // clients seal their search keys under.
 const signedFor = "proton-cli.search.index"
 
-// key is the symmetric key every record in this directory is sealed under,
-// itself sealed to the account.
-//
-// One key covers the whole directory rather than one per app, because it is the
-// account that the copy belongs to: a per-app key would be the same secret, kept
-// in more places, for a separation nothing acts on.
 func (s *Store) indexKey(ctx context.Context) ([]byte, error) {
 	if s.key != nil {
 		return s.key, nil
@@ -52,7 +44,6 @@ func (s *Store) indexKey(ctx context.Context) ([]byte, error) {
 	}
 }
 
-// newKey makes the key this directory will be sealed under and writes it out.
 func (s *Store) newKey(rings Keys) ([]byte, error) {
 	key, err := aead.NewKey()
 	if err != nil {
@@ -87,28 +78,27 @@ func (s *Store) keys(ctx context.Context) (Keys, error) {
 }
 
 func sealKey(key []byte, rings Keys) (string, error) {
-	enc, err := pgphelper.PGP.Encryption().Recipients(rings.Seal).SigningKeys(rings.Seal).
-		SigningContext(pgp.NewSigningContext(signedFor, true)).New()
-	if err != nil {
-		return "", fmt.Errorf("search: seal index key: %w", err)
-	}
-	msg, err := enc.Encrypt(key)
+	msg, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+		enc, err := h.Encryption().Recipients(rings.Seal).SigningKeys(rings.Seal).SigningContext(pgp.NewSigningContext(signedFor, true)).New()
+		if err != nil {
+			return nil, err
+		}
+		return enc.Encrypt(key)
+	})
 	if err != nil {
 		return "", fmt.Errorf("search: seal index key: %w", err)
 	}
 	return msg.Armor()
 }
 
-// unsealKey opens the index key, checking that this account signed it for this
-// purpose. A key that will not open is the end of the index: there is nothing to
-// fall back to, and a new one would leave a log of records nothing reads.
 func unsealKey(armored string, rings Keys) ([]byte, error) {
-	dec, err := pgphelper.PGP.Decryption().DecryptionKeys(rings.Open).VerificationKeys(rings.Open).
-		VerificationContext(pgp.NewVerificationContext(signedFor, true, 0)).New()
-	if err != nil {
-		return nil, fmt.Errorf("search: open index key: %w", err)
-	}
-	plain, err := dec.Decrypt([]byte(armored), pgp.Armor)
+	plain, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.VerifiedDataResult, error) {
+		dec, err := h.Decryption().DecryptionKeys(rings.Open).VerificationKeys(rings.Open).VerificationContext(pgp.NewVerificationContext(signedFor, true, 0)).New()
+		if err != nil {
+			return nil, err
+		}
+		return dec.Decrypt([]byte(armored), pgp.Armor)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("search: open index key: %w", err)
 	}
@@ -122,9 +112,6 @@ func unsealKey(armored string, rings Keys) ([]byte, error) {
 	return key, nil
 }
 
-// aad names what a record is, so one cannot be opened as though it belonged to
-// another app or another account. Both halves are already in the clear beside
-// the log; sealing them in is what stops a record being moved between them.
 func (s *Store) aad(app App) []byte {
 	account := ""
 	if s.account != nil {

@@ -16,7 +16,7 @@ func eoAddress(sessionKey *pgp.SessionKey, password, hint string, atts []*draftA
 	if err != nil {
 		return nil, err
 	}
-	tokenSK, err := pgphelper.PGP.GenerateSessionKey()
+	tokenSK, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		return nil, err
 	}

@@ -2,6 +2,7 @@ package ical
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -337,7 +338,7 @@ func TestAsOverrideNamesTheInstanceAndCarriesNoRule(t *testing.T) {
 func TestAsFutureSeriesDerivesAUIDAndReducesTheCount(t *testing.T) {
 	series := weekly(t, "FREQ=WEEKLY;COUNT=8", 12)
 	at, _ := series.ParseOccurrence("2026-10-26T09:00")
-	out := series.AsFutureSeries(series, at, 3)
+	out, _ := series.AsFutureSeries(series, at, 3, false)
 	if out.UID == series.UID {
 		t.Error("the remainder of a split must have its own identity")
 	}
@@ -493,5 +494,56 @@ func TestOccurrenceAtStillFindsACancelledInstance(t *testing.T) {
 	}
 	if len(occs) != 3 {
 		t.Errorf("a window listed %d occurrences, want the cancelled one hidden", len(occs))
+	}
+}
+
+func TestASplitCountsANewCountFromTheCut(t *testing.T) {
+	series := weekly(t, "FREQ=WEEKLY;COUNT=10", 5)
+	at := series.Start.At(series.Start.Time.AddDate(0, 0, 28))
+	given := series
+	given.RRule = "FREQ=WEEKLY;COUNT=2"
+	if got, _ := given.AsFutureSeries(series, at, 5, true); got.RRule != "FREQ=WEEKLY;COUNT=2" {
+		t.Errorf("a new COUNT became %q, want it kept as given", got.RRule)
+	}
+	if got, _ := series.AsFutureSeries(series, at, 5, false); got.RRule != "FREQ=WEEKLY;COUNT=6" {
+		t.Errorf("the series' own COUNT became %q, want what is left of it", got.RRule)
+	}
+	same := series
+	if got, _ := same.AsFutureSeries(series, at, 5, true); got.RRule != "FREQ=WEEKLY;COUNT=10" {
+		t.Errorf("a COUNT given anew that equals the old one became %q, want it kept as given", got.RRule)
+	}
+}
+
+func TestASplitKeepsEachCancellationOnItsSide(t *testing.T) {
+	series := weekly(t, "FREQ=WEEKLY;COUNT=10", 5)
+	week := func(n int) DateTime { return series.Start.At(series.Start.Time.AddDate(0, 0, 7*n)) }
+	series.ExDates = []DateTime{week(1), week(6)}
+	head, ok := series.TruncateBefore(week(4), 5)
+	if !ok || len(head.ExDates) != 1 || !head.ExDates[0].Equal(week(1)) {
+		t.Errorf("the first part keeps %v, want the cancellation before the cut", head.ExDates)
+	}
+	later := series
+	later.Start = week(4).At(week(4).Time.Add(time.Hour))
+	later.End = week(4).At(week(4).Time.Add(75 * time.Minute))
+	tail, _ := later.AsFutureSeries(series, week(4), 5, false)
+	moved := week(6).At(week(6).Time.Add(time.Hour))
+	if len(tail.ExDates) != 1 || !tail.ExDates[0].Equal(moved) {
+		t.Errorf("the new series cancels %v, want %v", tail.ExDates, moved)
+	}
+}
+
+func TestAWalkReachesExactlyTheLimit(t *testing.T) {
+	series := weekly(t, fmt.Sprintf("FREQ=DAILY;COUNT=%d", maxExpansion), 5)
+	n := 0
+	if err := series.Walk(func(Occurrence) bool { n++; return true }); err != nil || n != maxExpansion {
+		t.Errorf("walked %d (%v), want all %d", n, err, maxExpansion)
+	}
+}
+
+func TestACountPastWhatFitsIsNoCount(t *testing.T) {
+	for _, rule := range []string{"FREQ=DAILY;COUNT=99999999999999999999", "FREQ=DAILY;COUNT=18446744073709551618"} {
+		if got := ruleCount(rule); got != 0 {
+			t.Errorf("ruleCount(%q) = %d, want 0", rule, got)
+		}
 	}
 }

@@ -9,37 +9,22 @@ import (
 	"github.com/roman-16/proton-cli/internal/mailtext"
 )
 
-// AnswerSpec is what the user supplied for a reply or forward; the parent message
-// supplies everything else.
 type AnswerSpec struct {
-	// Action is ActionReply, ActionReplyAll or ActionForward.
 	Action int
-	// Body is the new text, placed above the signature and the quoted original.
-	Body string
+	Body   string
 	// HTML forces the body's format. When nil the parent's format is kept, which
 	// is what the web client does.
-	HTML *bool
-	// To replaces the derived recipients; CC and BCC add to them.
-	To, CC, BCC []Recipient
-	// From names the sending address explicitly, overriding the address the
-	// parent arrived on.
-	From string
-	// Attach are new attachments to upload.
-	Attach []LocalAttachment
-	// NoQuote omits the quoted original.
-	NoQuote bool
-	// NoAttachments drops the parent's own attachments from a forward.
+	HTML          *bool
+	To, CC, BCC   []Recipient
+	From          string
+	Attach        []LocalAttachment
+	NoQuote       bool
 	NoAttachments bool
 	// NoSignature suppresses the sending address's signature and Proton's footer.
 	NoSignature bool
-	// Receipt asks the recipients to confirm that they read the answer.
-	Receipt bool
+	Receipt     bool
 }
 
-// Answer builds the Content for a reply or forward of parentID. It resolves the
-// sending address, derives subject and recipients from the parent, carries the
-// parent's attachments on a forward, and lays the body out as new text,
-// signature, then the quoted original.
 func (s *Service) Answer(ctx context.Context, parentID string, spec AnswerSpec) (Content, error) {
 	var raw *rawMessage
 	var u *keys.Unlocked
@@ -60,8 +45,6 @@ func (s *Service) Answer(ctx context.Context, parentID string, spec AnswerSpec) 
 		return Content{}, err
 	}
 
-	// A reply leaves from the address the parent arrived on, which for a message
-	// we sent is the address it went out from.
 	parentAddress := raw.parsedHeader("X-Original-To")
 	if raw.isSent() {
 		parentAddress = senderAddress(raw.Sender)
@@ -122,7 +105,11 @@ func (s *Service) Answer(ctx context.Context, parentID string, spec AnswerSpec) 
 			c.Carry = carriedFrom(raw)
 		}
 	} else {
-		to, cc, bcc := replyRecipients(action, parent, sender.Address.Email)
+		own := make([]string, 0, len(u.Addresses))
+		for _, a := range u.Addresses {
+			own = append(own, a.Email)
+		}
+		to, cc, bcc := replyRecipients(action, parent, own)
 		if len(spec.To) > 0 {
 			to = spec.To
 		}
@@ -150,7 +137,6 @@ func (s *Service) Answer(ctx context.Context, parentID string, spec AnswerSpec) 
 	return c, nil
 }
 
-// carriedFrom lists the parent's attachments to keep on a forward.
 func carriedFrom(raw *rawMessage) []CarriedAttachment {
 	out := make([]CarriedAttachment, 0, len(raw.Attachments))
 	for _, a := range raw.Attachments {

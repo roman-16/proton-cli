@@ -26,8 +26,6 @@ import (
 )
 
 type Event struct {
-	// ID is the reference a command takes: the calendar, the event and, for one
-	// occurrence of a series, its start, as one token.
 	ID          string                 `json:"id"`
 	EventID     string                 `json:"event_id"`
 	StoredID    string                 `json:"stored_id,omitempty"`
@@ -195,10 +193,11 @@ func (e rawEvent) triggers() []string {
 }
 
 type stored struct {
-	raw     rawEvent
-	model   ical.VEvent
-	sig     pgphelper.VerifyResult
-	readErr error
+	raw       rawEvent
+	model     ical.VEvent
+	sig       pgphelper.VerifyResult
+	readErr   error
+	guestsErr error
 }
 
 func (s *Service) decrypt(ctx context.Context, ck *calKeys, raw rawEvent) stored {
@@ -211,15 +210,17 @@ func (s *Service) decrypt(ctx context.Context, ck *calKeys, raw rawEvent) stored
 	model, sig, err := readCards(ck.addr.Read,
 		cardSet{raw.SharedEvents, packet, decKR},
 		cardSet{raw.CalendarEvents, raw.CalendarKeyPacket, ck.calKR})
+	var guestsErr error
 	if err == nil && len(raw.AttendeesEvents) > 0 {
 		attendees, _, aerr := decryptEvent(raw.AttendeesEvents, packet, decKR, ck.addr.Read)
 		if aerr != nil {
 			skip.Record(ctx, skip.KindEvent, raw.ID, skip.Undecryptable, aerr)
+			guestsErr = aerr
 		} else {
 			model.Attendees = answered(attendees.Attendees, raw.AttendeesInfo.Attendees)
 		}
 	}
-	return stored{raw: raw, model: model, sig: sig, readErr: err}
+	return stored{raw: raw, model: model, sig: sig, readErr: err, guestsErr: guestsErr}
 }
 
 type eventFetch func(ctx context.Context, calendarID string) ([]rawEvent, error)
@@ -298,7 +299,7 @@ func (s *Service) EventsList(ctx context.Context, calendarIDs []string, w ical.W
 	}
 	var out []Event
 	for _, events := range groups {
-		out = append(out, expand(events, w)...)
+		out = append(out, expand(ctx, events, w)...)
 	}
 	slices.SortStableFunc(out, func(a, b Event) int {
 		if c := a.Start.Compare(b.Start); c != 0 {
@@ -409,18 +410,21 @@ func (s *Service) rawEventsOfType(ctx context.Context, calendarID string, from, 
 	})
 }
 
-func expand(events []stored, w ical.Window) []Event {
-	masters := map[string]stored{}
-	overrides := map[string][]stored{}
+type seriesKey struct{ calendar, uid string }
+
+func expand(ctx context.Context, events []stored, w ical.Window) []Event {
+	masters := map[seriesKey]stored{}
+	overrides := map[seriesKey][]stored{}
 	var plain []stored
 	for _, e := range events {
+		key := seriesKey{e.raw.CalendarID, e.raw.UID}
 		switch {
 		case e.readErr != nil:
 			plain = append(plain, e)
 		case e.model.IsOverride():
-			overrides[e.raw.UID] = append(overrides[e.raw.UID], e)
+			overrides[key] = append(overrides[key], e)
 		case e.model.Recurring():
-			masters[e.raw.UID] = e
+			masters[key] = e
 		default:
 			plain = append(plain, e)
 		}
@@ -433,14 +437,14 @@ func expand(events []stored, w ical.Window) []Event {
 		}
 	}
 
-	for uid, master := range masters {
-		replaced := make([]ical.DateTime, 0, len(overrides[uid]))
-		for _, o := range overrides[uid] {
+	for key, master := range masters {
+		replaced := make([]ical.DateTime, 0, len(overrides[key]))
+		for _, o := range overrides[key] {
 			replaced = append(replaced, *o.model.RecurrenceID)
 		}
 		occurrences, err := master.model.Occurrences(w)
 		if err != nil {
-			out = append(out, master.row())
+			skip.Record(ctx, skip.KindEvent, master.raw.ID, skip.Malformed, err)
 			continue
 		}
 		for _, occ := range occurrences {
@@ -451,8 +455,8 @@ func expand(events []stored, w ical.Window) []Event {
 		}
 	}
 
-	for uid, list := range overrides {
-		master, hasMaster := masters[uid]
+	for key, list := range overrides {
+		master, hasMaster := masters[key]
 		for _, o := range list {
 			if !w.Covers(o.when()) {
 				continue
@@ -525,11 +529,8 @@ func (e stored) occurrenceRow(occ ical.Occurrence) Event {
 	return ev
 }
 
-// addressed writes the reference the event's IDs and occurrence make up.
 func (e *Event) addressed() { e.ID = Reference(e.CalendarID, e.EventID, e.Occurrence) }
 
-// Reference is the single token that names an event, or one occurrence of it
-// when occurrence is not empty.
 func Reference(calendarID, eventID, occurrence string) string {
 	if occurrence == "" {
 		return ref.Join(calendarID, eventID)
@@ -608,9 +609,20 @@ func (s *Service) EventGet(ctx context.Context, calendarID, eventID, occurrence 
 type Reach struct {
 	Rows  []Event
 	Total *int
+	Start ical.DateTime
+
+	master  ical.VEvent
+	chain   series
+	at      *ical.DateTime
+	ordinal int
 }
 
-func (s *Service) Series(ctx context.Context, calendarID, eventID string, sample int) (*Reach, error) {
+type Exception struct {
+	Occurrence string `json:"occurrence"`
+	Change     string `json:"change"`
+}
+
+func (s *Service) Series(ctx context.Context, calendarID, eventID, from string, sample int) (*Reach, error) {
 	ck, err := s.unlockCalendar(ctx, calendarID)
 	if err != nil {
 		return nil, err
@@ -621,19 +633,40 @@ func (s *Service) Series(ctx context.Context, calendarID, eventID string, sample
 	}
 	if !master.model.Recurring() {
 		one := 1
-		return &Reach{Rows: []Event{master.row()}, Total: &one}, nil
+		return &Reach{Rows: []Event{master.row()}, Total: &one, Start: master.model.Start, master: master.model}, nil
 	}
-	chain, err := s.loadSeries(ctx, ck, calendarID, master)
-	if err != nil {
+	reach := &Reach{Start: master.model.Start, master: master.model}
+	if from != "" {
+		target, err := s.resolveOccurrence(ctx, ck, calendarID, master, from)
+		if err != nil {
+			return nil, err
+		}
+		reach.chain, reach.at, reach.ordinal, reach.Start = target.chain, &target.at, target.instance.Number, target.scheduled().Start
+	} else if reach.chain, err = s.loadSeries(ctx, ck, calendarID, master); err != nil {
 		return nil, err
 	}
 	total, err := master.model.CountOccurrences()
 	if err != nil {
 		return nil, err
 	}
-	var out []Event
+	if total != nil && reach.at != nil {
+		left := 0
+		if err := master.model.Walk(func(occ ical.Occurrence) bool {
+			if !occ.Start.Time.Before(reach.at.Time) {
+				left++
+			}
+			return true
+		}); err != nil {
+			return nil, err
+		}
+		total = &left
+	}
+	reach.Total = total
 	if err := master.model.Walk(func(occ ical.Occurrence) bool {
-		if override := chain.overrideAt(occ.Start); override != nil {
+		if reach.at != nil && occ.Start.Time.Before(reach.at.Time) {
+			return true
+		}
+		if override := reach.chain.overrideAt(occ.Start); override != nil {
 			row := override.row()
 			row.EventID = master.raw.ID
 			row.StoredID = override.raw.ID
@@ -641,15 +674,49 @@ func (s *Service) Series(ctx context.Context, calendarID, eventID string, sample
 			row.Number = occ.Number
 			row.RRule = master.model.RRule
 			row.addressed()
-			out = append(out, row)
+			reach.Rows = append(reach.Rows, row)
 		} else {
-			out = append(out, master.occurrenceRow(occ))
+			reach.Rows = append(reach.Rows, master.occurrenceRow(occ))
 		}
-		return len(out) < sample
+		return len(reach.Rows) < sample
 	}); err != nil {
 		return nil, err
 	}
-	return &Reach{Rows: out, Total: total}, nil
+	return reach, nil
+}
+
+func (r *Reach) Dropped(p EventPatch) []Exception {
+	if !r.master.Recurring() {
+		return nil
+	}
+	var out []Exception
+	edited := func(from *ical.DateTime) {
+		for _, o := range r.chain.overrides {
+			if from == nil || !o.model.RecurrenceID.Time.Before(from.Time) {
+				out = append(out, Exception{Occurrence: o.model.RecurrenceID.String(), Change: "edited"})
+			}
+		}
+	}
+	if r.at == nil {
+		if !p.breaks() {
+			return nil
+		}
+		edited(nil)
+		for _, ex := range r.master.ExDates {
+			out = append(out, Exception{Occurrence: ex.String(), Change: "cancelled"})
+		}
+	} else {
+		edited(r.at)
+		base := occurrenceTarget{chain: series{master: stored{model: r.master}}, at: *r.at}
+		instance, _, _ := r.master.OccurrenceAt(*r.at)
+		base.instance = instance
+		_, lost := futureOf(r.master, *r.at, r.ordinal, p.apply(base.scheduled()), p)
+		for _, ex := range lost {
+			out = append(out, Exception{Occurrence: ex.String(), Change: "cancelled"})
+		}
+	}
+	slices.SortFunc(out, func(a, b Exception) int { return strings.Compare(a.Occurrence, b.Occurrence) })
+	return out
 }
 
 func (s *Service) rawEvent(ctx context.Context, calendarID, eventID string) (rawEvent, error) {
@@ -853,13 +920,6 @@ func (s *Service) attendeeKeyRing(ctx context.Context, email string) (*pgp.KeyRi
 	return keys.Published(ctx, s.C, email)
 }
 
-// ResolveEvent finds the event a reference names that is not already its two
-// IDs: an event ID on its own, the start of one or of both, or a title.
-//
-// An ID is asked of each calendar in turn, since nothing but the calendar that
-// holds an event answers for it. A title is looked for in the coming days first,
-// because that is the event somebody naming one usually means, and only when
-// none of those has it in every event there has been.
 func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, eventID, occurrence string, err error) {
 	cals, err := s.CalendarsWithKeys(ctx)
 	if err != nil {
@@ -886,7 +946,7 @@ func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, 
 		if err != nil {
 			return "", "", "", err
 		}
-		matches = wholeSeries(eventsNamedBy(expand(every, SearchWindow()), needle))
+		matches = wholeSeries(eventsNamedBy(expand(ctx, every, SearchWindow()), needle))
 	}
 	switch len(matches) {
 	case 0:
@@ -897,7 +957,6 @@ func (s *Service) ResolveEvent(ctx context.Context, needle string) (calendarID, 
 	return "", "", "", &errs.Ambiguous{Kind: "event", Ref: needle, Candidates: eventCandidates(matches)}
 }
 
-// calendarHolding asks each calendar for the event until one has it.
 func (s *Service) calendarHolding(ctx context.Context, calendarIDs []string, eventID string) (string, error) {
 	for _, calendarID := range calendarIDs {
 		err := s.C.Decode(ctx, proton.Request{
@@ -941,9 +1000,6 @@ func titled(events []Event, needle string) []Event {
 	return out
 }
 
-// wholeSeries folds the occurrences of each series into the series itself, for
-// a search across every date, where listing each one would bury the rest. The
-// newest comes first.
 func wholeSeries(events []Event) []Event {
 	out := make([]Event, 0, len(events))
 	seen := map[string]bool{}
@@ -962,9 +1018,6 @@ func wholeSeries(events []Event) []Event {
 	return out
 }
 
-// eventCandidates are what a title that matched several events offers instead,
-// each a reference that can be pasted back: every series among them as a whole,
-// ahead of its occurrences, then each occurrence and one-off with its date.
 func eventCandidates(matches []Event) []errs.Candidate {
 	var out []errs.Candidate
 	listed := map[string]bool{}

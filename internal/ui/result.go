@@ -128,9 +128,14 @@ type ResultSpec struct {
 	Extra         map[string]any
 	AnswerFollows bool
 	Limited       bool
+	Loses         bool
 
 	Skipped IncompleteSpec
 }
+
+func (s ResultSpec) Asks(computed bool) bool { return s.Loses || s.Action.Asks(computed) }
+
+func (s ResultSpec) lasting() bool { return s.Loses || s.Action.Cost == Forever }
 
 func Result(u *UI, spec ResultSpec) error {
 	if u.Format.Machine() {
@@ -236,7 +241,7 @@ func (s ResultSpec) wouldLine(opening string, withTable bool) string {
 
 func (s ResultSpec) Refusal() string {
 	line := s.wouldLine("Would", false)
-	if s.Action.Cost == Forever {
+	if s.lasting() {
 		line += " This cannot be undone."
 	}
 	return line
@@ -244,7 +249,7 @@ func (s ResultSpec) Refusal() string {
 
 func Confirm(u *UI, spec ResultSpec) (bool, error) {
 	question := "Continue?"
-	if spec.Action.Cost == Forever {
+	if spec.lasting() {
 		question = "This cannot be undone. " + question
 	}
 	withTable := !u.Format.Machine() && spec.hasPreview()

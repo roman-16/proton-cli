@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/profile"
 )
 
@@ -29,11 +30,40 @@ func (unauthorized) Is(target error) bool {
 	return ok
 }
 
-type NetworkError struct{ Err error }
+type NetworkError struct {
+	Err     error
+	Reached bool
+}
 
 func (e *NetworkError) Error() string { return "request failed: " + e.Err.Error() }
 func (e *NetworkError) Unwrap() error { return e.Err }
 func (e *NetworkError) ExitCode() int { return 5 }
+
+type Unconfirmed struct{ Err error }
+
+func (e *Unconfirmed) Error() string { return e.Err.Error() }
+func (e *Unconfirmed) Unwrap() error { return e.Err }
+func (e *Unconfirmed) ExitCode() int { return errs.ExitUnconfirmed }
+func (e *Unconfirmed) Hints() []string {
+	return []string{"check whether it happened before running it again."}
+}
+
+type renewalFailed struct{ error }
+
+func (e renewalFailed) Unwrap() error { return e.error }
+
+func unconfirmed(req Request, err error) error {
+	var renewal renewalFailed
+	if err == nil || repeatable(req) || errors.As(err, &renewal) {
+		return err
+	}
+	var network *NetworkError
+	var api *APIError
+	if (errors.As(err, &network) && network.Reached) || (errors.As(err, &api) && api.HTTPStatus >= 500) {
+		return &Unconfirmed{Err: err}
+	}
+	return err
+}
 
 type APIError struct {
 	HTTPStatus int
@@ -50,9 +80,10 @@ func (e *APIError) Error() string {
 }
 
 // The codes Proton answers with when the thing named does not exist: an ID it
-// does not recognise, a resource that is gone, and a conversation in particular.
-// The web clients treat all three as the same answer
-// (isNotExistError, packages/shared/lib/api/helpers/apiErrorHelper.ts).
+// does not recognise, a resource that is gone, a conversation in particular, and
+// a Pass share this account no longer has. The web clients treat the first three
+// as one answer (isNotExistError, packages/shared/lib/api/helpers/apiErrorHelper.ts)
+// and the last as a removed share (PassErrorCode.DISABLED_SHARE).
 //
 // They arrive with HTTP 400 or 422, which on their own read as a bad request or a
 // conflict, so the Proton code has the final say. Anything that matched no
@@ -61,6 +92,7 @@ const (
 	invalidIDCode            = 2061
 	notFoundCode             = 2501
 	conversationNotFoundCode = 20052
+	disabledShareCode        = 300004
 )
 
 // invalidLoginCode is what Proton answers when the credentials are refused: a
@@ -134,7 +166,7 @@ func DoesNotExist(err error) bool {
 		return false
 	}
 	switch apiErr.Code {
-	case invalidIDCode, notFoundCode, conversationNotFoundCode:
+	case invalidIDCode, notFoundCode, conversationNotFoundCode, disabledShareCode:
 		return true
 	}
 	return apiErr.HTTPStatus == 404
@@ -168,7 +200,7 @@ func AtFilterLimit(err error) bool {
 
 func (e *APIError) ExitCode() int {
 	switch e.Code {
-	case invalidIDCode, notFoundCode, conversationNotFoundCode:
+	case invalidIDCode, notFoundCode, conversationNotFoundCode, disabledShareCode:
 		return 3
 	case invalidLoginCode, wrongTOTPCode:
 		return 2

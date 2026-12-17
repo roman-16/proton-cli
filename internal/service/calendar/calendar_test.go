@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -230,12 +231,19 @@ func TestCanonicalEmailsAsksOnceAndRefusesAnUnanswerableAddress(t *testing.T) {
 }
 
 type routeDoer struct {
+	mu      sync.Mutex
 	reqs    []proton.Request
 	handler func(proton.Request) ([]byte, error)
 }
 
-func (d *routeDoer) Do(_ context.Context, r proton.Request) (*proton.Response, error) {
+func (d *routeDoer) record(r proton.Request) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	d.reqs = append(d.reqs, r)
+}
+
+func (d *routeDoer) Do(_ context.Context, r proton.Request) (*proton.Response, error) {
+	d.record(r)
 	body, err := d.handler(r)
 	if err != nil {
 		return nil, err
@@ -244,7 +252,7 @@ func (d *routeDoer) Do(_ context.Context, r proton.Request) (*proton.Response, e
 }
 
 func (d *routeDoer) Decode(_ context.Context, r proton.Request, out any) error {
-	d.reqs = append(d.reqs, r)
+	d.record(r)
 	body, err := d.handler(r)
 	if err != nil {
 		return err

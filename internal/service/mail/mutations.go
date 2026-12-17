@@ -39,34 +39,22 @@ func (s *Service) batch(ctx context.Context, path string, ids []string, fields m
 			body = map[string]any{}
 		}
 		body["IDs"] = chunk
-		var r struct {
-			Responses []struct {
-				ID       string
-				Response struct {
-					Code  int
-					Error string
-				}
-			}
-		}
+		var r proton.Answers[proton.Status]
 		if err := s.C.Decode(ctx, proton.Request{Method: "PUT", Path: path, Body: body}, &r); err != nil {
+			return refused, err
+		}
+		answers, err := r.ByID(ctx, path, chunk)
+		if err != nil {
 			return refused, err
 		}
 		before := len(refused)
 		code := 0
-		for i, answer := range r.Responses {
-			if proton.Succeeded(answer.Response.Code) {
+		for i, answer := range answers {
+			if answer.Accepted() {
 				continue
 			}
-			id := answer.ID
-			if id == "" && i < len(chunk) {
-				id = chunk[i]
-			}
-			reason := answer.Response.Error
-			if reason == "" {
-				reason = "Proton did not accept it"
-			}
-			refused = append(refused, Refused{ID: id, Reason: reason})
-			code = answer.Response.Code
+			refused = append(refused, Refused{ID: chunk[i], Reason: answer.Refusal()})
+			code = answer.Code
 		}
 		if n := len(refused) - before; n > 0 {
 			// Recorded and not counted: every refusal is named on screen, and the
@@ -78,32 +66,26 @@ func (s *Service) batch(ctx context.Context, path string, ids []string, fields m
 	return refused, nil
 }
 
-// Label attaches a label to messages.
 func (s *Service) Label(ctx context.Context, ids []string, labelID string) ([]Refused, error) {
 	return s.batch(ctx, "/mail/v4/messages/label", ids, map[string]any{"LabelID": labelID})
 }
 
-// Unlabel detaches a label from messages.
 func (s *Service) Unlabel(ctx context.Context, ids []string, labelID string) ([]Refused, error) {
 	return s.batch(ctx, "/mail/v4/messages/unlabel", ids, map[string]any{"LabelID": labelID})
 }
 
-// Trash moves messages to the Trash folder, from where they can be restored.
 func (s *Service) Trash(ctx context.Context, ids []string) ([]Refused, error) {
 	return s.Label(ctx, ids, labelTrash)
 }
 
-// Delete removes messages irrecoverably.
 func (s *Service) Delete(ctx context.Context, ids []string) ([]Refused, error) {
 	return s.batch(ctx, "/mail/v4/messages/delete", ids, nil)
 }
 
-// MarkRead clears the unread flag on messages.
 func (s *Service) MarkRead(ctx context.Context, ids []string) ([]Refused, error) {
 	return s.batch(ctx, "/mail/v4/messages/read", ids, nil)
 }
 
-// MarkUnread sets the unread flag on messages.
 func (s *Service) MarkUnread(ctx context.Context, ids []string) ([]Refused, error) {
 	return s.batch(ctx, "/mail/v4/messages/unread", ids, nil)
 }
@@ -221,14 +203,6 @@ func scopeOf(labelID string) string {
 	return labelID
 }
 
-// ── emptying, expiring, unsubscribing, snoozing ──
-
-// EmptyFolder removes everything in a folder, permanently.
-//
-// This is what the web calls "Empty trash" and "Delete all". It is a different
-// act from deleting a selection: nothing is enumerated first, so it does not
-// page and cannot be narrowed - which is exactly why the CLI stops for a yes
-// before it.
 func (s *Service) EmptyFolder(ctx context.Context, folder string) error {
 	q := url.Values{}
 	q.Set("LabelID", folder)
@@ -251,8 +225,6 @@ func (s *Service) SetExpiration(ctx context.Context, ids []string, at int64) ([]
 	return s.batch(ctx, "/mail/v4/messages/expire", ids, fields)
 }
 
-// Snooze takes threads out of the inbox until a moment, and Unsnooze brings them
-// back early.
 func (s *Service) Snooze(ctx context.Context, ids []string, until int64) ([]Refused, error) {
 	return s.batch(ctx, "/mail/v4/conversations/snooze", ids, map[string]any{"SnoozeTime": until})
 }

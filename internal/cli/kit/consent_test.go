@@ -159,3 +159,35 @@ func TestClassifyReadsTheVerb(t *testing.T) {
 		}
 	}
 }
+
+func TestACreationIsAskedAboutUnderAnAskPolicy(t *testing.T) {
+	source, err := confirm.Parse("mutations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &app.App{
+		Confirm: confirm.Policy{source},
+		UI:      ui.New(ui.Options{Out: &bytes.Buffer{}, Err: &bytes.Buffer{}, NoInput: true}),
+	}
+	created := false
+	leaf := &cobra.Command{Use: "send", RunE: Run(nil, func(c *Invocation) error {
+		return Create(c, ui.ResultSpec{Action: ui.Sent, Kind: "messages", Name: "Atelier"}, func() (string, error) {
+			created = true
+			return "id", nil
+		})
+	})}
+	root := &cobra.Command{Use: Program}
+	root.AddCommand(leaf)
+	leaf.SetContext(app.WithApp(context.Background(), a))
+	err = leaf.RunE(leaf, nil)
+	if created || err == nil {
+		t.Errorf("created %v, err %v; want the send refused with nobody to ask", created, err)
+	}
+}
+
+func TestAChangeThatLosesSomethingAsksWhateverItsVerb(t *testing.T) {
+	applied, err := mutation(t, signedIn(&app.App{}), noTerminal, ui.ResultSpec{Action: ui.Updated, Kind: "events", Count: 1, Loses: true}, false)
+	if applied || err == nil || !strings.Contains(err.Error(), "cannot be undone") {
+		t.Errorf("applied %v, err %v; want a refusal saying it cannot be undone", applied, err)
+	}
+}

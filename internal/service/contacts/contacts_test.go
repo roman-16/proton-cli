@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -813,5 +814,77 @@ func TestUpdateKeepsTheGroupsWithTheirAddresses(t *testing.T) {
 	written := putCard(t, d, pgp.CardClear).Data
 	if !strings.Contains(written, "item2.CATEGORIES:Work") || strings.Contains(written, "item1.CATEGORIES") {
 		t.Errorf("Work did not follow a@example.com to its new place:\n%s", written)
+	}
+}
+
+type groupDoer struct {
+	emails    []map[string]any
+	labelling bool
+	deleted   bool
+}
+
+func (d *groupDoer) Do(_ context.Context, _ proton.Request) (*proton.Response, error) {
+	return &proton.Response{Status: 200, Body: []byte(`{"Code":1000}`)}, nil
+}
+
+func (d *groupDoer) Decode(_ context.Context, r proton.Request, out any) error {
+	switch {
+	case r.Method == "GET" && strings.HasSuffix(r.Path, "/contacts/emails"):
+		b, err := json.Marshal(map[string]any{"ContactEmails": d.emails})
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(b, out)
+	case r.Method == "PUT" && r.Path == "/contacts/v4/contacts/emails/label":
+		if !d.labelling {
+			return nil
+		}
+		body := r.Body.(map[string]any)
+		for _, e := range d.emails {
+			if slices.Contains(body["ContactEmailIDs"].([]string), e["ID"].(string)) {
+				e["LabelIDs"] = append(e["LabelIDs"].([]string), body["LabelID"].(string))
+			}
+		}
+	case r.Method == "PUT" && r.Path == "/contacts/v4/contacts/delete":
+		d.deleted = true
+	}
+	return nil
+}
+
+func groupBook() []map[string]any {
+	return []map[string]any{
+		{"ID": "e-keep", "ContactID": "keep", "Email": "camille@example.org", "LabelIDs": []string{}},
+		{"ID": "e-dup", "ContactID": "dup", "Email": "Camille@example.org", "LabelIDs": []string{"g-club"}},
+	}
+}
+
+func TestMergeCarriesTheDuplicatesGroups(t *testing.T) {
+	d := &groupDoer{emails: groupBook(), labelling: true}
+	svc := New(d, testKeys(nil))
+	wanted := map[string][]string{"camille@example.org": {"g-club"}}
+	if err := svc.carryGroups(context.Background(), "keep", wanted); err != nil {
+		t.Fatalf("carryGroups: %v", err)
+	}
+	if got := d.emails[0]["LabelIDs"].([]string); !slices.Contains(got, "g-club") {
+		t.Errorf("the kept address is in %v, want the duplicate's group", got)
+	}
+}
+
+func TestMergeStopsWhenTheGroupsDoNotArrive(t *testing.T) {
+	d := &groupDoer{emails: groupBook()}
+	svc := New(d, testKeys(nil))
+	wanted := map[string][]string{"camille@example.org": {"g-club"}}
+	err := svc.carryGroups(context.Background(), "keep", wanted)
+	if err == nil || !strings.Contains(err.Error(), "camille@example.org") {
+		t.Errorf("err = %v, want the address whose groups did not arrive", err)
+	}
+}
+
+func TestDuplicatesKeepTheOldestAndNeverPairAContactWithItself(t *testing.T) {
+	older := Contact{ID: "older", Emails: []string{"camille@example.org"}, created: 100}
+	newer := Contact{ID: "newer", Emails: []string{"camille@example.org"}, created: 200}
+	sets := Duplicates([]Contact{newer, older, newer})
+	if len(sets) != 1 || len(sets[0].Contacts) != 2 || sets[0].Contacts[0].ID != "older" {
+		t.Fatalf("sets = %+v, want the older contact first and each contact once", sets)
 	}
 }

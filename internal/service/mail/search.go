@@ -51,6 +51,10 @@ func (s *Service) searchable(ctx context.Context, opts ListOptions) ([]stored, C
 	if !opts.Narrowed() || !s.Indexed() {
 		return nil, Coverage{}, false
 	}
+	lock, busy := s.index.Claim()
+	if busy == nil {
+		defer lock.Release()
+	}
 	x, err := s.openIndex(ctx)
 	if err != nil {
 		// Recorded and not counted: nothing is missing from the answer, because
@@ -60,7 +64,12 @@ func (s *Service) searchable(ctx context.Context, opts ListOptions) ([]stored, C
 			"kind", string(skip.KindMessage), "reason", string(skip.Unreadable), "error", err)
 		return nil, Coverage{}, false
 	}
-	x.syncBeforeSearch(ctx)
+	if busy != nil {
+		slog.DebugContext(ctx, "mail: the index was busy, so the search read it as it stands",
+			"kind", string(skip.KindMessage), "reason", string(skip.Unreadable), "error", busy)
+	} else {
+		x.syncBeforeSearch(ctx)
+	}
 	in := x.records(ctx)
 	status := x.Status()
 	cover := Coverage{
@@ -81,13 +90,6 @@ func bodiesIn(in []stored) int {
 }
 
 func (x *indexSession) syncBeforeSearch(ctx context.Context) {
-	lock, err := x.s.index.Claim()
-	if err != nil {
-		slog.DebugContext(ctx, "mail: the index was busy, so the search read it as it stands",
-			"kind", string(skip.KindMessage), "reason", string(skip.Unreadable), "error", err)
-		return
-	}
-	defer lock.Release()
 	if _, err := x.syncIndex(ctx); err != nil {
 		// Recorded and not counted: the index is a copy, so a catch-up that
 		// failed costs whatever changed since the last one and nothing that was

@@ -152,12 +152,13 @@ func openTitle(sk *pgp.SessionKey, sealed string) (string, error) {
 }
 
 func sealPassword(userKR *pgp.KeyRing, password string) (string, error) {
-	enc, err := pgphelper.PGP.Encryption().Recipients(userKR).SigningKeys(userKR).
-		SigningContext(pgp.NewSigningContext(passwordContext, true)).Utf8().New()
-	if err != nil {
-		return "", fmt.Errorf("seal the meeting's password: %w", err)
-	}
-	msg, err := enc.Encrypt([]byte(password))
+	msg, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+		enc, err := h.Encryption().Recipients(userKR).SigningKeys(userKR).SigningContext(pgp.NewSigningContext(passwordContext, true)).Utf8().New()
+		if err != nil {
+			return nil, err
+		}
+		return enc.Encrypt([]byte(password))
+	})
 	if err != nil {
 		return "", fmt.Errorf("seal the meeting's password: %w", err)
 	}
@@ -165,12 +166,13 @@ func sealPassword(userKR *pgp.KeyRing, password string) (string, error) {
 }
 
 func openPassword(userKR *pgp.KeyRing, armored string) (string, error) {
-	dec, err := pgphelper.PGP.Decryption().DecryptionKeys(userKR).VerificationKeys(userKR).
-		VerificationContext(pgp.NewVerificationContext(passwordContext, true, 0)).Utf8().New()
-	if err != nil {
-		return "", fmt.Errorf("open the meeting's password: %w", err)
-	}
-	res, err := dec.Decrypt([]byte(armored), pgp.Armor)
+	res, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.VerifiedDataResult, error) {
+		dec, err := h.Decryption().DecryptionKeys(userKR).VerificationKeys(userKR).VerificationContext(pgp.NewVerificationContext(passwordContext, true, 0)).Utf8().New()
+		if err != nil {
+			return nil, err
+		}
+		return dec.Decrypt([]byte(armored), pgp.Armor)
+	})
 	if err != nil {
 		return "", fmt.Errorf("open the meeting's password: %w", err)
 	}

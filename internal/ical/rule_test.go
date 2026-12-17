@@ -38,3 +38,29 @@ func TestRuleCountIgnoresANonNumericValue(t *testing.T) {
 		t.Errorf("ruleCount = %d", n)
 	}
 }
+
+func TestParseRuleJudgesARuleBeforeItIsStored(t *testing.T) {
+	good := map[string]string{
+		"FREQ=WEEKLY;COUNT=10":         "FREQ=WEEKLY;COUNT=10",
+		" rrule:freq=daily;interval=2": "FREQ=DAILY;INTERVAL=2",
+		"":                             "",
+	}
+	for in, want := range good {
+		if got, err := ParseRule(in); err != nil || got != want {
+			t.Errorf("ParseRule(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{
+		"FREQ=WEEKLY;COUNT=0",
+		"FREQ=WEEKLY;COUNT=4;UNTIL=20270301T000000Z",
+		"COUNT=4",
+		"FREQ=WEEKLY;BYDAY=XX",
+		"FREQ=WEEKLY;FREQ=DAILY",
+		"FREQ=WEEKLY;COUNT=99999999999999999999",
+		"FREQ=WEEKLY\nDTSTART:20270101",
+	} {
+		if _, err := ParseRule(bad); err == nil {
+			t.Errorf("ParseRule(%q) accepted it", bad)
+		}
+	}
+}

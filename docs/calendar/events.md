@@ -194,7 +194,9 @@ Anything you do not mention is left alone, including the reminders and the recur
 
 --start takes a day, which moves the event and leaves its time of day alone, or a day and a time, which gives an all-day event a time of day and makes it last what the calendar says a new event lasts. --all-day takes the time of day away again; --all-day=false is the other direction and needs a --start saying which time.
 
-A reference that names one occurrence of a recurring event changes only that occurrence. Add --onwards to change it and every later one, or drop the @ part of the reference to change the whole series, which --dry-run will show you before you do.
+A reference that names one occurrence of a recurring event changes only that occurrence. Add --onwards to change it and every later one, or drop the @ part of the reference to change the whole series, which --dry-run will show you before you do. With --onwards, the new series' reference is printed.
+
+Moving a whole series, or changing its --rrule, drops the changes made to single occurrences, and --onwards drops those from that occurrence on. Either asks first, or takes --yes. Cancelled occurrences stay cancelled across --onwards. --rrule changes a series, so it needs the whole series or --onwards.
 
 --meet gives the event a Proton Meet link, printed below the confirmation. --no-meet takes it off and deletes its meeting, except on one occurrence or with --onwards, where the series keeps the meeting.
 

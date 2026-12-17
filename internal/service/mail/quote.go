@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/roman-16/proton-cli/internal/mailaddr"
 	"github.com/roman-16/proton-cli/internal/mailtext"
 )
 
@@ -22,17 +23,11 @@ const (
 
 	forwardedMessageMarker = "------- Forwarded Message -------"
 
-	// classQuote wraps a quoted original. It is the first selector the
-	// HTML quote stripper matches.
 	classQuote = "protonmail_quote"
 
-	// quoteDateFormat is deliberately locale-neutral: the CLI has no locale
-	// machinery, and a stable format keeps quotes diffable and testable.
 	quoteDateFormat = "Monday, 2 January 2006 at 15:04"
 )
 
-// formatSubject prepends prefix unless the subject already carries it, so
-// answering a reply cannot produce "Re: Re: …".
 func formatSubject(subject, prefix string) string {
 	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(subject)), strings.ToLower(prefix)) {
 		return subject
@@ -43,7 +38,6 @@ func formatSubject(subject, prefix string) string {
 	return prefix + " " + subject
 }
 
-// subjectFor returns the subject a reply or forward of parent carries.
 func subjectFor(action int, subject string) string {
 	if action == ActionForward {
 		return formatSubject(subject, fwPrefix)
@@ -51,16 +45,7 @@ func subjectFor(action int, subject string) string {
 	return formatSubject(subject, rePrefix)
 }
 
-// replyRecipients derives who a reply is addressed to, mirroring the web
-// client's reply/replyAll:
-//
-//   - a received message is answered to its Reply-To addresses
-//   - a message we sent is answered to its own recipients, so replying to your
-//     own mail continues the thread rather than mailing yourself
-//   - reply-all additionally CCs everyone who was on it, minus your own address
-//
-// own is the address the parent arrived on, excluded from the CC list.
-func replyRecipients(action int, parent replyContext, own string) (to, cc, bcc []Recipient) {
+func replyRecipients(action int, parent replyContext, own []string) (to, cc, bcc []Recipient) {
 	if parent.Sent {
 		to = parent.To
 		if action == ActionReplyAll {
@@ -75,13 +60,17 @@ func replyRecipients(action int, parent replyContext, own string) (to, cc, bcc [
 	if action != ActionReplyAll {
 		return to, nil, nil
 	}
-	seen := map[string]bool{canonicalAddress(own): true}
+	mine := map[string]bool{}
+	for _, address := range own {
+		mine[mailaddr.Internal(address)] = true
+	}
+	seen := map[string]bool{}
 	for _, r := range to {
-		seen[canonicalAddress(r.Address)] = true
+		seen[mailaddr.Guess(r.Address)] = true
 	}
 	for _, r := range append(append([]Recipient{}, parent.To...), parent.CC...) {
-		key := canonicalAddress(r.Address)
-		if seen[key] {
+		key := mailaddr.Guess(r.Address)
+		if seen[key] || mine[mailaddr.Internal(r.Address)] {
 			continue
 		}
 		seen[key] = true
@@ -90,24 +79,6 @@ func replyRecipients(action int, parent replyContext, own string) (to, cc, bcc [
 	return to, cc, nil
 }
 
-// canonicalAddress normalises an address for comparison. Proton treats the local
-// part of its own addresses case-insensitively and ignores dots and +tags, which
-// is what stops reply-all from CCing you back.
-func canonicalAddress(email string) string {
-	email = strings.ToLower(strings.TrimSpace(email))
-	at := strings.LastIndex(email, "@")
-	if at < 0 {
-		return email
-	}
-	local, domain := email[:at], email[at:]
-	if i := strings.Index(local, "+"); i >= 0 {
-		local = local[:i]
-	}
-	local = strings.ReplaceAll(local, ".", "")
-	return local + domain
-}
-
-// replyContext is everything about the parent message the derivation needs.
 type replyContext struct {
 	Sender      Recipient
 	To, CC, BCC []Recipient
@@ -119,9 +90,6 @@ type replyContext struct {
 	Sent        bool
 }
 
-// quoteIntro renders the line (or block, for a forward) that introduces the
-// quoted original. htmlEscaped switches the angle brackets around addresses to
-// entities, as the HTML variant needs.
 func quoteIntro(action int, p replyContext, html bool) string {
 	date := time.Unix(p.Time, 0).Local().Format(quoteDateFormat)
 	sender := formatQuoteRecipients([]Recipient{p.Sender}, html)
@@ -168,9 +136,6 @@ func formatQuoteRecipients(rs []Recipient, html bool) string {
 	return strings.Join(out, ", ")
 }
 
-// quoteBlock renders the parent message as a quote in the target format. asHTML
-// selects the output format, which may differ from the parent's: a plaintext
-// reply to an HTML message flattens it, and the reverse escalates it.
 func quoteBlock(action int, p replyContext, asHTML bool) string {
 	if asHTML {
 		body := p.Body

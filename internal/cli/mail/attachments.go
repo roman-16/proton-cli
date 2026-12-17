@@ -1,8 +1,6 @@
 package mail
 
 import (
-	"path/filepath"
-
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 	"github.com/roman-16/proton-cli/internal/errs"
 	mailsvc "github.com/roman-16/proton-cli/internal/service/mail"
@@ -10,10 +8,6 @@ import (
 	"github.com/roman-16/proton-cli/internal/units"
 	"github.com/spf13/cobra"
 )
-
-// Attachments hang off whatever holds them, so the tree is `messages attachments`
-// and `conversations attachments` - the same idea spelled the same way in both
-// places.
 
 func attachmentsCmd() *cobra.Command {
 	c := &cobra.Command{Use: "attachments", Short: "Files attached to a message"}
@@ -96,21 +90,36 @@ func attachmentsDownloadCmd() *cobra.Command {
 }
 
 func downloadOne(c *kit.Invocation, msgID, attID string, dest *kit.Destination) error {
-	data, name, err := c.App.Mail.AttachmentDownload(c.Ctx, msgID, attID)
+	atts, err := c.App.Mail.AttachmentsList(c.Ctx, msgID, true)
+	if err != nil {
+		return wrongTable(err, "attachments download")
+	}
+	at, err := mailsvc.MatchAttachment("in that message", attID, atts, func(a mailsvc.Attachment) mailsvc.Attachment { return a })
 	if err != nil {
 		return err
 	}
-	written, err := dest.Write(c, name, data)
+	return downloadNamed(c, at.Name, dest, func() ([]byte, error) {
+		data, _, err := c.App.Mail.AttachmentDownload(c.Ctx, msgID, at.ID)
+		return data, err
+	})
+}
+
+func downloadNamed(c *kit.Invocation, name string, dest *kit.Destination, fetch func() ([]byte, error)) error {
+	to, err := dest.Where(name)
 	if err != nil {
 		return err
-	}
-	if written == "" {
-		return nil // streamed to stdout
 	}
 	return kit.Mutate(c, ui.ResultSpec{
-		Action: ui.Downloaded, Count: 1, Name: filepath.Base(written),
-		Detail: "to " + written,
-	}, func() error { return nil })
+		Action: ui.Downloaded, Count: 1, Name: name,
+		Detail: "to " + to, AnswerFollows: dest.Stdout(),
+	}, func() error {
+		data, err := fetch()
+		if err != nil {
+			return err
+		}
+		_, err = dest.Write(c, name, data)
+		return err
+	})
 }
 
 func downloadAll(c *kit.Invocation, msgID string, dest *kit.Destination, includeInline bool) error {
@@ -122,7 +131,6 @@ func downloadAll(c *kit.Invocation, msgID string, dest *kit.Destination, include
 		return kit.Mutate(c, ui.ResultSpec{Action: ui.Downloaded, Kind: "attachments", Count: 0},
 			func() error { return nil })
 	}
-	names := make([]string, 0, len(atts))
 	return kit.Mutate(c, ui.ResultSpec{
 		Action: ui.Downloaded, Kind: "attachments", Count: len(atts),
 		Detail: "to " + dest.Describe(),
@@ -132,11 +140,9 @@ func downloadAll(c *kit.Invocation, msgID string, dest *kit.Destination, include
 			if err != nil {
 				return errs.Naming(at.Name, kit.Fail("could not download %s: %v", at.Name, err))
 			}
-			written, err := dest.Write(c, at.Name, data)
-			if err != nil {
+			if _, err := dest.Write(c, at.Name, data); err != nil {
 				return err
 			}
-			names = append(names, written)
 		}
 		return nil
 	})

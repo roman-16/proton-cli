@@ -55,7 +55,7 @@ type copyTree struct {
 }
 
 func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (res export.Result, err error) {
-	ledger, err := c.Ledger(export.AppDrive)
+	ledger, err := c.Ledger(ctx, export.AppDrive)
 	if err != nil {
 		return res, err
 	}

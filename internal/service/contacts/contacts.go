@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -26,13 +28,11 @@ type Service struct {
 func New(c proton.Doer, k keys.Get) *Service { return &Service{C: c, keys: k} }
 
 type Contact struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	// Email and Phone are the first of each, for a listing that has one column.
-	Email string `json:"email,omitempty"`
-	Phone string `json:"phone,omitempty"`
-	// The repeatable fields carry their kind where one was stated, spelled the
-	// way --phone and --address accept it.
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	created   int64
+	Email     string   `json:"email,omitempty"`
+	Phone     string   `json:"phone,omitempty"`
 	Emails    []string `json:"emails"`
 	Phones    []string `json:"phones"`
 	Addresses []string `json:"addresses"`
@@ -50,27 +50,15 @@ type Contact struct {
 	Birthday      string   `json:"birthday,omitempty"`
 	Anniversary   string   `json:"anniversary,omitempty"`
 	Gender        string   `json:"gender,omitempty"`
-	// Photo is the picture as stored: a web address, or the image itself as a
-	// data: URI.
-	Photo string `json:"photo,omitempty"`
+	Photo         string   `json:"photo,omitempty"`
 
 	Cards []string `json:"cards"`
 
 	Signature pgp.VerifyResult `json:"signature,omitempty"`
 
-	// signed and clear are the two cards a reader or writer treats apart from the
-	// rest. Pins are read off the signed card alone, because a key anywhere else
-	// was vouched for by nobody; the clear card is handed back as it came,
-	// because it holds a copy of group membership whose home is the label.
 	signed, clear string
 }
 
-// EmailAddresses are the contact's email addresses with any kind stripped off.
-//
-// Emails carries "work:jane@example.com" so a listing reads back into a command,
-// but an address is an identity as well as a description: it is what a message is
-// sent to, what a group's membership names, and what a pinned key belongs to.
-// Those all want the address itself.
 func (c Contact) EmailAddresses() []string {
 	out := make([]string, 0, len(c.Emails))
 	for _, raw := range c.Emails {
@@ -79,8 +67,6 @@ func (c Contact) EmailAddresses() []string {
 	return out
 }
 
-// typedTexts renders stored values the way their flags accept them, so what a
-// listing shows can be pasted back.
 func typedTexts(values []vcard.Typed) []string {
 	if len(values) == 0 {
 		return nil
@@ -92,7 +78,6 @@ func typedTexts(values []vcard.Typed) []string {
 	return out
 }
 
-// Detail is one thing a contact can be given, and taken away again.
 type Detail string
 
 const (
@@ -115,9 +100,6 @@ const (
 	DetailPhoto        Detail = "photo"
 )
 
-// NewContact is everything a contact can be given. A list left nil and a text
-// left empty change nothing; Clear takes a detail away. A repeatable field may
-// carry a kind - "work:jane@example.com".
 type NewContact struct {
 	Name      string
 	Emails    []string
@@ -138,14 +120,11 @@ type NewContact struct {
 	Birthday    string
 	Anniversary string
 	Gender      string
-	// Photo is a web address, or an image as a data: URI.
-	Photo string
+	Photo       string
 
 	Clear map[Detail]bool
 }
 
-// writeKey is the key a contact's cards are written under, and the only one they
-// are written under - see keys.Unlocked.PrimaryUserKey.
 func (s *Service) writeKey(ctx context.Context) (*gopenpgp.KeyRing, error) {
 	u, err := s.keys(ctx)
 	if err != nil {
@@ -199,10 +178,6 @@ func storedCards(ctx context.Context, kr *gopenpgp.KeyRing, signed, encrypted, c
 // once the waiting is done.
 const contactWriteRefused = 2001
 
-// contactWrite is the request that replaces a contact's cards.
-//
-// Every card the contact keeps goes in each time, whichever property is being
-// edited, so the same write twice leaves the contact where the first one put it.
 func contactWrite(id string, cards []any) proton.Request {
 	return proton.Request{
 		Method: "PUT", Path: "/contacts/v4/contacts/" + id,
@@ -215,8 +190,6 @@ func contactWrite(id string, cards []any) proton.Request {
 	}
 }
 
-// encryptedPart lays the new values over what the contact already had, so
-// editing one field does not drop the properties this tool has no flag for.
 func encryptedPart(nc NewContact, previous vcard.Encrypted) vcard.Encrypted {
 	f := previous
 	for _, group := range []struct {
@@ -296,10 +269,6 @@ func nonEmpty(values []string) []string {
 	return out
 }
 
-// signedPart builds the signed card for a set of addresses, carrying over
-// everything the earlier cards held for an address that survives: its pinned
-// keys and the settings for mail sent to it. The first card that knows the
-// address answers for it.
 func signedPart(name, uid string, emails []string, previous ...vcard.Signed) vcard.Signed {
 	model := vcard.Signed{Name: name, UID: uid}
 	for _, raw := range emails {
@@ -322,20 +291,18 @@ func signedPart(name, uid string, emails []string, previous ...vcard.Signed) vca
 	return model
 }
 
-// contactsPageSize is how many contacts one export request asks for.
 const contactsPageSize = 50
 
 func (s *Service) List(ctx context.Context) ([]Contact, error) {
 	return proton.All(ctx, func(ctx context.Context, page int) ([]Contact, bool, error) {
 		var r struct {
 			Contacts []struct {
-				ID    string
-				Cards []map[string]any
+				ID         string
+				CreateTime int64
+				Cards      []map[string]any
 			}
 		}
 		q := proton.Query("Page", fmt.Sprintf("%d", page), "PageSize", fmt.Sprintf("%d", contactsPageSize))
-		// The first page and the keys are asked for together; every page after it
-		// finds them already there.
 		u, err := s.keys.Alongside(ctx, func(ctx context.Context) error {
 			return s.C.Decode(ctx, proton.Request{Method: "GET", Path: "/contacts/v4/contacts/export", Query: q}, &r)
 		})
@@ -349,6 +316,7 @@ func (s *Service) List(ctx context.Context) ([]Contact, error) {
 				skip.Record(ctx, skip.KindContact, c.ID, u.Shut(sealedCard(c.Cards)), err)
 				continue
 			}
+			ct.created = c.CreateTime
 			out = append(out, ct)
 		}
 		return out, proton.Full(r.Contacts, contactsPageSize), nil
@@ -375,9 +343,6 @@ func (s *Service) Get(ctx context.Context, id string) (*Contact, error) {
 	return &c, nil
 }
 
-// sealedCard is a contact's encrypted card as the message it is, for asking
-// which keys it was sealed to. A contact with no encrypted card answers nothing,
-// which is the right answer to that question.
 func sealedCard(raw []map[string]any) *gopenpgp.PGPMessage {
 	for _, m := range raw {
 		t, _ := m["Type"].(float64)
@@ -472,44 +437,35 @@ func (s *Service) Create(ctx context.Context, nc NewContact) (string, error) {
 		"Overwrite": 0,
 		"Labels":    0,
 	}
-	var r struct {
-		Responses []struct {
-			Response struct {
-				Code    int
-				Error   string
-				Contact struct{ ID string }
-			}
-		}
-	}
-	if err := s.C.Decode(ctx, proton.Request{Method: "POST", Path: "/contacts/v4/contacts", Body: body}, &r); err != nil {
+	var r proton.Answers[struct {
+		proton.Status
+		Contact struct{ ID string }
+	}]
+	path := "/contacts/v4/contacts"
+	if err := s.C.Decode(ctx, proton.Request{Method: "POST", Path: path, Body: body}, &r); err != nil {
 		return "", err
 	}
-	// Proton answers this endpoint in batches, so whether the contact was taken is
-	// inside a 200 rather than in its status. A card it would not have is an error
-	// here, not an empty ID handed back as though it had worked.
 	if len(r.Responses) == 0 {
 		return "", fmt.Errorf("nothing came back about the contact")
 	}
-	res := r.Responses[0].Response
-	if res.Contact.ID == "" {
-		if res.Error != "" {
-			return "", fmt.Errorf("%s", res.Error)
+	answers, err := r.ByIndex(ctx, path, 1, nil)
+	if err != nil {
+		return "", err
+	}
+	if answers[0].Contact.ID == "" {
+		if answers[0].Error != "" {
+			return "", fmt.Errorf("%s", answers[0].Error)
 		}
 		return "", fmt.Errorf("the contact was refused, and no reason was given")
 	}
-	return res.Contact.ID, nil
+	return answers[0].Contact.ID, nil
 }
 
-// Update lays a patch over a contact and writes it back, returning the verdict
-// on the card it rewrote for the caller to say.
 func (s *Service) Update(ctx context.Context, id string, patch NewContact) (pgp.VerifyResult, error) {
 	existing, err := s.Get(ctx, id)
 	if err != nil {
 		return "", err
 	}
-	// The patch names only what changes; everything else - including properties
-	// this tool has no flag for - is read back off the stored card and written
-	// out again, so an edit cannot silently drop what it did not mention.
 	joined := strings.Join(existing.Cards, "\n")
 	uid := vcard.Field(joined, "UID")
 	if uid == "" {
@@ -527,9 +483,6 @@ func (s *Service) Update(ctx context.Context, id string, patch NewContact) (pgp.
 	if err != nil {
 		return "", err
 	}
-	// The clear card is rebuilt by address rather than carried over: the signed
-	// card numbers its addresses afresh, and a CATEGORIES left under the old
-	// number would be about whichever address holds it now.
 	signed := vcard.BuildSigned(signedPart(name, uid, emails, vcard.ParseSigned(existing.signed)))
 	stored, err := storedCards(ctx, kr, signed,
 		vcard.BuildEncrypted(encryptedPart(patch, vcard.ParseEncrypted(joined))),
@@ -595,34 +548,20 @@ func pickSlice(a, b []string) []string {
 	return b
 }
 
-// ── import ──
-
-// ImportOptions is what an import is told beyond the file.
 type ImportOptions struct {
-	// Groups says whether the groups the file puts addresses in are applied,
-	// creating the ones the account does not have.
-	Groups bool
-	// GroupColor is the accent colour a group created on the way gets.
+	Groups     bool
 	GroupColor string
 }
 
-// ImportResult says what an import did, per contact, so a partial success names
-// what did not land rather than reporting one number that hides it.
 type ImportResult struct {
-	Imported []string         `json:"imported"`
-	Skipped  []SkippedContact `json:"skipped"`
-	// Grouped is how many addresses were put in a group, GroupsUsed the groups
-	// they went into, and GroupsCreated the ones among those that did not exist
-	// before - the one thing about an import worth a second look.
-	Grouped       int      `json:"grouped"`
-	GroupsUsed    []string `json:"groups_used"`
-	GroupsCreated []string `json:"groups_created"`
-	// GroupsFailed names the groups whose addresses could not be put in them,
-	// and why. The contacts are in the book either way.
-	GroupsFailed []GroupFailure `json:"groups_failed"`
+	Imported      []string         `json:"imported"`
+	Skipped       []SkippedContact `json:"skipped"`
+	Grouped       int              `json:"grouped"`
+	GroupsUsed    []string         `json:"groups_used"`
+	GroupsCreated []string         `json:"groups_created"`
+	GroupsFailed  []GroupFailure   `json:"groups_failed"`
 }
 
-// GroupFailure is one group an import could not apply, and why.
 type GroupFailure struct {
 	Name   string `json:"name"`
 	Reason string `json:"reason"`
@@ -632,14 +571,11 @@ func (f GroupFailure) String() string {
 	return fmt.Sprintf("The addresses meant for %q were not put in it: %s.", f.Name, f.Reason)
 }
 
-// SkippedContact is one card an import could not take, and why.
 type SkippedContact struct {
 	Name   string `json:"name,omitempty"`
 	Reason string `json:"reason"`
 }
 
-// String names the card, or says it had no name to be known by, which is itself
-// usually the reason it was skipped.
 func (s SkippedContact) String() string {
 	if s.Name == "" {
 		return fmt.Sprintf("Skipped a card: %s.", s.Reason)
@@ -665,8 +601,6 @@ func (s SkippedContact) String() string {
 // Membership lives on the label; the CATEGORIES in the clear card is a copy of
 // it, so both are written.
 func (s *Service) Import(ctx context.Context, documents []string, opts ImportOptions) (*ImportResult, error) {
-	// Before anything is reported as skipped: a hierarchy that will not open is
-	// the run's failure, not a fault in every card in the file.
 	kr, err := s.writeKey(ctx)
 	if err != nil {
 		return nil, err
@@ -681,27 +615,19 @@ func (s *Service) Import(ctx context.Context, documents []string, opts ImportOpt
 	}
 	pending := make([]map[string]any, 0, batch)
 	offers := make([]offered, 0, batch)
-	// wanted is which addresses each group is to hold, gathered across every
-	// batch so the labelling is one request per group rather than one per
-	// contact.
 	wanted := map[string][]string{}
 
 	flush := func() error {
 		if len(pending) == 0 {
 			return nil
 		}
-		var r struct {
-			Responses []struct {
-				Response struct {
-					Code    int
-					Error   string
-					Contact struct {
-						ID            string
-						ContactEmails []struct{ ID, Email string }
-					}
-				}
+		var r proton.Answers[struct {
+			proton.Status
+			Contact struct {
+				ID            string
+				ContactEmails []struct{ ID, Email string }
 			}
-		}
+		}]
 		// Overwrite, because a card carries the UID of the contact it is, and a
 		// file being read back is the same contact rather than a second one with
 		// the same name. This is what makes an export a backup: edit the file,
@@ -713,18 +639,15 @@ func (s *Service) Import(ctx context.Context, documents []string, opts ImportOpt
 		}, &r); err != nil {
 			return err
 		}
-		for i, resp := range r.Responses {
-			var offer offered
-			if i < len(offers) {
-				offer = offers[i]
-			}
-			ct := resp.Response.Contact
+		answers, err := r.ByIndex(ctx, "/contacts/v4/contacts", len(pending), nil)
+		if err != nil {
+			return err
+		}
+		for i, answer := range answers {
+			offer := offers[i]
+			ct := answer.Contact
 			if ct.ID == "" {
-				reason := resp.Response.Error
-				if reason == "" {
-					reason = "Proton did not accept it"
-				}
-				res.Skipped = append(res.Skipped, SkippedContact{Name: offer.name, Reason: reason})
+				res.Skipped = append(res.Skipped, SkippedContact{Name: offer.name, Reason: answer.Refusal()})
 				continue
 			}
 			res.Imported = append(res.Imported, ct.ID)
@@ -774,11 +697,6 @@ func (s *Service) Import(ctx context.Context, documents []string, opts ImportOpt
 	return res, nil
 }
 
-// applyGroups puts the imported addresses in the groups the file gave them.
-//
-// The contacts are already in the book by the time this runs, so a group that
-// cannot be applied is a fact about the result rather than a reason to fail it:
-// it is named on the result, and the person can put the addresses in by hand.
 func (s *Service) applyGroups(ctx context.Context, wanted map[string][]string, color string, res *ImportResult) {
 	names := make([]string, 0, len(wanted))
 	for name := range wanted {
@@ -822,32 +740,20 @@ func dedupe(ids []string) []string {
 	return out
 }
 
-// ── merging duplicates ──
-
-// Duplicate is a set of contacts an address book holds more than one of, and the
-// address that says so.
 type Duplicate struct {
-	// Email is what they have in common. Two contacts sharing an address are the
-	// same person; two merely sharing a name are not, which is why the name is
-	// not what decides.
-	Email string `json:"email"`
-	// Contacts are the duplicates, oldest first. The first is kept and the rest
-	// are folded into it.
+	Email    string    `json:"email"`
 	Contacts []Contact `json:"contacts"`
 }
 
-// Duplicates groups an address book by shared address.
-//
-// A shared **address** is the test, not a shared name: two people are routinely
-// called the same thing, and no address book should quietly fold them together.
-// Two entries reachable at one address are one person.
-//
-// Addresses are compared canonically, so the same mailbox written two ways -
-// case, or the dots Gmail ignores - is recognised as one.
 func Duplicates(all []Contact) []Duplicate {
 	byEmail := map[string][]Contact{}
 	order := []string{}
+	listed := map[string]bool{}
 	for _, ct := range all {
+		if listed[ct.ID] {
+			continue
+		}
+		listed[ct.ID] = true
 		seen := map[string]bool{}
 		for _, raw := range ct.EmailAddresses() {
 			addr := canonicalEmail(raw)
@@ -868,8 +774,6 @@ func Duplicates(all []Contact) []Duplicate {
 		if len(group) < 2 {
 			continue
 		}
-		// A contact already folded into an earlier group is not offered again;
-		// merging it twice would move it out from under the first merge.
 		fresh := make([]Contact, 0, len(group))
 		for _, ct := range group {
 			if claimed[ct.ID] {
@@ -883,13 +787,12 @@ func Duplicates(all []Contact) []Duplicate {
 		for _, ct := range fresh {
 			claimed[ct.ID] = true
 		}
+		sort.SliceStable(fresh, func(i, j int) bool { return fresh[i].created < fresh[j].created })
 		out = append(out, Duplicate{Email: addr, Contacts: fresh})
 	}
 	return out
 }
 
-// canonicalEmail reduces an address to what decides whether two of them are the
-// same mailbox: case never does, and neither does a kind written in front of it.
 func canonicalEmail(raw string) string {
 	addr := raw
 	if i := strings.Index(addr, ":"); i >= 0 && !strings.Contains(addr[:i], "@") {
@@ -898,19 +801,26 @@ func canonicalEmail(raw string) string {
 	return strings.ToLower(strings.TrimSpace(addr))
 }
 
-// Merge folds a set of duplicates into the first of them and deletes the rest.
-//
-// The survivor keeps its own identity, so anything referring to it - a group, a
-// pinned key - still does afterwards. Everything the others had that it did not
-// is added; nothing it already had is overwritten, because the kept contact is
-// the one the user chose to keep.
 func (s *Service) Merge(ctx context.Context, group Duplicate) (string, error) {
 	if len(group.Contacts) < 2 {
 		return "", fmt.Errorf("nothing to merge")
 	}
 	keep := group.Contacts[0]
+	var drop []string
+	for _, ct := range group.Contacts[1:] {
+		if ct.ID != keep.ID && !slices.Contains(drop, ct.ID) {
+			drop = append(drop, ct.ID)
+		}
+	}
+	if len(drop) == 0 {
+		return "", fmt.Errorf("nothing to merge")
+	}
 	merged := mergeCards(group.Contacts)
 
+	wanted, names, err := s.groupsOf(ctx, append([]string{keep.ID}, drop...))
+	if err != nil {
+		return "", err
+	}
 	uid := vcard.Field(strings.Join(keep.Cards, "\n"), "UID")
 	if uid == "" {
 		uid = vcard.UID()
@@ -926,19 +836,15 @@ func (s *Service) Merge(ctx context.Context, group Duplicate) (string, error) {
 	signed := vcard.BuildSigned(signedPart(firstNonEmpty(keep.Name, merged.name), uid, merged.emails, previous...))
 	stored, err := storedCards(ctx, kr, signed,
 		vcard.BuildEncrypted(merged.encrypted),
-		vcard.BuildClear(signed, vcard.StoredMembership(keep.signed, keep.clear)))
+		vcard.BuildClear(signed, membershipNamed(wanted, names, vcard.StoredMembership(keep.signed, keep.clear))))
 	if err != nil {
 		return "", err
 	}
 	if err := s.C.Decode(ctx, contactWrite(keep.ID, stored), nil); err != nil {
 		return "", err
 	}
-
-	// The survivor is written before the others are removed, so a failure
-	// between the two leaves duplicates rather than losing anything.
-	var drop []string
-	for _, ct := range group.Contacts[1:] {
-		drop = append(drop, ct.ID)
+	if err := s.carryGroups(ctx, keep.ID, wanted); err != nil {
+		return keep.ID, err
 	}
 	if err := s.Delete(ctx, drop); err != nil {
 		return keep.ID, err
@@ -946,15 +852,116 @@ func (s *Service) Merge(ctx context.Context, group Duplicate) (string, error) {
 	return keep.ID, nil
 }
 
-// mergedContact is what a set of duplicates amounts to.
+func (s *Service) groupsOf(ctx context.Context, contactIDs []string) (map[string][]string, map[string]string, error) {
+	all, err := s.contactEmails(ctx, url.Values{})
+	if err != nil {
+		return nil, nil, err
+	}
+	wanted := map[string][]string{}
+	for _, e := range all {
+		if !slices.Contains(contactIDs, e.ContactID) {
+			continue
+		}
+		addr := canonicalEmail(e.Email)
+		for _, g := range e.Groups {
+			if !slices.Contains(wanted[addr], g) {
+				wanted[addr] = append(wanted[addr], g)
+			}
+		}
+	}
+	names := map[string]string{}
+	if len(wanted) == 0 {
+		return wanted, names, nil
+	}
+	groups, err := s.GroupsList(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, g := range groups {
+		names[g.ID] = g.Name
+	}
+	return wanted, names, nil
+}
+
+func membershipNamed(wanted map[string][]string, names map[string]string, stored vcard.Membership) vcard.Membership {
+	out := vcard.Membership{}
+	for addr, groups := range stored {
+		out[addr] = append(out[addr], groups...)
+	}
+	for addr, ids := range wanted {
+		for _, id := range ids {
+			if name, ok := names[id]; ok && !slices.Contains(out[addr], name) {
+				out[addr] = append(out[addr], name)
+			}
+		}
+	}
+	return out
+}
+
+func (s *Service) carryGroups(ctx context.Context, keepID string, wanted map[string][]string) error {
+	if len(wanted) == 0 {
+		return nil
+	}
+	missing, addr, err := s.missingGroups(ctx, keepID, wanted)
+	if err != nil {
+		return err
+	}
+	if len(missing) == 0 {
+		return unreached(addr)
+	}
+	for group, emailIDs := range missing {
+		if err := s.GroupAddEmails(ctx, group, emailIDs); err != nil {
+			return err
+		}
+	}
+	_, addr, err = s.missingGroups(ctx, keepID, wanted)
+	if err != nil {
+		return err
+	}
+	return unreached(addr)
+}
+
+func unreached(addr string) error {
+	if addr == "" {
+		return nil
+	}
+	return fmt.Errorf("the groups of %s did not reach the kept contact, so no duplicate was deleted", addr)
+}
+
+func (s *Service) missingGroups(ctx context.Context, keepID string, wanted map[string][]string) (map[string][]string, string, error) {
+	emails, err := s.ContactEmails(ctx, keepID)
+	if err != nil {
+		return nil, "", err
+	}
+	missing := map[string][]string{}
+	short := ""
+	for addr, groups := range wanted {
+		held := false
+		for _, e := range emails {
+			if canonicalEmail(e.Email) != addr {
+				continue
+			}
+			held = true
+			for _, g := range groups {
+				if !slices.Contains(e.Groups, g) {
+					missing[g] = append(missing[g], e.ID)
+					short = addr
+				}
+			}
+		}
+		if !held {
+			short = addr
+		}
+	}
+	return missing, short, nil
+}
+
 type mergedContact struct {
 	name      string
 	emails    []string
 	encrypted vcard.Encrypted
 }
 
-// mergeCards folds a set of contacts together, first one winning every scalar
-// and every list keeping the union in the order it was met.
 func mergeCards(contacts []Contact) mergedContact {
 	var out mergedContact
 	seenEmail := map[string]bool{}

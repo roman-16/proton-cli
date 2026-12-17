@@ -323,6 +323,6 @@ alias newsletter-xyz
 - **Secrets you store.** `pass items create` and `pass items update` take them from `--secret-file NAME=FILE` or `--secret-file NAME=-`, never from a flag value. See [Secrets](../pass/README.md#secrets).
 - **CAPTCHAs.** A job that is asked for one exits `2` with the page and a token; solve the page, then run the command again with `--verified TOKEN`. See [Solving a CAPTCHA in a script](../help/troubleshooting.md#solving-a-captcha-in-a-script).
 - **Quiet output.** `--quiet` silences the `✓` lines and progress bars, which is what cron wants.
-- **Failures.** Exit `5` means come back later, `2` means fix the credential, and retrying never helps with `6` or `8`. See [Exit codes](output.md#exit-codes).
+- **Failures.** Exit `5` means come back later, `2` means fix the credential, `9` means check whether the change happened before running it again, and retrying never helps with `6` or `8`. See [Exit codes](output.md#exit-codes).
 - **Rate limits.** A loop that acts on many things should sleep between iterations. See [Everything started failing at once](../help/troubleshooting.md#everything-started-failing-at-once).
 - **Search lag.** A change reaches `list` a few seconds late. Act on the ID the command printed rather than searching for it again.

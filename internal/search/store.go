@@ -14,39 +14,15 @@ import (
 	"github.com/roman-16/proton-cli/internal/crypto/aead"
 )
 
-// A log is a sequence of sealed records, each framed by its own length.
-//
-// Appending is the whole of how one is written: a build that stops halfway has
-// written every record it got to, and what it did not get to is what the next
-// run works out from what is there. A record that supersedes an earlier one is
-// appended too, which is what makes a change one write rather than a rewrite of
-// the file - and what makes compaction a thing that happens later, once the
-// superseded records outweigh what is live.
-//
-// Nothing outside the sealed part of a record says anything: two records of the
-// same thing are indistinguishable from two records of different things, and the
-// only thing the frame gives away is how long each is.
 const (
-	// frameLen is the length prefix in front of every sealed record.
-	frameLen = 4
-	// maxRecord is the largest record that will be read back, which is what
-	// stops a corrupt length prefix from asking for a gigabyte.
-	maxRecord = 64 << 20
-	// compactAtWaste is how much of a log may be superseded records before it is
-	// worth rewriting. Half is a file twice the size it needs to be, and every
-	// rewrite costs a full read and write of the whole thing.
+	frameLen       = 4
+	maxRecord      = 64 << 20
 	compactAtWaste = 0.5
 )
 
-// Record is one thing in a log.
 type Record struct {
-	// ID is the thing this record is about. Records of the same ID supersede one
-	// another, newest last.
-	ID string `json:"id,omitempty"`
-	// Gone says the thing is no longer in the account, which a search has to
-	// know and a log cannot express by leaving something out.
-	Gone bool `json:"gone,omitempty"`
-	// Data is the app's own shape for the thing.
+	ID   string          `json:"id,omitempty"`
+	Gone bool            `json:"gone,omitempty"`
 	Data json.RawMessage `json:"data,omitempty"`
 }
 
@@ -54,70 +30,43 @@ type Record struct {
 // sealed: counts, timestamps and the cursor into Proton's change feed. It names
 // nothing in the account.
 type State struct {
-	// Account is the user the index was built for, so an index left behind by
-	// another one is refused rather than decrypted into noise.
-	Account string `json:"account,omitempty"`
-	// Cursor is where the app's change feed had got to when the index was last
-	// brought up to date, and Volume the container that feed belongs to, for an
-	// app whose feed is per container rather than per account.
-	Cursor string `json:"cursor,omitempty"`
-	Volume string `json:"volume,omitempty"`
-	// Cursors is the same, for an app whose feed is per container: one calendar
-	// has a history of its own, and catching up with one says nothing about the
-	// others.
-	Cursors map[string]string `json:"cursors"`
-	// Indexed and Total are how much is in the log and how much there was to
-	// index. Unreadable is how much went in without its content.
-	Indexed    int `json:"indexed"`
-	Total      int `json:"total"`
-	Unreadable int `json:"unreadable,omitempty"`
-	// Bodies is how many of the things in the log hold the text that has to be
-	// fetched one at a time, and Texts how many of them have such text to fetch,
-	// which is what an app indexed in two passes keeps them for: a row of a
-	// listing arrives with a hundred and fifty others, its contents alone.
-	Bodies int `json:"bodies,omitempty"`
-	Texts  int `json:"texts,omitempty"`
-	// Complete says the first build reached the end.
-	Complete bool `json:"complete"`
+	Account    string            `json:"account,omitempty"`
+	Cursor     string            `json:"cursor,omitempty"`
+	Volume     string            `json:"volume,omitempty"`
+	Cursors    map[string]string `json:"cursors"`
+	Indexed    int               `json:"indexed"`
+	Total      int               `json:"total"`
+	Unreadable int               `json:"unreadable,omitempty"`
+	Bodies     int               `json:"bodies,omitempty"`
+	Texts      int               `json:"texts,omitempty"`
+	Complete   bool              `json:"complete"`
 	// Stale says what is in the index can no longer be trusted to be what the
 	// account holds: Proton could not describe what has happened since it was
 	// last brought up to date, or a record of it would not read back. It is
 	// settled by reading the account again rather than by following the feed,
 	// which is why it is the build that clears it.
-	Stale bool `json:"stale,omitempty"`
-	Shape int  `json:"shape,omitempty"`
-	// Oldest is the far end of what is indexed, which is what a search over a
-	// half-built index has to say about what it did not cover.
+	Stale   bool  `json:"stale,omitempty"`
+	Shape   int   `json:"shape,omitempty"`
 	Oldest  int64 `json:"oldest,omitempty"`
 	Updated int64 `json:"updated"`
 }
 
-// Log is one app's index, open.
 type Log struct {
+	ctx   context.Context
 	store *Store
 	app   App
 	key   []byte
 
-	// State is the index's own account of itself, saved by Save.
 	State State
 
-	recs []Record
-	at   map[string]int
-	// parsed is how far the file could be read frame by frame, so a torn tail is
-	// written over rather than left in front of everything appended after it.
-	parsed int64
-	// dead is how many records in the file are superseded by a later one.
-	dead int
-	// lost is how many bytes at the end of the file did not read back, which is
-	// what an interrupted write leaves.
-	lost int64
-	// corrupt is how many frames were whole and would not open, which no write
-	// of this program leaves and which mend rewrites the file without.
+	recs    []Record
+	at      map[string]int
+	parsed  int64
+	dead    int
+	lost    int64
 	corrupt int
 }
 
-// Load opens an app's index for reading and appending, creating the key and the
-// directory if this is the first thing to ask for them.
 func (s *Store) Load(ctx context.Context, app App) (*Log, error) {
 	st, err := s.state(app)
 	if err != nil && !errors.Is(err, ErrNotIndexed) {
@@ -127,7 +76,7 @@ func (s *Store) Load(ctx context.Context, app App) (*Log, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := &Log{store: s, app: app, key: key, State: st, at: map[string]int{}}
+	l := &Log{ctx: ctx, store: s, app: app, key: key, State: st, at: map[string]int{}}
 	if err := l.read(); err != nil {
 		return nil, err
 	}
@@ -136,22 +85,16 @@ func (s *Store) Load(ctx context.Context, app App) (*Log, error) {
 	if l.State.Account == "" {
 		l.State.Account = s.account()
 	}
-	// The log is what is there; the count beside it is a summary that a run
-	// stopped between the two would have left behind.
 	l.State.Indexed = len(l.recs)
 	return l, nil
 }
 
-// Records is what the index holds, in the order it was written.
 func (l *Log) Records() []Record { return l.recs }
 
-// Status is what the open index holds, as a listing of indexes reports it.
 func (l *Log) Status() Status { return statusOf(l.app, l.State, l.store.bytes(l.app)) }
 
-// Has reports whether the index already holds something.
 func (l *Log) Has(id string) bool { _, ok := l.at[id]; return ok }
 
-// Get is what the index holds about one thing.
 func (l *Log) Get(id string) (Record, bool) {
 	i, ok := l.at[id]
 	if !ok {
@@ -160,7 +103,6 @@ func (l *Log) Get(id string) (Record, bool) {
 	return l.recs[i], true
 }
 
-// note says what did not read back, for the log a report is made from.
 func (l *Log) note(ctx context.Context) {
 	if l.lost > 0 {
 		// Recorded and not counted: the records are written again by the run that
@@ -173,11 +115,6 @@ func (l *Log) note(ctx context.Context) {
 	}
 }
 
-// Append seals records onto the end of the log and remembers them.
-//
-// One write carries the whole batch, so a page of a build lands or does not: a
-// reader that arrives mid-write sees the records before it and stops at the
-// first frame that is not whole yet.
 func (l *Log) Append(recs ...Record) error {
 	if len(recs) == 0 {
 		return nil
@@ -185,7 +122,7 @@ func (l *Log) Append(recs ...Record) error {
 	if err := l.mend(); err != nil {
 		return err
 	}
-	buf, err := l.frames(recs)
+	buf, recs, err := l.frames(recs)
 	if err != nil {
 		return err
 	}
@@ -197,8 +134,6 @@ func (l *Log) Append(recs ...Record) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	// A torn tail from an interrupted write is cut before anything is added, so
-	// the records after it are not stranded behind a frame nothing can read.
 	if size, err := f.Seek(0, 2); err == nil && size > l.parsed {
 		if err := f.Truncate(l.parsed); err != nil {
 			return err
@@ -221,8 +156,6 @@ func (l *Log) Append(recs ...Record) error {
 	return nil
 }
 
-// Save writes the state file. The log is the index; this is the summary beside
-// it, and it is rewritten whole because it is four lines long.
 func (l *Log) Save(now int64) error {
 	if err := l.mend(); err != nil {
 		return err
@@ -239,7 +172,6 @@ func (l *Log) Save(now int64) error {
 	return writeFile(l.store.statePath(l.app), data)
 }
 
-// remember files a record where the next read of the same thing will find it.
 func (l *Log) remember(r Record) {
 	if r.ID == "" {
 		return
@@ -254,8 +186,6 @@ func (l *Log) remember(r Record) {
 		return
 	}
 	if r.Gone {
-		// A thing that was never indexed and is now gone leaves nothing behind;
-		// the record is what says so to a reader catching up from further back.
 		l.dead++
 		return
 	}
@@ -263,7 +193,6 @@ func (l *Log) remember(r Record) {
 	l.recs = append(l.recs, r)
 }
 
-// drop removes a record the account no longer has.
 func (l *Log) drop(i int) {
 	delete(l.at, l.recs[i].ID)
 	l.recs = append(l.recs[:i], l.recs[i+1:]...)
@@ -274,19 +203,6 @@ func (l *Log) drop(i int) {
 	}
 }
 
-// read loads the log, telling a tail an interrupted write left from a record
-// that went bad where it lay.
-//
-// A frame that reaches past the end of the file, or a length nothing could have
-// written in front of nothing but zeros, is a run interrupted between a write
-// and its end, which is the ordinary way a build stops: the records in front of
-// it are every bit as good as they were, and the next append writes over it.
-//
-// A frame that is whole and will not open is something else. What it held is
-// gone, and nothing in the file says what it was, so the index is marked as
-// owing a reading of the account; the frames after it are read on rather than
-// thrown away with it, and the file is rewritten without it under the first
-// write.
 func (l *Log) read() error {
 	data, err := os.ReadFile(l.store.logPath(l.app))
 	if errors.Is(err, os.ErrNotExist) {
@@ -323,24 +239,27 @@ func (l *Log) read() error {
 	return nil
 }
 
-// zeros reports whether a tail holds nothing, which is what a crash leaves in a
-// file it had extended and not yet written to.
 func zeros(tail []byte) bool { return len(bytes.Trim(tail, "\x00")) == 0 }
 
-// frames seals records and puts a length in front of each, as the file holds
-// them.
-func (l *Log) frames(recs []Record) ([]byte, error) {
+func (l *Log) frames(recs []Record) ([]byte, []Record, error) {
 	var buf []byte
+	kept := recs[:0:0]
 	for _, r := range recs {
 		sealed, err := l.seal(r)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
+		if len(sealed) > maxRecord {
+			slog.WarnContext(l.ctx, fmt.Sprintf("One entry is too large for the %s index, so a search will not find it.", l.app),
+				"app", string(l.app), "ref", r.ID, "bytes", len(sealed))
+			continue
+		}
+		kept = append(kept, r)
 		frame := make([]byte, frameLen)
 		binary.BigEndian.PutUint32(frame, uint32(len(sealed)))
 		buf = append(append(buf, frame...), sealed...)
 	}
-	return buf, nil
+	return buf, kept, nil
 }
 
 func (l *Log) seal(r Record) ([]byte, error) {
@@ -363,15 +282,11 @@ func (l *Log) open(sealed []byte) (Record, error) {
 	return r, nil
 }
 
-// worthCompacting reports whether the file is mostly records nothing reads.
 func (l *Log) worthCompacting() bool {
 	total := len(l.recs) + l.dead
 	return total > 64 && float64(l.dead) > float64(total)*compactAtWaste
 }
 
-// mend rewrites a log that was found holding a frame nothing can open. It is
-// done under the run's first write rather than at the reading, because a
-// reading may be a search's while another run holds the directory.
 func (l *Log) mend() error {
 	if l.corrupt == 0 {
 		return nil
@@ -379,10 +294,8 @@ func (l *Log) mend() error {
 	return l.compact()
 }
 
-// compact rewrites the log as the records it currently holds, under fresh
-// nonces, and swaps it in. A crash partway leaves the old file in place.
 func (l *Log) compact() error {
-	buf, err := l.frames(l.recs)
+	buf, _, err := l.frames(l.recs)
 	if err != nil {
 		return err
 	}
@@ -393,7 +306,6 @@ func (l *Log) compact() error {
 	return nil
 }
 
-// state reads an app's state file. An app with none has no index.
 func (s *Store) state(app App) (State, error) {
 	data, err := os.ReadFile(s.statePath(app))
 	if errors.Is(err, os.ErrNotExist) {
@@ -412,9 +324,6 @@ func (s *Store) state(app App) (State, error) {
 	return st, nil
 }
 
-// writeFile writes a file the way everything else this CLI keeps per profile is
-// written: to a temporary neighbour, then renamed over the target, so a crash
-// leaves the previous one whole.
 func writeFile(path string, data []byte) error {
 	dir := filepath.Dir(path)
 	f, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*")

@@ -1,6 +1,7 @@
 package calendar
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ func copyOf(t *testing.T) (*export.Copy, *export.Ledger) {
 		t.Fatal(err)
 	}
 	t.Cleanup(c.Close)
-	l, err := c.Ledger(export.AppCalendar)
+	l, err := c.Ledger(context.Background(), export.AppCalendar)
 	if err != nil {
 		t.Fatal(err)
 	}

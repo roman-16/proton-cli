@@ -1,8 +1,10 @@
 package export
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/roman-16/proton-cli/internal/localfile"
@@ -15,7 +17,7 @@ func openTest(t *testing.T) (*Copy, *Ledger) {
 		t.Fatal(err)
 	}
 	t.Cleanup(c.Close)
-	l, err := c.Ledger(AppDrive)
+	l, err := c.Ledger(context.Background(), AppDrive)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +38,7 @@ func TestALedgerReadsBackWhatItRecorded(t *testing.T) {
 	if err := l.Close(); err != nil {
 		t.Fatal(err)
 	}
-	again, err := c.Ledger(AppDrive)
+	again, err := c.Ledger(context.Background(), AppDrive)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +64,7 @@ func TestALineCutShortIsPassedOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = f.Close()
-	again, err := c.Ledger(AppDrive)
+	again, err := c.Ledger(context.Background(), AppDrive)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,6 +73,33 @@ func TestALineCutShortIsPassedOver(t *testing.T) {
 	}
 	if _, ok := again.Get("b"); ok {
 		t.Error("a torn line was read as an entry")
+	}
+	if err := again.Put(Entry{ID: "c", Version: "1"}); err != nil {
+		t.Fatal(err)
+	}
+	_ = again.file.Close()
+	third, err := c.Ledger(context.Background(), AppDrive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := third.Get("c"); !ok {
+		t.Error("the entry written after the cut was lost")
+	}
+}
+
+func TestALongLineHidesNothingAfterIt(t *testing.T) {
+	c, l := openTest(t)
+	_ = l.file.Close()
+	junk := `{"id":"junk","path":"` + strings.Repeat("x", 2<<20) + "\"}\n"
+	if err := os.WriteFile(l.path, []byte(junk+`{"id":"after","version":"1"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	again, err := c.Ledger(context.Background(), AppDrive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := again.Get("after"); !ok {
+		t.Error("an entry after a long line was lost")
 	}
 }
 

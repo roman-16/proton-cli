@@ -2,14 +2,32 @@ package mail
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
 )
 
-// Send stores Content as a draft and delivers it. If anything after draft
-// creation fails, the draft is discarded, so an aborted send leaves nothing
-// behind in Drafts.
+type Unconfirmed struct {
+	Draft     string
+	Subject   string
+	Scheduled bool
+	Err       error
+}
+
+func (e *Unconfirmed) Error() string {
+	outcome := "sent"
+	if e.Scheduled {
+		outcome = "scheduled"
+	}
+	return fmt.Sprintf("Proton did not confirm that message %q was %s.", e.Subject, outcome)
+}
+
+func (e *Unconfirmed) Unwrap() error { return e.Err }
+func (e *Unconfirmed) ExitCode() int { return errs.ExitUnconfirmed }
+
 func (s *Service) Send(ctx context.Context, c Content, del Delivery) (string, error) {
 	if !c.HasRecipients() {
 		return "", fmt.Errorf("at least one recipient is required")
@@ -19,15 +37,15 @@ func (s *Service) Send(ctx context.Context, c Content, del Delivery) (string, er
 		return "", err
 	}
 	if err := s.SendDraft(ctx, d, del); err != nil {
-		s.discard(ctx, d.ID)
+		var unconfirmed *Unconfirmed
+		if !errors.As(err, &unconfirmed) {
+			s.discard(ctx, d.ID)
+		}
 		return "", err
 	}
 	return d.ID, nil
 }
 
-// SendDraft delivers an existing draft. Each recipient is planned once, from
-// what the address is, what its contact says and what the account says, and
-// then gets the package for the body their plan calls for.
 func (s *Service) SendDraft(ctx context.Context, d *Draft, del Delivery) error {
 	c := d.Content
 	if !c.HasRecipients() {
@@ -65,12 +83,12 @@ func (s *Service) SendDraft(ctx context.Context, d *Draft, del Delivery) error {
 	if expiresIn > 0 {
 		body["ExpiresIn"] = expiresIn
 	}
-	resp, err := s.C.Do(ctx, proton.Request{Method: "POST", Path: "/mail/v4/messages/" + d.ID, Body: body})
-	if err != nil {
+	path := "/mail/v4/messages/" + d.ID
+	err = s.C.Decode(ctx, proton.Request{Method: "POST", Path: path, Body: body}, nil)
+	var unconfirmed *proton.Unconfirmed
+	if !errors.As(err, &unconfirmed) {
 		return err
 	}
-	if resp.Status >= 400 {
-		return fmt.Errorf("send failed: %s", string(resp.Body))
-	}
-	return nil
+	slog.DebugContext(ctx, "mail: delivery unconfirmed", "ref", d.ID, "method", "POST", "path", path, "error", err.Error())
+	return errs.Naming(c.Subject, &Unconfirmed{Draft: d.ID, Subject: c.Subject, Scheduled: del.At > 0, Err: err})
 }

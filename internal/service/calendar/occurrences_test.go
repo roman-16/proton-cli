@@ -1,10 +1,15 @@
 package calendar
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/ical"
+	"github.com/roman-16/proton-cli/internal/proton"
 )
 
 func atVienna(t *testing.T, month, day, hour int) time.Time {
@@ -97,7 +102,7 @@ func daysAtVienna(t *testing.T, fromMonth, fromDay, toMonth, toDay int) ical.Win
 // A series is stored once and happens many times, so a window has to report the
 // occurrences rather than the record.
 func TestExpandTurnsASeriesIntoItsOccurrences(t *testing.T) {
-	rows := expand([]stored{seriesStored(t, "FREQ=WEEKLY;COUNT=4")}, daysAtVienna(t, 4, 1, 4, 30))
+	rows := expand(context.Background(), []stored{seriesStored(t, "FREQ=WEEKLY;COUNT=4")}, daysAtVienna(t, 4, 1, 4, 30))
 	if len(rows) != 4 {
 		t.Fatalf("got %d rows, want one per occurrence", len(rows))
 	}
@@ -117,7 +122,7 @@ func TestExpandTurnsASeriesIntoItsOccurrences(t *testing.T) {
 func TestExpandReportsOnlyTheOccurrencesInTheWindow(t *testing.T) {
 	// The record itself is dated in April; asking about one week in May must answer
 	// with that week's occurrence and nothing else.
-	rows := expand([]stored{seriesStored(t, "FREQ=WEEKLY;COUNT=20")}, daysAtVienna(t, 5, 4, 5, 10))
+	rows := expand(context.Background(), []stored{seriesStored(t, "FREQ=WEEKLY;COUNT=20")}, daysAtVienna(t, 5, 4, 5, 10))
 	if len(rows) != 1 {
 		t.Fatalf("got %d rows, want one", len(rows))
 	}
@@ -131,7 +136,7 @@ func TestExpandReportsOnlyTheOccurrencesInTheWindow(t *testing.T) {
 // so a reference does not change the first time somebody edits an occurrence.
 func TestExpandLetsAnEditedOccurrenceReplaceTheGeneratedOne(t *testing.T) {
 	at := atVienna(t, 4, 13, 9)
-	rows := expand([]stored{
+	rows := expand(context.Background(), []stored{
 		seriesStored(t, "FREQ=WEEKLY;COUNT=3"),
 		overrideStored(t, at, "Standup (long)"),
 	}, daysAtVienna(t, 4, 1, 4, 30))
@@ -168,13 +173,13 @@ func TestExpandStillReportsAnEventItCannotRead(t *testing.T) {
 	// A row you cannot read is worth seeing; it just cannot be expanded or written.
 	at := atVienna(t, 4, 16, 9)
 	e := unreadableStored(at)
-	rows := expand([]stored{e}, daysAtVienna(t, 4, 16, 4, 16))
+	rows := expand(context.Background(), []stored{e}, daysAtVienna(t, 4, 16, 4, 16))
 	if len(rows) != 1 || rows[0].EventID != "broken" || rows[0].Title != "" {
 		t.Errorf("expand = %+v", rows)
 	}
 	// And it is placed by the times Proton keeps in the clear, so it is left out of a
 	// window it does not touch like anything else.
-	if rows := expand([]stored{e}, daysAtVienna(t, 4, 17, 4, 17)); len(rows) != 0 {
+	if rows := expand(context.Background(), []stored{e}, daysAtVienna(t, 4, 17, 4, 17)); len(rows) != 0 {
 		t.Errorf("an unreadable event was reported outside its window: %+v", rows)
 	}
 }
@@ -184,10 +189,10 @@ func TestExpandStillReportsAnEventItCannotRead(t *testing.T) {
 // server's idea of the range rather than the one that was asked for.
 func TestExpandReportsOnlyTheOneOffEventsInTheWindow(t *testing.T) {
 	holiday := allDayStored("holiday", time.Date(2026, 8, 15, 0, 0, 0, 0, time.UTC))
-	if rows := expand([]stored{holiday}, daysAtVienna(t, 8, 14, 8, 14)); len(rows) != 0 {
+	if rows := expand(context.Background(), []stored{holiday}, daysAtVienna(t, 8, 14, 8, 14)); len(rows) != 0 {
 		t.Errorf("an all-day event on the day after the last one was reported: %+v", rows)
 	}
-	rows := expand([]stored{holiday}, daysAtVienna(t, 8, 15, 8, 15))
+	rows := expand(context.Background(), []stored{holiday}, daysAtVienna(t, 8, 15, 8, 15))
 	if len(rows) != 1 {
 		t.Fatalf("the all-day event is missing from its own day: %+v", rows)
 	}
@@ -204,7 +209,7 @@ func TestExpandReportsOnlyTheEditedOccurrencesInTheWindow(t *testing.T) {
 		seriesStored(t, "FREQ=WEEKLY;COUNT=3"),
 		overrideStored(t, at, "Standup (long)"),
 	}
-	rows := expand(events, daysAtVienna(t, 4, 20, 4, 20))
+	rows := expand(context.Background(), events, daysAtVienna(t, 4, 20, 4, 20))
 	for _, r := range rows {
 		if r.Title == "Standup (long)" {
 			t.Errorf("an edited occurrence outside the window was reported: %+v", r)
@@ -461,5 +466,98 @@ func TestSeriesFindsAnOverrideAndTheOnesFromAnInstantOn(t *testing.T) {
 	}
 	if len(chain.allOverrideIDs()) != 2 {
 		t.Errorf("allOverrideIDs = %v", chain.allOverrideIDs())
+	}
+}
+
+func TestAnInvitationInTwoCalendarsKeepsBothCopies(t *testing.T) {
+	a := seriesStored(t, "FREQ=WEEKLY;COUNT=2")
+	b := a
+	b.raw.CalendarID, b.raw.ID = "cal2", "other"
+	o := overrideStored(t, a.model.Start.Time, "Edited")
+	events := expand(context.Background(), []stored{a, b, o}, daysAtVienna(t, 4, 6, 4, 15))
+	if len(events) != 4 {
+		t.Fatalf("got %d rows for two separate calendars, want 4", len(events))
+	}
+	for _, event := range events {
+		if event.Title == "Edited" && event.EventID != a.raw.ID {
+			t.Error("an edit was attached to the copy in the other calendar")
+		}
+	}
+}
+
+func TestAnEventWhoseGuestsCouldNotBeReadIsNotRewritten(t *testing.T) {
+	e := seriesStored(t, "FREQ=WEEKLY;COUNT=2")
+	e.guestsErr = errors.New("no key")
+	if _, err := e.rewrite(e.model); err == nil || !strings.Contains(err.Error(), "guests") {
+		t.Errorf("rewrite = %v, want a refusal naming the guests", err)
+	}
+}
+
+func TestMovingToADayRefusesATimeThatDoesNotExistThereOrExistsTwice(t *testing.T) {
+	loc, err := time.LoadLocation("Europe/Vienna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := ical.Timed(time.Date(2026, 3, 1, 2, 30, 0, 0, loc), "Europe/Vienna")
+	for _, day := range []time.Time{time.Date(2026, 3, 29, 0, 0, 0, 0, time.UTC), time.Date(2026, 10, 25, 0, 0, 0, 0, time.UTC)} {
+		start := ical.Day(day)
+		if _, err := (EventPatch{Start: &start}).Landing(current); err == nil {
+			t.Errorf("02:30 on %s was accepted", day.Format("2006-01-02"))
+		}
+	}
+	plain := ical.Day(time.Date(2026, 3, 30, 0, 0, 0, 0, time.UTC))
+	if got, err := (EventPatch{Start: &plain}).Landing(current); err != nil || got.Wall().Hour() != 2 {
+		t.Errorf("an ordinary day gave %v, %v", got, err)
+	}
+}
+
+func TestAMovedSeriesNamesTheSingleChangesItDrops(t *testing.T) {
+	master := seriesStored(t, "FREQ=WEEKLY;COUNT=6")
+	cancelled := master.model.Start.At(atVienna(t, 4, 13, 9))
+	master.model.ExDates = []ical.DateTime{cancelled}
+	edited := overrideStored(t, atVienna(t, 4, 20, 9), "Edited")
+	r := &Reach{master: master.model, chain: series{master: master, overrides: []stored{edited}}}
+	renamed := "Renamed"
+
+	if got := r.Dropped(EventPatch{Title: &renamed}); len(got) != 0 {
+		t.Errorf("a new title drops %v, want nothing", got)
+	}
+	later := master.model.Start.At(master.model.Start.Time.Add(time.Hour))
+	got := r.Dropped(EventPatch{Start: &later})
+	if len(got) != 2 || got[0].Change != "cancelled" || got[1].Change != "edited" {
+		t.Errorf("a new time drops %+v, want the cancellation and the edit", got)
+	}
+
+	at := master.model.Start.At(atVienna(t, 4, 13, 9))
+	r.at, r.ordinal = &at, 2
+	if got := r.Dropped(EventPatch{}); len(got) != 1 || got[0].Change != "edited" {
+		t.Errorf("a split keeping the time drops %+v, want only the edit after the cut", got)
+	}
+}
+
+type answerDoer struct{ body string }
+
+func (d answerDoer) Do(context.Context, proton.Request) (*proton.Response, error) {
+	return &proton.Response{Status: 200, Body: []byte(d.body)}, nil
+}
+
+func (d answerDoer) Decode(_ context.Context, _ proton.Request, out any) error {
+	return json.Unmarshal([]byte(d.body), out)
+}
+
+func TestADeleteNeedsNoAnswerButAWriteDoes(t *testing.T) {
+	ctx := context.Background()
+	quiet := New(answerDoer{`{"Code":1001,"Responses":[]}`}, testKeys(nil))
+	if _, err := quiet.syncBatch(ctx, "cal", "member", []syncOp{deleteOp("e1")}, false); err != nil {
+		t.Errorf("a delete Proton did not answer for failed: %v", err)
+	}
+	write := syncOp{"ID": "e2", "Event": map[string]any{}}
+	if _, err := quiet.syncBatch(ctx, "cal", "member", []syncOp{deleteOp("e1"), write}, false); err == nil {
+		t.Error("a write Proton did not answer for was taken as done")
+	}
+	answered := New(answerDoer{`{"Code":1001,"Responses":[{"Index":1,"Response":{"Code":1000,"Event":{"ID":"new"}}}]}`}, testKeys(nil))
+	got, err := answered.syncBatch(ctx, "cal", "member", []syncOp{deleteOp("e1"), write}, false)
+	if err != nil || len(got) != 1 || got[0] != "new" {
+		t.Errorf("written = %v (%v), want the write's ID", got, err)
 	}
 }

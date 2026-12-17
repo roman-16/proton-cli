@@ -202,19 +202,14 @@ func photosDownloadCmd() *cobra.Command {
 			if err := dest.Validate(sel.Len() == 1); err != nil {
 				return err
 			}
-			if dest.Stdout() {
-				_, _, err := c.App.Drive.PhotoDownload(c.Ctx, dc, sel.IDs[0], c.UI().Out,
-					drivesvc.DownloadOptions{Label: "Downloading"})
-				return err
-			}
 			return kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Downloaded, Kind: "photos", Count: sel.Len(),
-				Detail: "to " + dest.Describe(), Preview: sel.Preview(),
+				Detail: "to " + dest.Describe(), Preview: sel.Preview(), AnswerFollows: dest.Stdout(),
 			}, func() error {
 				for i, id := range sel.IDs {
 					_, err := dest.StreamStamped(c, func(w io.Writer) (string, time.Time, error) {
 						return c.App.Drive.PhotoDownload(c.Ctx, dc, id, w, drivesvc.DownloadOptions{
-							Label: "Downloading", Progress: ui.Batch(ui.NewProgress(c.UI()), i+1, sel.Len()),
+							Label: "Downloading", Progress: ui.Batch(dest.Progress(c), i+1, sel.Len()),
 						})
 					})
 					if err != nil {

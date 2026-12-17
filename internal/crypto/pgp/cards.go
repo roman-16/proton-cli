@@ -12,8 +12,6 @@ import (
 	gopenpgp "github.com/ProtonMail/gopenpgp/v3/crypto"
 )
 
-// CalendarKeyPayload is the calendar key-setup data for
-// POST /calendar/v1/{id}/keys.
 type CalendarKeyPayload struct {
 	PrivateKey string // armored calendar private key, locked with a generated passphrase
 	DataPacket string // base64 symmetric ciphertext of the passphrase
@@ -35,7 +33,7 @@ func GenerateCalendarKey(addrKR *gopenpgp.KeyRing) (*CalendarKeyPayload, error) 
 	if err != nil {
 		return nil, err
 	}
-	locked, err := PGP.LockKey(key, []byte(passphrase))
+	locked, err := LockKey(key, []byte(passphrase))
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +42,7 @@ func GenerateCalendarKey(addrKR *gopenpgp.KeyRing) (*CalendarKeyPayload, error) 
 		return nil, err
 	}
 
-	sk, err := PGP.GenerateSessionKey()
+	sk, err := GenerateSessionKey()
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +122,6 @@ func DecryptCards(cards []Card, decryptionKR, verificationKR *gopenpgp.KeyRing, 
 	return out, verdicts, nil
 }
 
-// DecryptCardsRaw accepts the map form returned from json.Unmarshal.
 func DecryptCardsRaw(cards []map[string]any, decryptionKR, verificationKR *gopenpgp.KeyRing, keyPacket []byte) ([]string, []VerifyResult, error) {
 	typed := make([]Card, 0, len(cards))
 	for _, m := range cards {
@@ -165,8 +162,6 @@ func SignCard(data string, signingKR *gopenpgp.KeyRing) (*Card, error) {
 	return &Card{Type: CardSigned, Data: data, Signature: armored}, nil
 }
 
-// EncryptAndSignCard produces a card of type CardEncryptedSigned where the
-// encrypted payload is armored (no separate key packet). Used by Contacts.
 func EncryptAndSignCard(data string, encryptionKR, signingKR *gopenpgp.KeyRing) (*Card, error) {
 	enc, err := EncryptText(encryptionKR, nil, data)
 	if err != nil {
@@ -209,15 +204,17 @@ func EncryptAndSignCardSplit(signedData, encryptedData string, encryptionKR, sig
 			return nil, nil, "", nil, err
 		}
 	} else {
-		sessionKey, err = PGP.GenerateSessionKey()
+		sessionKey, err = GenerateSessionKey()
 		if err != nil {
 			return nil, nil, "", nil, err
 		}
-		enc, err := PGP.Encryption().Recipients(encryptionKR).SigningKeys(signingKR).SessionKey(sessionKey).Utf8().New()
-		if err != nil {
-			return nil, nil, "", nil, err
-		}
-		split, err := enc.Encrypt([]byte(encryptedData))
+		split, err := Use(func(h *gopenpgp.PGPHandle) (*gopenpgp.PGPMessage, error) {
+			enc, err := h.Encryption().Recipients(encryptionKR).SigningKeys(signingKR).SessionKey(sessionKey).Utf8().New()
+			if err != nil {
+				return nil, err
+			}
+			return enc.Encrypt([]byte(encryptedData))
+		})
 		if err != nil {
 			return nil, nil, "", nil, err
 		}

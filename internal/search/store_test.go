@@ -297,8 +297,16 @@ func TestDeletingTheLastIndexTakesTheKey(t *testing.T) {
 	if err := log.Save(1000); err != nil {
 		t.Fatalf("save: %v", err)
 	}
-	if err := s.Delete(AppMail); err != nil {
+	lock, err := s.Claim()
+	if err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+	defer lock.Release()
+	if err := s.Delete(lock, AppMail); err != nil {
 		t.Fatalf("delete: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Dir(), "lock")); err != nil {
+		t.Errorf("the lock another run may hold went with it: %v", err)
 	}
 	for _, name := range []string{"mail.bin", "mail.json", "key"} {
 		if _, err := os.Stat(filepath.Join(s.Dir(), name)); !os.IsNotExist(err) {
@@ -346,7 +354,12 @@ func TestDeletingOneIndexLeavesTheOthers(t *testing.T) {
 			t.Fatalf("save %s: %v", app, err)
 		}
 	}
-	if err := s.Delete(AppDrive); err != nil {
+	lock, err := s.Claim()
+	if err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+	defer lock.Release()
+	if err := s.Delete(lock, AppDrive); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
 	left, err := s.List()

@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -27,8 +29,6 @@ func itemsCmd() *cobra.Command {
 	return c
 }
 
-// childColumns lays out a listing of items, which names each by its full path
-// where they come from more than one folder.
 func childColumns(paths bool) []ui.Column[drivesvc.Child] {
 	return []ui.Column[drivesvc.Child]{
 		{Header: "ID", ID: true, Cell: func(ch drivesvc.Child) string { return ch.LinkID }},
@@ -462,18 +462,13 @@ func itemsDownloadCmd() *cobra.Command {
 				return errs.Naming(name, kit.Fail("%s is a %s.", name, kind).Hint("open it in "+app))
 			}
 
-			if dest.Stdout() {
-				return c.App.Drive.Download(c.Ctx, file, c.UI().Out, drivesvc.DownloadOptions{
-					Label: "Downloading " + name, OnSignatureIssue: signatureIssue(c, name),
-				})
-			}
 			return kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Downloaded, Count: 1, Name: name,
-				Detail: "to " + dest.Describe(),
+				Detail: "to " + dest.Describe(), AnswerFollows: dest.Stdout(),
 			}, func() error {
 				_, err := dest.StreamStamped(c, func(w io.Writer) (string, time.Time, error) {
 					err := c.App.Drive.Download(c.Ctx, file, w, drivesvc.DownloadOptions{
-						Label: "Downloading " + name, Progress: ui.NewProgress(c.UI()),
+						Label: "Downloading " + name, Progress: dest.Progress(c),
 						OnSignatureIssue: signatureIssue(c, name),
 					})
 					return name, file.Modified(), err
@@ -493,18 +488,18 @@ func downloadTree(c *kit.Invocation, dc *drivesvc.Context, dest *kit.Destination
 	if err != nil {
 		return err
 	}
-	dir, err := dest.Dir()
+	top := filepath.Join(dest.Dir(), localfile.SafeName(plan.Top))
+	places, err := placeTree(c, top, plan)
 	if err != nil {
 		return err
 	}
-	top := filepath.Join(dir, localfile.SafeName(plan.Top))
-	owed, held, err := sortTree(top, plan.Files, dest.Force())
+	owed, held, err := sortTree(places, plan.Files, dest.Force())
 	if err != nil {
 		return err
 	}
 	folders := plan.Folders
 	if held > 0 {
-		folders = missingFolders(top, plan.Folders)
+		folders = missingFolders(places, plan.Folders)
 		c.Note("%s already there and unchanged.", areFiles(held))
 	}
 	elsewhere(c, plan.Elsewhere)
@@ -516,12 +511,12 @@ func downloadTree(c *kit.Invocation, dc *drivesvc.Context, dest *kit.Destination
 			return err
 		}
 		for _, folder := range folders {
-			if err := localfile.EnsureDir(localPath(top, folder)); err != nil {
+			if err := localfile.EnsureDir(places.of(folder)); err != nil {
 				return err
 			}
 		}
 		for i, file := range owed {
-			err := localfile.Stream(localPath(top, file.Path), file.Modified, func(w io.Writer) error {
+			err := localfile.Stream(places.of(file.Path), file.Modified, func(w io.Writer) error {
 				return c.App.Drive.DownloadPlanned(c.Ctx, dc, file, w, drivesvc.DownloadOptions{
 					Label:            "Downloading " + file.Name,
 					Progress:         ui.Batch(ui.NewProgress(c.UI()), i+1, len(owed)),
@@ -536,12 +531,12 @@ func downloadTree(c *kit.Invocation, dc *drivesvc.Context, dest *kit.Destination
 	})
 }
 
-func sortTree(top string, files []drivesvc.PlannedFile, force bool) ([]drivesvc.PlannedFile, int, error) {
+func sortTree(places treePlaces, files []drivesvc.PlannedFile, force bool) ([]drivesvc.PlannedFile, int, error) {
 	owed := make([]drivesvc.PlannedFile, 0, len(files))
 	held := 0
 	var differ []string
 	for _, file := range files {
-		at := localPath(top, file.Path)
+		at := places.of(file.Path)
 		switch {
 		case force || !localfile.Exists(at):
 			owed = append(owed, file)
@@ -554,15 +549,15 @@ func sortTree(top string, files []drivesvc.PlannedFile, force bool) ([]drivesvc.
 	if len(differ) > 0 {
 		names := ui.Listing(differ)
 		return nil, 0, errs.Naming(names, kit.Fail("%s in %s differ from the ones in Drive: %s.",
-			ui.Quantity(len(differ), "files"), top, names).Hint("--force to overwrite "+them(len(differ))+"."))
+			ui.Quantity(len(differ), "files"), places.of(""), names).Hint("--force to overwrite "+them(len(differ))+"."))
 	}
 	return owed, held, nil
 }
 
-func missingFolders(top string, folders []string) []string {
+func missingFolders(places treePlaces, folders []string) []string {
 	out := make([]string, 0, len(folders))
 	for _, folder := range folders {
-		if !localfile.Exists(localPath(top, folder)) {
+		if !localfile.Exists(places.of(folder)) {
 			out = append(out, folder)
 		}
 	}
@@ -599,12 +594,79 @@ func wasNot(n int, noun string) string {
 	return ui.Quantity(n, noun) + " were"
 }
 
-func localPath(top, inTree string) string {
-	parts := strings.Split(strings.Trim(inTree, "/"), "/")
-	for i, part := range parts {
-		parts[i] = localfile.SafeName(part)
+type treePlaces map[string]string
+
+func (p treePlaces) of(inTree string) string { return p[strings.Trim(inTree, "/")] }
+
+func placeTree(c *kit.Invocation, top string, plan *drivesvc.DownloadPlan) (treePlaces, error) {
+	seen := map[string]bool{}
+	var keys []string
+	add := func(inTree string) {
+		for key := strings.Trim(inTree, "/"); key != "" && !seen[key]; key = path.Dir(key) {
+			seen[key] = true
+			keys = append(keys, key)
+			if !strings.Contains(key, "/") {
+				break
+			}
+		}
 	}
-	return filepath.Join(append([]string{top}, parts...)...)
+	for _, folder := range plan.Folders {
+		add(folder)
+	}
+	for _, file := range plan.Files {
+		add(file.Path)
+	}
+	sort.Slice(keys, func(i, j int) bool { return placedBefore(keys[i], keys[j]) })
+
+	places := treePlaces{"": top}
+	owners := map[string]string{}
+	renamed := 0
+	for _, key := range keys {
+		parent, name := splitKey(key)
+		want := filepath.Join(places[parent], localfile.SafeName(name))
+		got, err := localfile.FreeOf(want, func(candidate string) bool {
+			_, taken := owners[localfile.Fold(candidate)]
+			return taken
+		})
+		if err != nil {
+			return nil, err
+		}
+		if got != want {
+			renamed++
+			c.Warn("%q goes to %q: %q already takes %q here.", name, filepath.Base(got), owners[localfile.Fold(want)], filepath.Base(want))
+		}
+		owners[localfile.Fold(got)] = name
+		places[key] = got
+	}
+	if renamed > 0 {
+		slog.DebugContext(c.Ctx, "drive: names that clean to one local name were given free ones", "count", renamed)
+	}
+	return places, nil
+}
+
+func splitKey(key string) (parent, name string) {
+	i := strings.LastIndexByte(key, '/')
+	if i < 0 {
+		return "", key
+	}
+	return key[:i], key[i+1:]
+}
+
+func placedBefore(a, b string) bool {
+	da, db := strings.Count(a, "/"), strings.Count(b, "/")
+	if da != db {
+		return da < db
+	}
+	pa, na := splitKey(a)
+	pb, nb := splitKey(b)
+	if pa != pb {
+		return pa < pb
+	}
+	ca, cb := localfile.SafeName(na) == na, localfile.SafeName(nb) == nb
+	if ca != cb {
+		return ca
+	}
+	return na < nb
 }
 
 func signatureIssue(c *kit.Invocation, name string) func(int, string) {
@@ -869,19 +931,15 @@ func revisionsDownloadCmd() *cobra.Command {
 			}
 			label := fmt.Sprintf("Downloading %s of %s", units.Time(rev.CreateTime), rev.File)
 
-			if dest.Stdout() {
-				return c.App.Drive.DownloadRevision(c.Ctx, rev, c.UI().Out, drivesvc.DownloadOptions{
-					Label: label, OnSignatureIssue: signatureIssue(c, rev.File),
-				})
-			}
 			return kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Downloaded, Count: 1, Name: rev.File,
-				Detail: fmt.Sprintf("as it was on %s to %s", units.Time(rev.CreateTime), dest.Describe()),
-				IDs:    []string{rev.ID},
+				Detail:        fmt.Sprintf("as it was on %s to %s", units.Time(rev.CreateTime), dest.Describe()),
+				IDs:           []string{rev.ID},
+				AnswerFollows: dest.Stdout(),
 			}, func() error {
 				_, err := dest.Stream(c, rev.File, func(w io.Writer) error {
 					return c.App.Drive.DownloadRevision(c.Ctx, rev, w, drivesvc.DownloadOptions{
-						Label: label, Progress: ui.NewProgress(c.UI()),
+						Label: label, Progress: dest.Progress(c),
 						OnSignatureIssue: signatureIssue(c, rev.File),
 					})
 				})

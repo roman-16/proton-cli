@@ -1259,3 +1259,46 @@ func TestCalendarEventsOfferEveryOccurrenceOfARepeatingTitle(t *testing.T) {
 	}
 	assertContains(t, runOK(t, "calendar", "events", "get", "--", occurrence), title)
 }
+
+// A split keeps a cancelled date cancelled on the new series.
+func TestCalendarOnwardsKeepsACancelledOccurrenceCancelled(t *testing.T) {
+	lane(t)
+	title := testID() + "-split-cancel"
+	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=5")
+	refs := occurrenceRefs(t, title, seriesAnchor, "2027-04-05")
+	if len(refs) != 5 {
+		t.Fatalf("the series listed %d occurrences, want 5", len(refs))
+	}
+	runOK(t, "calendar", "events", "delete", "--yes", "--", refs[3])
+	tail := strings.TrimSpace(runOK(t, "calendar", "events", "update", "--onwards", "--start", "2027-03-08T10:00", "--", refs[1]))
+	cleanupRun(t, "Delete split remainder: proton calendar events delete -- "+tail,
+		"calendar", "events", "delete", "--yes", "--", tail)
+
+	after := occurrencesOf(t, title, seriesAnchor, "2027-04-05")
+	if len(after) != 4 {
+		t.Errorf("the split left %d occurrences, want 4 with the cancelled one still gone", len(after))
+	}
+	for _, row := range after {
+		if start, _ := row["start"].(string); strings.HasPrefix(start, "2027-03-22") {
+			t.Errorf("the cancelled 2027-03-22 came back: %v", row)
+		}
+	}
+}
+
+// A COUNT given with --onwards counts from the occurrence the series is split at.
+func TestCalendarOnwardsCountsANewCountFromTheCut(t *testing.T) {
+	lane(t)
+	title := testID() + "-split-count"
+	createSeries(t, title, seriesAnchor+"T09:00", "FREQ=WEEKLY;COUNT=5")
+	refs := occurrenceRefs(t, title, seriesAnchor, "2027-04-05")
+	if len(refs) != 5 {
+		t.Fatalf("the series listed %d occurrences, want 5", len(refs))
+	}
+	tail := strings.TrimSpace(runOK(t, "calendar", "events", "update", "--onwards", "--rrule", "FREQ=WEEKLY;COUNT=2", "--", refs[2]))
+	cleanupRun(t, "Delete split remainder: proton calendar events delete -- "+tail,
+		"calendar", "events", "delete", "--yes", "--", tail)
+
+	if after := occurrencesOf(t, title, seriesAnchor, "2027-04-05"); len(after) != 4 {
+		t.Errorf("the split left %d occurrences, want the 2 before the cut and 2 from it", len(after))
+	}
+}

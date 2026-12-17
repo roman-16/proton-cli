@@ -19,8 +19,6 @@ import (
 	"github.com/roman-16/proton-cli/internal/search"
 )
 
-// Client is what Drive asks of the transport: every request, and the handshake
-// that opens a public link, which is SRP and so lives beside signing in.
 type Client interface {
 	proton.Doer
 	PublicLinkInfo(ctx context.Context, token string) (*proton.PublicLinkInfo, error)
@@ -31,59 +29,39 @@ type Service struct {
 	C    Client
 	keys keys.Get
 
-	// index is this machine's copy of the tree, which is what turns a question
-	// about a name into one request rather than one per folder.
 	index *search.Store
 }
 
 func New(c Client, k keys.Get) *Service { return &Service{C: c, keys: k} }
 
 type Context struct {
-	ShareID string
-	// Token names the public link a tree hangs from, and is empty for a share.
-	// It is the other way a tree can be reached, so it is what decides where a
-	// request about this tree goes.
-	Token string
-	// URL is the link this tree was opened with, and LinkPassword the one its
-	// owner set on it. Both are empty for a share, and the password is empty for a
-	// link that has none.
+	ShareID      string
+	Token        string
 	URL          string
 	LinkPassword string
 	ShareKR      *pgp.KeyRing
 	Addr         keys.Rings
 	AddrID       string
 	AddrEmail    string
-	// addrKeys is every key record of the address the tree was opened through,
-	// for the requests that name the signing key by ID.
-	addrKeys   []keys.Key
-	VolumeID   string
-	RootLinkID string
-	// Expand turns a short ID this machine's listings showed into the full one,
-	// and leaves anything else as it is. Nil expands nothing.
-	Expand func(string) (string, error)
+	addrKeys     []keys.Key
+	VolumeID     string
+	RootLinkID   string
+	Expand       func(string) (string, error)
 	// Permissions is what the tree permits whoever opened it, as Proton numbers
 	// them: what a link grants its readers, or what your membership in somebody
 	// else's share grants you. A tree of your own is nobody's to grant and
 	// carries none.
 	Permissions int
-	// Anonymous reports that the tree was opened without an account, which only a
-	// public link can be. Nothing written there can be attributed to anybody, and
-	// nothing about it can be signed with an address key there is none of.
-	Anonymous bool
+	Anonymous   bool
 	// Type is the kind of share the tree hangs from, as Proton numbers them.
 	Type int
 	// RootName is what the tree is called: a computer's name, or the name of the
 	// item somebody shared. It is empty for the volumes Proton's own clients
 	// label rather than name, and for a root whose name will not decrypt.
 	RootName string
-	// Creator is the address that made the share, and Created when they made it -
-	// which, for a share somebody granted you, is who shared the thing and when.
-	Creator string
-	Created int64
+	Creator  string
+	Created  int64
 
-	// rootLink is the share's root, fetched while the share itself was being
-	// fetched. Everything addressed by path starts from it, so resolving the
-	// share without it would only mean asking for it a moment later, alone.
 	rootLink *Link
 
 	// sharePassphrase unlocks the share key, memberKeyPacket is what opens it
@@ -102,16 +80,10 @@ type Context struct {
 // endpoints of their own - for writing as much as for reading.
 func (dc *Context) Public() bool { return dc.Token != "" }
 
-// CanEdit reports whether things may be written into this tree.
-//
-// Your own files are yours to write to. A link and a share somebody shared with
-// you are theirs, and each says what it grants when it opens - which is what
-// lets an upload into one be refused before anything is planned.
 func (dc *Context) CanEdit() bool {
 	return dc.Permissions == 0 || dc.Permissions&permWrite != 0
 }
 
-// handle names the tree in a log record, whichever way it is reached.
 func (dc *Context) handle() string {
 	if dc.Public() {
 		return dc.Token
@@ -119,12 +91,6 @@ func (dc *Context) handle() string {
 	return dc.ShareID
 }
 
-// RootKR is the key ring of the share's root.
-//
-// It is not the share key. The share key opens the root link's passphrase; the
-// root's own node key is what the names and passphrases of everything directly
-// inside it are sealed to, and reading one with the other yields nothing rather
-// than an error - so this is derived in one place instead of at each of them.
 func (dc *Context) RootKR() (*pgp.KeyRing, error) {
 	kr, err := unlockNode(dc.rootLink, dc.ShareKR, dc.Addr.Read)
 	if err != nil {
@@ -141,9 +107,6 @@ func (dc *Context) RootKR() (*pgp.KeyRing, error) {
 // files volume has nothing to open, and says so as NoVolume.
 func (s *Service) Resolve(ctx context.Context) (*Context, error) {
 	var r struct{ Volumes []volumeRecord }
-	// The keys leave with the first request rather than after it: the volume has
-	// to answer before the share can be named, and the share cannot be opened
-	// without them.
 	if _, err := s.keys.Alongside(ctx, func(ctx context.Context) error {
 		return s.C.Decode(ctx, proton.Request{Method: "GET", Path: "/drive/volumes"}, &r)
 	}); err != nil {
@@ -173,11 +136,6 @@ func (s *Service) ResolvePhotos(ctx context.Context) (*Context, error) {
 	return nil, &errs.NotFound{Kind: "photos share"}
 }
 
-// unlockShare opens a share's key and its root folder.
-//
-// The share, the root folder and the account's own keys are asked for at the same
-// time: the volume named the first two and the third depends on nothing, so only
-// the unwrapping that follows has an order.
 func (s *Service) unlockShare(ctx context.Context, shareID, rootLinkID, volumeID string) (*Context, error) {
 	var sh struct {
 		AddressID           string
@@ -263,14 +221,10 @@ func (s *Service) unlockShare(ctx context.Context, shareID, rootLinkID, volumeID
 	return dc, nil
 }
 
-// author is who a write is attributed to and signed by: one of the account's
-// addresses, or nobody at all behind a link opened without an account.
 type author struct {
 	kr    *pgp.KeyRing
 	email string
-	// id is the address the write is made from, for the endpoints that name an
-	// address by ID rather than by email.
-	id string
+	id    string
 }
 
 // key is what a write is signed with.
@@ -286,9 +240,6 @@ func (a author) key(fallback *pgp.KeyRing) *pgp.KeyRing {
 	return a.kr
 }
 
-// address is the ID of the address a write is made from, and nothing at all for
-// a write nobody is behind - which is what an endpoint asking for one expects
-// where a link was opened without an account.
 func (a author) address() any {
 	if a.id == "" {
 		return nil
@@ -296,8 +247,6 @@ func (a author) address() any {
 	return a.id
 }
 
-// attribute names the author in a request body. A write nobody is behind names
-// nobody, which is what a link opened without an account writes as.
 func (a author) attribute(body map[string]any) {
 	if a.email == "" {
 		return
@@ -369,15 +318,13 @@ type Link struct {
 	CreateTime              int64
 	ModifyTime              int64
 	RealModifyTime          int64
-	// Trashed is when the item was moved to the trash, and is absent for one
-	// that is not in it.
-	Trashed          int64
-	XAttr            string
-	ShareIDs         []string
-	ShareUrls        []struct{ ShareURLID string }
-	FolderProperties *FolderProperties
-	AlbumProperties  *AlbumProperties
-	PhotoProperties  *struct {
+	Trashed                 int64
+	XAttr                   string
+	ShareIDs                []string
+	ShareUrls               []struct{ ShareURLID string }
+	FolderProperties        *FolderProperties
+	AlbumProperties         *AlbumProperties
+	PhotoProperties         *struct {
 		Albums []struct{ AlbumLinkID string }
 		Tags   []int
 	}
@@ -391,8 +338,6 @@ type (
 	AlbumProperties  struct{ NodeHashKey string }
 )
 
-// FileProperties is what a file has and a folder does not: the key packet its
-// content is encrypted under, and the version it holds now.
 type FileProperties struct {
 	ContentKeyPacket string
 	ActiveRevision   struct {
@@ -405,29 +350,17 @@ type FileProperties struct {
 }
 
 type Resolved struct {
-	// dc is the tree the path was resolved in. A resolved item means nothing
-	// outside it - its keys came from that tree, and so does the address every
-	// request about it is sent to.
-	dc *Context
-	// Parent is the folder the walk found it in, and is nothing at all for the top
-	// of a tree. A rename hashes the new name under the parent's key, and the walk
-	// that found the item was holding it.
+	dc       *Context
 	Parent   *Resolved
 	LinkID   string
 	ParentKR *pgp.KeyRing
 	NodeKR   *pgp.KeyRing
 	Name     string
-	// Path is where it sits in its tree, written from the tree's top.
 	Path     string
 	IsFolder bool
-	// Link is the record resolving the path already read. A caller that needs the
-	// item's size, type or shares has it here rather than by asking for the link it
-	// was just handed.
-	Link *Link
+	Link     *Link
 }
 
-// Describe names what a path resolved to, for a sentence somebody reads: the
-// path they typed, or the tree's own name where that path was the root.
 func (r *Resolved) Describe(path string) string {
 	if strings.Trim(path, "/") == "" && r.Name != "" {
 		return r.Name
@@ -435,8 +368,6 @@ func (r *Resolved) Describe(path string) string {
 	return path
 }
 
-// IsRoot reports whether this is the top of the tree it was resolved in, which
-// is the one item with no parent to be named under.
 func (r *Resolved) IsRoot() bool { return r.Link != nil && r.Link.ParentLinkID == "" }
 
 // IsAlbum reports whether this is a photo album, which holds things the way a
@@ -464,9 +395,6 @@ func (s *Service) ResolvePath(ctx context.Context, dc *Context, path string) (*R
 	return nil, &errs.NotFound{Kind: "path", Ref: st.missing[0]}
 }
 
-// Located writes a destination named by its ID as the path it is at, and leaves
-// a path as it was, whether or not anything is there yet: what is put there is
-// placed by path.
 func (s *Service) Located(ctx context.Context, dc *Context, dest string) (string, error) {
 	id, ok, err := dc.linkID(dest)
 	if err != nil || !ok {
@@ -490,8 +418,6 @@ func (s *Service) Located(ctx context.Context, dc *Context, dest string) (string
 	return res.Path, nil
 }
 
-// linkID reads a path that names nothing as the ID a listing showed, full or
-// short, which is the other way an item in a tree is named.
 func (dc *Context) linkID(path string) (string, bool, error) {
 	id := strings.Trim(path, "/")
 	if dc.Expand != nil {
@@ -503,8 +429,6 @@ func (dc *Context) linkID(path string) (string, bool, error) {
 	return id, ref.Full(id) && dc.Token == "", nil
 }
 
-// resolveID opens an item named by its ID, which has to be somewhere in this
-// tree: an ID from another tree is no item here, however it fails to open.
 func (s *Service) resolveID(ctx context.Context, dc *Context, id, typed string) (*Resolved, error) {
 	res, err := s.ResolveRef(ctx, dc, id)
 	if err == nil {
@@ -523,8 +447,6 @@ func (s *Service) resolveID(ctx context.Context, dc *Context, id, typed string) 
 	return nil, &errs.NotFound{Kind: "item", Ref: typed}
 }
 
-// ResolveFile resolves a path that has to be a file, which is what a download
-// and every revision operation need and no folder can answer.
 func (s *Service) ResolveFile(ctx context.Context, dc *Context, path string) (*Resolved, error) {
 	res, err := s.ResolvePath(ctx, dc, path)
 	if err != nil {
@@ -536,28 +458,17 @@ func (s *Service) ResolveFile(ctx context.Context, dc *Context, path string) (*R
 	return res, nil
 }
 
-// stopped is where a path ran out: the deepest link that is there, the path it
-// sits at, and the components below it that are not.
 type stopped struct {
 	at      *Resolved
 	path    string
 	missing []string
 }
 
-// resolveTo walks a path as far as it goes.
-//
-// Where the walk stopped is what makes a folder creatable together with the
-// folders above it, and what lets an upload tell a destination that is not there
-// from a tree that is not there yet. Asking one ancestor at a time until one
-// answers would be the same walk, repeated.
 func (s *Service) resolveTo(ctx context.Context, dc *Context, path string) (*stopped, error) {
 	rootKR, err := dc.RootKR()
 	if err != nil {
 		return nil, err
 	}
-	// The root is an item like any other: a computer's is a folder, and one
-	// somebody shared may be a single file, so both come off the link rather than
-	// being assumed.
 	st := &stopped{
 		at: &Resolved{
 			dc: dc, LinkID: dc.RootLinkID, ParentKR: dc.ShareKR,
@@ -585,8 +496,6 @@ func (s *Service) resolveTo(ctx context.Context, dc *Context, path string) (*sto
 	return st, nil
 }
 
-// childNamed finds one named child of a folder, or nothing when the folder has
-// no such child. A name that will not decrypt is not the name being looked for.
 func (s *Service) childNamed(ctx context.Context, dc *Context, parent *Resolved, name string) (*Resolved, error) {
 	children, err := s.listRawChildren(ctx, dc, parent.Link)
 	if err != nil {
@@ -609,14 +518,6 @@ func (s *Service) childNamed(ctx context.Context, dc *Context, parent *Resolved,
 	return nil, nil
 }
 
-// ResolveRef opens a node named by the ID its listing showed rather than by a
-// path: a photo or an album, which have no path, and any file or folder in a
-// tree named that way instead of by its path.
-//
-// What wraps its name and its passphrase is the folder it is in, the tree's top,
-// or the album a photo was put into - the album holding a second, re-wrapped
-// copy of the passphrase is exactly what lets whoever the album was shared with
-// read the photos in it.
 func (s *Service) ResolveRef(ctx context.Context, dc *Context, linkID string) (*Resolved, error) {
 	root, err := s.rootResolved(dc)
 	if err != nil {
@@ -656,8 +557,6 @@ func (s *Service) ResolveRef(ctx context.Context, dc *Context, linkID string) (*
 	}, nil
 }
 
-// rootResolved is the top of a tree as a resolved node, which is where a walk
-// from a path starts and what a reference falls back to for its parent.
 func (s *Service) rootResolved(dc *Context) (*Resolved, error) {
 	rootKR, err := dc.RootKR()
 	if err != nil {
@@ -669,12 +568,6 @@ func (s *Service) rootResolved(dc *Context) (*Resolved, error) {
 	}, nil
 }
 
-// heldBy names the folder or album whose key wraps a node, and nothing at all
-// for anything sitting directly under the tree's top.
-//
-// A photo put into an album is a child of it; one that only appears in an album
-// carries the album on its own record instead, which is where a photo somebody
-// shared into an album is reached from.
 func heldBy(link *Link, rootLinkID string) string {
 	if link.ParentLinkID != "" && link.ParentLinkID != rootLinkID {
 		return link.ParentLinkID
@@ -685,7 +578,6 @@ func heldBy(link *Link, rootLinkID string) string {
 	return ""
 }
 
-// components splits a path into the names along it. The root is no name at all.
 func components(path string) []string {
 	trimmed := strings.Trim(path, "/")
 	if trimmed == "" || trimmed == "." {
@@ -699,14 +591,7 @@ func components(path string) []string {
 // batch that succeeded as a whole can still have refused some of what it named.
 const linkBatch = 50
 
-// Refused is one item that will not be acted on, and why.
-//
-// A count is a promise, so a bulk verb that was refused part of what it asked
-// for names the part rather than reporting the number it hoped for.
 type Refused struct {
-	// Name is what the caller called it, and is set where the refusal came before
-	// anything was sent and the item still had a path. Reason then finishes the
-	// sentence Name starts, because a warning is shown with nothing beside it.
 	Name   string `json:"name,omitempty"`
 	LinkID string `json:"link_id"`
 	Reason string `json:"reason"`
@@ -730,31 +615,19 @@ func (s *Service) linkBatches(ctx context.Context, linkIDs []string,
 	request func(batch []string) proton.Request) ([]Refused, error) {
 	var refused []Refused
 	for _, batch := range chunk(linkIDs, linkBatch) {
-		var r struct {
-			Responses []struct {
-				LinkID   string
-				Response struct {
-					Code  int
-					Error string
-				}
-			}
-		}
-		if err := s.C.Decode(ctx, request(batch), &r); err != nil {
+		var r proton.Answers[proton.Status]
+		req := request(batch)
+		if err := s.C.Decode(ctx, req, &r); err != nil {
 			return refused, err
 		}
-		for i, answer := range r.Responses {
-			if proton.Succeeded(answer.Response.Code) {
-				continue
+		answers, err := r.ByID(ctx, req.Path, batch)
+		if err != nil {
+			return refused, err
+		}
+		for i, answer := range answers {
+			if !answer.Accepted() {
+				refused = append(refused, Refused{LinkID: batch[i], Reason: answer.Refusal()})
 			}
-			id := answer.LinkID
-			if id == "" && i < len(batch) {
-				id = batch[i]
-			}
-			reason := answer.Response.Error
-			if reason == "" {
-				reason = "Proton did not accept it"
-			}
-			refused = append(refused, Refused{LinkID: id, Reason: reason})
 		}
 	}
 	return refused, nil
@@ -768,7 +641,6 @@ func (s *Service) getLink(ctx context.Context, shareID, linkID string) (*Link, e
 	return &r.Link, nil
 }
 
-// childrenPageSize is how many links one listing of a folder asks for.
 const childrenPageSize = 150
 
 // listRawChildren reads what a folder holds, of whichever endpoints serve the
@@ -805,13 +677,6 @@ func (s *Service) listRawChildren(ctx context.Context, dc *Context, parent *Link
 // matching API_NODES_BATCH_SIZE in Proton's Drive SDK.
 const linkDetailsBatch = 100
 
-// linkChildren reads what a folder behind a public link holds.
-//
-// A link's tree is served under the volume rather than the share, and in two
-// steps: the folder answers with the IDs of what is in it, and those are read
-// back in batches. It is the second answer that carries the address of whoever
-// uploaded each item, which is what makes a link's tree something its reader can
-// be told about rather than a list of anonymous names.
 func (s *Service) linkChildren(ctx context.Context, dc *Context, linkID string) ([]Link, error) {
 	ids, err := s.linkChildIDs(ctx, dc, linkID)
 	if err != nil {
@@ -838,10 +703,6 @@ func (s *Service) linkChildren(ctx context.Context, dc *Context, linkID string) 
 	return out, nil
 }
 
-// linkDetails reads what a public link's items are, by ID.
-//
-// It is the answer that carries the address of whoever uploaded each item and
-// the version a file holds now, neither of which the tree says anywhere else.
 func (s *Service) linkDetails(ctx context.Context, dc *Context, linkIDs []string) ([]linkDetails, error) {
 	var r struct{ Links []linkDetails }
 	if err := s.C.Decode(ctx, proton.Request{
@@ -854,9 +715,7 @@ func (s *Service) linkDetails(ctx context.Context, dc *Context, linkIDs []string
 	return r.Links, nil
 }
 
-// linkChildIDs names what is in a folder behind a public link, a page at a time.
 func (s *Service) linkChildIDs(ctx context.Context, dc *Context, linkID string) ([]string, error) {
-	// The endpoint hands back the anchor its next answer starts from.
 	anchor := ""
 	return proton.All(ctx, func(ctx context.Context, _ int) ([]string, bool, error) {
 		req := proton.Request{
@@ -879,8 +738,6 @@ func (s *Service) linkChildIDs(ctx context.Context, dc *Context, linkID string) 
 	})
 }
 
-// linkDetails is what one item behind a public link is answered as: the item,
-// and whichever of the two shapes it takes.
 type linkDetails struct {
 	Link struct {
 		LinkID                  string
@@ -912,8 +769,6 @@ type linkDetails struct {
 	Sharing *struct{ ShareID, ShareURLID string }
 }
 
-// link is the record the rest of Drive reads, and nothing at all for a file no
-// upload ever finished: a draft holds no version to read, name or count.
 func (d linkDetails) link() (Link, bool) {
 	l := Link{
 		LinkID: d.Link.LinkID, ParentLinkID: d.Link.ParentLinkID, Type: d.Link.Type,
@@ -930,8 +785,6 @@ func (d linkDetails) link() (Link, bool) {
 		l.FolderProperties = &FolderProperties{NodeHashKey: d.Folder.NodeHashKey}
 		l.XAttr = d.Folder.XAttr
 	case d.File == nil:
-		// Anything else is listed as what it says it is. Nothing goes missing that
-		// way, and what cannot be done with it is refused where it is asked for.
 	case d.File.ActiveRevision == nil:
 		return Link{}, false
 	default:

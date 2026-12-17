@@ -1,6 +1,7 @@
 package drive
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,7 +16,7 @@ func TestAFileInTheCopyStaysFollowsOrIsOwed(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	l, err := c.Ledger(export.AppDrive)
+	l, err := c.Ledger(context.Background(), export.AppDrive)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +62,7 @@ func TestAFileRenamedAndChangedLeavesNoCopyBehind(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	l, err := c.Ledger(export.AppDrive)
+	l, err := c.Ledger(context.Background(), export.AppDrive)
 	if err != nil {
 		t.Fatal(err)
 	}

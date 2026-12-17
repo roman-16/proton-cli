@@ -229,7 +229,7 @@ func TestAccountKeysImportAndDelete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("generate a key: %v", err)
 	}
-	locked, err := pgphelper.PGP.LockKey(key, []byte("the file's passphrase"))
+	locked, err := pgphelper.LockKey(key, []byte("the file's passphrase"))
 	if err != nil {
 		t.Fatalf("lock the key: %v", err)
 	}

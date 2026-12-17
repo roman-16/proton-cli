@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
-
 	"github.com/roman-16/proton-cli/internal/account/keys"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/proton"
@@ -171,7 +170,7 @@ func addressKeyRing(t *testing.T) *pgp.KeyRing {
 // packet is joined to.
 func directoryEntryFor(t *testing.T, id, country, code, language, languageCode string) (directoryEntry, []byte) {
 	t.Helper()
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		t.Fatalf("session key: %v", err)
 	}

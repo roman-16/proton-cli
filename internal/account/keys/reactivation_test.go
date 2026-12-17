@@ -353,11 +353,13 @@ func TestReactivateWithARecoveryFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("serialize the key that was locked: %v", err)
 	}
-	enc, err := pgphelper.PGP.Encryption().Password([]byte(secret)).New()
-	if err != nil {
-		t.Fatalf("make a recovery file: %v", err)
-	}
-	message, err := enc.Encrypt(binary)
+	message, err := pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+		enc, err := h.Encryption().Password([]byte(secret)).New()
+		if err != nil {
+			return nil, err
+		}
+		return enc.Encrypt(binary)
+	})
 	if err != nil {
 		t.Fatalf("make a recovery file: %v", err)
 	}

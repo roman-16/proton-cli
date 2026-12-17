@@ -112,7 +112,7 @@ func TestNowKeepsThisMachinesClockWhenAnAnswerIsUndated(t *testing.T) {
 }
 
 func TestRetryDelayPrefersTheServersAnswer(t *testing.T) {
-	got := retryDelay("3", 1)
+	got := retryDelay("3", time.Now(), 1)
 	if got != 3*time.Second {
 		t.Errorf("delay = %v, want the Retry-After the server named", got)
 	}
@@ -123,7 +123,7 @@ func TestRetryDelayBacksOffWithJitterWhenTheServerNamesNothing(t *testing.T) {
 	for attempt := 1; attempt <= 6; attempt++ {
 		floor := min(backoffFloor<<(attempt-1), backoffCeiling)
 		for range 20 {
-			got := retryDelay("", attempt)
+			got := retryDelay("", time.Now(), attempt)
 			if got < floor/2 || got > floor {
 				t.Fatalf("attempt %d delay = %v, want between %v and %v", attempt, got, floor/2, floor)
 			}
@@ -922,5 +922,94 @@ func TestA401WithProtonsOwnCodeIsAnAnswerRatherThanAStaleSession(t *testing.T) {
 	}
 	if asked != 1 {
 		t.Errorf("the request was made %d times, want once", asked)
+	}
+}
+
+func TestRetryAfterHoldsToItsCeiling(t *testing.T) {
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		header string
+		want   time.Duration
+		ok     bool
+	}{
+		{"3", 3 * time.Second, true},
+		{"99999999999999999", 30 * time.Second, true},
+		{"-1", 0, false},
+		{"", 0, false},
+		{"soon", 0, false},
+		{now.Add(10 * time.Second).Format(http.TimeFormat), 10 * time.Second, true},
+		{now.Add(-time.Hour).Format(http.TimeFormat), 0, false},
+		{now.Add(time.Hour).Format(http.TimeFormat), 30 * time.Second, true},
+	}
+	for _, tc := range cases {
+		got, ok := RetryAfter(tc.header, now, 30*time.Second)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("RetryAfter(%q) = %v, %v; want %v, %v", tc.header, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestAChangeThatReachedProtonAndFailedIsUnconfirmed(t *testing.T) {
+	shrinkBackoff(t)
+	cases := []struct {
+		name    string
+		handler http.HandlerFunc
+		want    bool
+	}{
+		{"a server error", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadGateway)
+		}, true},
+		{"a dropped connection", func(w http.ResponseWriter, _ *http.Request) {
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+		}, true},
+		{"a refusal", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = w.Write([]byte(`{"Code":2001,"Error":"no"}`))
+		}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(tc.handler)
+			t.Cleanup(srv.Close)
+			c := New(Options{BaseURL: srv.URL})
+			_, err := c.Do(context.Background(), Request{Method: "POST", Path: "/send"})
+			var unconfirmed *Unconfirmed
+			if got := errors.As(err, &unconfirmed); got != tc.want {
+				t.Fatalf("unconfirmed = %v, want %v (err %v)", got, tc.want, err)
+			}
+			var coder errs.ExitCoder
+			if tc.want && (!errors.As(err, &coder) || coder.ExitCode() != errs.ExitUnconfirmed) {
+				t.Errorf("err %v does not exit %d", err, errs.ExitUnconfirmed)
+			}
+		})
+	}
+}
+
+func TestARequestThatNeverLeftIsNotUnconfirmed(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	url := srv.URL
+	srv.Close()
+	c := New(Options{BaseURL: url})
+	_, err := c.Do(context.Background(), Request{Method: "POST", Path: "/send"})
+	var unconfirmed *Unconfirmed
+	if err == nil || errors.As(err, &unconfirmed) {
+		t.Fatalf("err = %v, want a network error that is not unconfirmed", err)
+	}
+}
+
+func TestARepeatableRequestThatFailedIsNotUnconfirmed(t *testing.T) {
+	shrinkBackoff(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	t.Cleanup(srv.Close)
+	c := New(Options{BaseURL: srv.URL})
+	_, err := c.Do(context.Background(), Request{Method: "GET", Path: "/list"})
+	var unconfirmed *Unconfirmed
+	if err == nil || errors.As(err, &unconfirmed) {
+		t.Fatalf("err = %v, want a server error that is not unconfirmed", err)
 	}
 }

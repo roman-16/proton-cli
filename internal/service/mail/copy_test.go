@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -32,7 +33,7 @@ func openCopy(t *testing.T) (*export.Copy, *export.Ledger) {
 		t.Fatal(err)
 	}
 	t.Cleanup(c.Close)
-	l, err := c.Ledger(export.AppMail)
+	l, err := c.Ledger(context.Background(), export.AppMail)
 	if err != nil {
 		t.Fatal(err)
 	}

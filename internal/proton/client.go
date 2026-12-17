@@ -10,10 +10,12 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/profile"
@@ -380,6 +382,11 @@ func (r *Response) retryAfter() string {
 }
 
 func (c *Client) Do(ctx context.Context, req Request) (*Response, error) {
+	resp, err := c.do(ctx, req)
+	return resp, unconfirmed(req, err)
+}
+
+func (c *Client) do(ctx context.Context, req Request) (*Response, error) {
 	if err := c.guardRefuses(req); err != nil {
 		return nil, err
 	}
@@ -481,7 +488,7 @@ func (c *Client) send(ctx context.Context, req Request) (*Response, error) {
 			!used.nobody() && renewals < sessionRenewals {
 			renewals++
 			if rerr := c.renew(ctx, used); rerr != nil {
-				return resp, rerr
+				return resp, renewalFailed{rerr}
 			}
 			continue
 		}
@@ -511,7 +518,7 @@ func (c *Client) retrying(ctx context.Context, req Request, once func() (*Respon
 		if !again || pause.over(attempt, time.Since(started)) {
 			return resp, err
 		}
-		delay := retryDelay(resp.retryAfter(), attempt)
+		delay := retryDelay(resp.retryAfter(), c.Now(), attempt)
 		switch {
 		case err != nil:
 			c.log.Warn(waiting(pause.reason, delay), "method", req.Method, "path", req.Path,
@@ -704,7 +711,11 @@ func (c *Client) doOnce(ctx context.Context, req Request) (*Response, error) {
 		return nil, err
 	}
 
-	r, err := http.NewRequestWithContext(ctx, strings.ToUpper(req.Method), u, body)
+	var reached atomic.Bool
+	traced := httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		WroteRequest: func(info httptrace.WroteRequestInfo) { reached.Store(info.Err == nil) },
+	})
+	r, err := http.NewRequestWithContext(traced, strings.ToUpper(req.Method), u, body)
 	if err != nil {
 		return nil, err
 	}
@@ -733,8 +744,8 @@ func (c *Client) doOnce(ctx context.Context, req Request) (*Response, error) {
 	if err != nil {
 		c.log.Debug("api request failed",
 			"method", req.Method, "path", req.Path, "error", err,
-			"duration_ms", time.Since(start).Milliseconds())
-		return nil, &NetworkError{Err: err}
+			"reached", reached.Load(), "duration_ms", time.Since(start).Milliseconds())
+		return nil, &NetworkError{Err: err, Reached: reached.Load()}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	buf, err := io.ReadAll(resp.Body)
@@ -798,8 +809,8 @@ func encodeBody(b any) (io.Reader, error) {
 	}
 }
 
-func retryDelay(retryAfter string, attempt int) time.Duration {
-	if d, ok := namedDelay(retryAfter); ok {
+func retryDelay(retryAfter string, now time.Time, attempt int) time.Duration {
+	if d, ok := RetryAfter(retryAfter, now, maxRetryAfter); ok {
 		return d
 	}
 	d := backoffFloor
@@ -812,19 +823,29 @@ func retryDelay(retryAfter string, attempt int) time.Duration {
 	return d/2 + time.Duration(rand.Int64N(int64(d/2)+1))
 }
 
-func namedDelay(retryAfter string) (time.Duration, bool) {
-	if retryAfter == "" {
+func RetryAfter(header string, now time.Time, ceiling time.Duration) (time.Duration, bool) {
+	header = strings.TrimSpace(header)
+	if header == "" {
 		return 0, false
 	}
-	secs, err := strconv.Atoi(strings.TrimSpace(retryAfter))
-	if err != nil || secs < 0 {
+	if secs, err := strconv.ParseInt(header, 10, 64); err == nil {
+		if secs < 0 {
+			return 0, false
+		}
+		if secs >= int64(ceiling/time.Second) {
+			return ceiling, true
+		}
+		return time.Duration(secs) * time.Second, true
+	}
+	at, err := http.ParseTime(header)
+	if err != nil {
 		return 0, false
 	}
-	d := time.Duration(secs) * time.Second
-	if d > maxRetryAfter {
-		d = maxRetryAfter
+	wait := at.Sub(now)
+	if wait <= 0 {
+		return 0, false
 	}
-	return d, true
+	return min(wait, ceiling), true
 }
 
 // refreshAuth exchanges the refresh token for a new pair.

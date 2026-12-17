@@ -143,18 +143,25 @@ func TestSweepRemovesWhatAnInterruptedPayloadLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = left.Close()
-	kept := filepath.Join(dir, "a", "kept.txt")
-	if err := os.WriteFile(kept, []byte("x"), 0o600); err != nil {
-		t.Fatal(err)
+	var kept []string
+	for _, name := range []string{"kept.txt", ".proton-cli-123", ".proton-cli-notes", SafeName(".proton-cli  9")} {
+		path := filepath.Join(dir, "a", name)
+		if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		kept = append(kept, path)
 	}
-	if err := Sweep(dir); err != nil {
-		t.Fatal(err)
+	removed, err := Sweep(dir)
+	if err != nil || removed != 1 {
+		t.Fatalf("removed %d (%v), want the one unfinished payload", removed, err)
 	}
 	if Exists(left.Name()) {
 		t.Error("the unfinished payload is still there")
 	}
-	if !Exists(kept) {
-		t.Error("a finished file was swept")
+	for _, path := range kept {
+		if !Exists(path) {
+			t.Errorf("%s was swept", filepath.Base(path))
+		}
 	}
 }
 

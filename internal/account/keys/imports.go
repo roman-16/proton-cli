@@ -9,6 +9,7 @@ import (
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
+	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
 )
@@ -25,21 +26,13 @@ import (
 // address as a key it reads with, or the one it writes with when it has no
 // other.
 
-// Offered is one private key a file brought, opened.
 type Offered struct {
-	Key *pgp.Key
-	// Source is what the key was read from, as it was named on the command line.
+	Key    *pgp.Key
 	Source string
 }
 
-// PassphraseRefused is a locked key the passphrase given did not open. It is a
-// refusal of its own because one passphrase serves a whole run, which is worth
-// saying when the run read more than one file.
 type PassphraseRefused struct{ *errs.Problem }
 
-// ReadKeys is the private keys a file holds, opened. ask hands over the
-// passphrase the first time a locked key needs one; a file whose keys are not
-// locked asks for nothing.
 func ReadKeys(data []byte, source string, ask func() (string, error)) ([]Offered, error) {
 	entities, err := readEntities(data)
 	if err != nil || len(entities) == 0 {
@@ -68,10 +61,10 @@ func ReadKeys(data []byte, source string, ask func() (string, error)) ([]Offered
 					"The key in %s did not open with that passphrase. Nothing was imported.", source)}
 			}
 		}
-		if sound, err := key.Check(); err != nil || !sound {
+		if !keySound(key) {
 			return nil, errs.Problemf("The key in %s is damaged: its public and private halves do not match.", source)
 		}
-		if !key.CanEncrypt(time.Now().Unix()) {
+		if !pgphelper.Inspect(func() bool { return key.CanEncrypt(time.Now().Unix()) }) {
 			return nil, errs.Problemf("The key in %s cannot encrypt, which a key of an address has to.", source)
 		}
 		out = append(out, Offered{Key: key, Source: source})
@@ -83,8 +76,6 @@ func ReadKeys(data []byte, source string, ask func() (string, error)) ([]Offered
 	return out, nil
 }
 
-// readEntities reads every key a file holds, whether it is armoured - one block
-// or several, one after the other - or the bare packets.
 func readEntities(data []byte) (openpgp.EntityList, error) {
 	marker := []byte("-----BEGIN PGP ")
 	at := bytes.Index(data, marker)
@@ -114,7 +105,6 @@ func readEntities(data []byte) (openpgp.EntityList, error) {
 	return out, nil
 }
 
-// Arrival is one key an import brings to an address.
 type Arrival struct {
 	Key    *pgp.Key
 	Source string
@@ -123,9 +113,6 @@ type Arrival struct {
 	Returning *Key
 }
 
-// Arrivals sorts what files brought to an address before anything is sent: a
-// key the address already uses is refused, one it holds locked comes back, and
-// the rest are new. A key offered twice arrives once.
 func (u *Unlocked) Arrivals(addressID string, offered []Offered) ([]Arrival, error) {
 	if err := u.Manages(); err != nil {
 		return nil, err
@@ -267,4 +254,11 @@ func (u *Unlocked) withUserIDsOf(record Key, key *pgp.Key, email string) (*pgp.K
 		return nil, fmt.Errorf("address the returning key: %w", err)
 	}
 	return pgp.NewKeyFromEntity(entity)
+}
+
+func keySound(key *pgp.Key) bool {
+	return pgphelper.Inspect(func() bool {
+		sound, err := key.Check()
+		return err == nil && sound
+	})
 }

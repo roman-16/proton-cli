@@ -109,31 +109,61 @@ func TestValidateRejectsImpossibleCombinations(t *testing.T) {
 	})
 }
 
-func TestDirCreatesTheDestination(t *testing.T) {
+func TestDirCreatesNothing(t *testing.T) {
 	nested := filepath.Join(t.TempDir(), "pics", "2026")
-	d := &Destination{destDir: nested}
-
-	got, err := d.Dir()
-	if err != nil {
-		t.Fatalf("Dir: %v", err)
-	}
-	if got != nested {
+	if got := (&Destination{destDir: nested}).Dir(); got != nested {
 		t.Errorf("got %q want %q", got, nested)
 	}
-	if fi, err := os.Stat(nested); err != nil || !fi.IsDir() {
-		t.Errorf("%s was not created: %v", nested, err)
-	}
-	if _, err := os.CreateTemp(got, ".probe-*"); err != nil {
-		t.Errorf("a temporary file cannot be opened there: %v", err)
+	if _, err := os.Stat(nested); !os.IsNotExist(err) {
+		t.Errorf("%s was created before anything was written: %v", nested, err)
 	}
 }
 
-func TestDirRefusesAPathThatIsAFile(t *testing.T) {
+func TestValidateRefusesADirectoryThatIsAFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "not-a-dir")
 	write(t, path, "x")
-
-	if _, err := (&Destination{destDir: path}).Dir(); err == nil {
+	if err := (&Destination{destDir: path}).Validate(false); err == nil {
 		t.Fatal("want an error for a destination that is a file")
+	}
+}
+
+func TestTwoItemsWithOneNameAreBothKept(t *testing.T) {
+	for _, force := range []bool{false, true} {
+		dir := t.TempDir()
+		d := &Destination{destDir: dir, force: force}
+		first, err := d.Write(nil, "report.pdf", []byte("one"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		second, err := d.Write(nil, "Report.pdf", []byte("two"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if first == second || filepath.Base(second) != "Report (2).pdf" {
+			t.Errorf("force %v wrote %s and %s, want the second beside the first", force, first, second)
+		}
+	}
+}
+
+func TestForceStillReplacesWhatWasThereBefore(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "report.pdf"), "old")
+	d := &Destination{destDir: dir, force: true}
+	got, err := d.Write(nil, "report.pdf", []byte("new"))
+	if err != nil || filepath.Base(got) != "report.pdf" {
+		t.Errorf("wrote %s (%v), want the existing file replaced", got, err)
+	}
+}
+
+func TestWhereClaimsNothing(t *testing.T) {
+	d := &Destination{destDir: t.TempDir()}
+	planned, err := d.Where("a.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := d.Write(nil, "a.txt", []byte("x"))
+	if err != nil || written != planned {
+		t.Errorf("planned %s, wrote %s (%v)", planned, written, err)
 	}
 }
 

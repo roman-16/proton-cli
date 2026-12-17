@@ -263,6 +263,9 @@ func watchCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if c.App.DryRun {
+				return preview(c, parts)
+			}
 			lock, err := claim(c)
 			if err != nil {
 				return err
@@ -289,9 +292,6 @@ type change struct {
 
 const pollEvery = 30 * time.Second
 
-// follow keeps each app's index current on a clock of its own, so a slow catch-up
-// in one - a mailbox's bodies arriving after a rebuild - holds none of the others
-// back.
 func follow(c *kit.Invocation, parts []search.Part, emit func(change) error) error {
 	sessions := make([]search.Session, 0, len(parts))
 	for _, part := range parts {
@@ -401,8 +401,13 @@ func deleteCmd() *cobra.Command {
 				Name:   onlyApp(gone),
 				Detail: "(" + units.Size(size(gone)) + ")",
 			}, func() error {
+				lock, err := claim(c)
+				if err != nil {
+					return err
+				}
+				defer lock.Release()
 				for _, index := range gone {
-					if err := c.App.Index.Delete(index.App); err != nil {
+					if err := c.App.Index.Delete(lock, index.App); err != nil {
 						return err
 					}
 				}

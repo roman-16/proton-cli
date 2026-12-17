@@ -29,6 +29,8 @@ proton asks in two cases: before it removes something it cannot put back, and be
 | `trash` | acts | asks |
 | everything else | acts | acts |
 
+`calendar events update` also asks when it would drop changes made to single occurrences of a series.
+
 The question shows the things themselves, never just a count:
 
 ```console

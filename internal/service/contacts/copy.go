@@ -36,7 +36,7 @@ func (p copyPart) Holds(ctx context.Context) ([]export.Held, error) {
 }
 
 func (p copyPart) Run(ctx context.Context, c *export.Copy, sink progress.Sink) (res export.Result, err error) {
-	ledger, err := c.Ledger(export.AppContacts)
+	ledger, err := c.Ledger(ctx, export.AppContacts)
 	if err != nil {
 		return res, err
 	}

@@ -111,9 +111,10 @@ The message says what happened and what to try; the code is what a script reads.
 | `6` | Refused by your [confirmation policy](confirmations.md#deny) | Change the policy; nothing about the command was wrong |
 | `7` | A bug in proton | [Report it](../help/troubleshooting.md#reporting-a-bug). Nothing you typed caused it |
 | `8` | Not supported yet | See [What it can't do](../help/limits.md) |
+| `9` | It may or may not have happened | Check before trying again |
 | `130` | Cancelled with Ctrl+C | |
 
-For a scheduled job the difference between `2` and `5` is the one that matters: `2` means fix the credential, `5` means come back later. Retrying never helps with `6` or `8`.
+For a scheduled job the difference between `2` and `5` is the one that matters: `2` means fix the credential, `5` means come back later. Retrying never helps with `6` or `8`. After `9`, look for the change first: a sent message in Sent, a created event in the calendar. Running the command again can do it twice.
 
 ## JSON and YAML
 

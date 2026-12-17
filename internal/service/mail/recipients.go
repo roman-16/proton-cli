@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
+	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/vcard"
-	"time"
 )
 
 // Proton send-package types (PACKAGE_TYPE). A package's Type is the union of
@@ -26,14 +27,11 @@ const (
 const (
 	mimeTypeMultipart = "multipart/mixed"
 
-	// keyFlagEmailNoEncrypt (KEY_FLAG.FLAG_EMAIL_NO_ENCRYPT) marks a key that
-	// cannot be used to encrypt mail (external address, e2ee-disabled, etc.).
 	keyFlagEmailNoEncrypt = 4
 	// apiKeySourceProton (API_KEY_SOURCE.PROTON) marks an internal Proton key;
 	// any other source (WKD, KOO) is an external key.
 	apiKeySourceProton = 0
 
-	// signEnabled is MailSettings.Sign turned on.
 	signEnabled = 1
 
 	// defaultEOExpirationSeconds mirrors DEFAULT_EO_EXPIRATION_DAYS (28 days):
@@ -41,10 +39,6 @@ const (
 	defaultEOExpirationSeconds = 28 * 24 * 60 * 60
 )
 
-// ContactSettings is what a recipient's contact says about mail sent to the
-// address. Encrypt is about the pinned keys when there are any, and about the
-// keys the address's provider publishes when there are none; a nil Encrypt
-// means yes, and a nil Sign follows the account.
 type ContactSettings struct {
 	Keys              []string
 	Encrypt           *bool
@@ -52,8 +46,7 @@ type ContactSettings struct {
 	Scheme            string
 	PlainText         bool
 	SignatureVerified bool
-	// Unknown says the contact exists and what it holds could not be read.
-	Unknown bool
+	Unknown           bool
 }
 
 // Destination is what an address is before any contact says anything about it:
@@ -70,7 +63,6 @@ type SendDefaults struct {
 	Inline bool
 }
 
-// Preferences is how mail to one address goes out.
 type Preferences struct {
 	Encrypt   bool
 	Sign      bool
@@ -122,9 +114,6 @@ type keysAllResponse struct {
 	ProtonMX   bool
 }
 
-// plannedRecipient is one recipient's part of a send: the sub-package type,
-// whether a cleartext copy is signed, which of the message's bodies it gets,
-// and the key its copy is encrypted to.
 type plannedRecipient struct {
 	email      string
 	kind       int
@@ -171,7 +160,6 @@ func (s *Service) keysFor(ctx context.Context, email string) (keysAllResponse, e
 // email-settings editor reads as an address outside Proton with none.
 var noKeysCodes = map[int]bool{33101: true, 33102: true, 33103: true}
 
-// Destination says what an address is.
 func (s *Service) Destination(ctx context.Context, email string) (Destination, error) {
 	resp, err := s.keysFor(ctx, email)
 	var apiErr *proton.APIError
@@ -189,7 +177,6 @@ func (s *Service) Destination(ctx context.Context, email string) (Destination, e
 	return d, nil
 }
 
-// SendDefaults reads the account's sign and pgp-scheme settings.
 func (s *Service) SendDefaults(ctx context.Context) (SendDefaults, error) {
 	set, err := s.settings(ctx)
 	if err != nil {
@@ -250,8 +237,6 @@ func (s *Service) planRecipient(ctx context.Context, email, eoPassword string, c
 	return p, nil
 }
 
-// planRecipients plans every recipient of a message once, reporting whether any
-// of them is sent a password-protected copy.
 func (s *Service) planRecipients(ctx context.Context, c Content, del Delivery) (plans []plannedRecipient, hasEO bool, err error) {
 	defaults, err := s.SendDefaults(ctx)
 	if err != nil {
@@ -272,7 +257,7 @@ func (s *Service) planRecipients(ctx context.Context, c Content, del Delivery) (
 // encryption-capable and neither expired nor revoked.
 func validForSending(key *pgp.Key) bool {
 	now := time.Now().Unix()
-	return key.CanEncrypt(now) && !key.IsExpired(now) && !key.IsRevoked(now)
+	return pgphelper.Inspect(func() bool { return key.CanEncrypt(now) && !key.IsExpired(now) && !key.IsRevoked(now) })
 }
 
 // pinnedSendKey picks the key mail to a recipient whose contact pins keys is
@@ -281,10 +266,6 @@ func validForSending(key *pgp.Key) bool {
 // be among the pinned ones, and the pinned copy is used; otherwise the first
 // pinned key that can encrypt is.
 func pinnedSendKey(ctx context.Context, email, apiArmored string, cs ContactSettings) (string, error) {
-	// The three refusals below are about keys this account chose to pin, so each
-	// one is something the person sending can put right and none of them is a
-	// fault in this CLI. Saying so is what keeps them off the exit code that
-	// means "report this".
 	if !cs.SignatureVerified {
 		return "", errs.Problemf(
 			"The contact signature for %s could not be verified, so the key it trusts is not used.", email).

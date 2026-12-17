@@ -61,6 +61,8 @@ func TestMailDraftsCreateDryRunCreatesNothing(t *testing.T) {
 	_, stderr := runOKStderr(t, "--dry-run", "mail", "drafts", "create",
 		"--to", selfEmail(), "--subject", subject, "--body", "x")
 	assertContains(t, stderr, "Dry run")
+	assertContains(t, stderr, "ADDRESS")
+	assertContains(t, stderr, selfEmail())
 	if messageIDInFolder("drafts", subject) != "" {
 		t.Error("--dry-run created a draft")
 	}
@@ -191,6 +193,7 @@ func TestMailMessagesReplyDryRun(t *testing.T) {
 		"--body", "x", "--", msgID)
 	assertContains(t, stderr, "would send message")
 	assertContains(t, stderr, "Re: ")
+	assertContains(t, stderr, "FIELD")
 }
 
 func TestMailMessagesForwardCarriesAttachmentsToTheAltAccount(t *testing.T) {

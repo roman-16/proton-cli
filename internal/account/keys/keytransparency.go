@@ -15,6 +15,7 @@ import (
 	"github.com/ProtonMail/gopenpgp/v3/constants"
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
+	"github.com/roman-16/proton-cli/internal/mailaddr"
 	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/skip"
 )
@@ -39,21 +40,18 @@ import (
 // (packages/key-transparency/lib/constants/constants.ts).
 const verifiedEpochContext = "key-transparency.verified-epoch.1"
 
-// pastList is one list an address published, as Key Transparency keeps it.
 type pastList struct {
 	Data      string
 	Signature string
 	Revision  int
 }
 
-// resignHistory signs the address's earlier lists again with current, wherever
-// former signed them.
 func (u *Unlocked) resignHistory(ctx context.Context, c proton.Doer, addr Address, former, current []*pgp.Key) {
 	after := u.verifiedRevision(ctx, c, addr)
 	var r struct{ SignedKeyLists []pastList }
 	if err := c.Decode(ctx, proton.Request{
 		Method: "GET", Path: "/core/v4/keys/signedkeylists",
-		Query: proton.Query("AfterRevision", strconv.Itoa(after), "Identifier", canonicalEmail(addr.Email)),
+		Query: proton.Query("AfterRevision", strconv.Itoa(after), "Identifier", mailaddr.Internal(addr.Email)),
 	}, &r); err != nil {
 		// Recorded and not counted: the change this follows has been made, and
 		// the earlier lists keep the signatures they had.
@@ -70,7 +68,11 @@ func (u *Unlocked) resignHistory(ctx context.Context, c proton.Doer, addr Addres
 		if list.Data == "" || list.Signature == "" {
 			continue
 		}
-		signed, ok := signedAt(signers, list)
+		at := pgphelper.Inspect(func() pastSigning {
+			signed, ok := signedAt(signers, list)
+			return pastSigning{signed, ok}
+		})
+		signed, ok := at.when, at.ok
 		if !ok || createdAfter(current, signed) {
 			continue
 		}
@@ -94,8 +96,6 @@ func (u *Unlocked) resignHistory(ctx context.Context, c proton.Doer, addr Addres
 		"ref", addr.ID, "count", len(r.SignedKeyLists), "keys_resigned", resigned)
 }
 
-// verifiedRevision is the revision of the address's list the account last
-// verified, or none when the account has verified nothing it can vouch for.
 func (u *Unlocked) verifiedRevision(ctx context.Context, c proton.Doer, addr Address) int {
 	var r struct{ Data, Signature string }
 	if err := c.Decode(ctx, proton.Request{
@@ -124,10 +124,11 @@ func (u *Unlocked) verifiedRevision(ctx context.Context, c proton.Doer, addr Add
 	return epoch.Revision
 }
 
-// signedAt is when one of signers signed a list, if one of them did.
-//
-// The check is of the signature and not of when it was made: a list from years
-// ago was signed by a key valid then, which is all that is being asked.
+type pastSigning struct {
+	when time.Time
+	ok   bool
+}
+
 func signedAt(signers openpgp.EntityList, list pastList) (time.Time, bool) {
 	signature, err := armor.Unarmor(list.Signature)
 	if err != nil {
@@ -145,8 +146,6 @@ func signedAt(signers openpgp.EntityList, list pastList) (time.Time, bool) {
 	return sig.CreationTime, true
 }
 
-// createdAfter reports whether any of the keys was made after a moment, which
-// makes it unable to sign as of then.
 func createdAfter(keys []*pgp.Key, moment time.Time) bool {
 	for _, k := range keys {
 		if k.GetEntity().PrimaryKey.CreationTime.After(moment) {
@@ -154,18 +153,4 @@ func createdAfter(keys []*pgp.Key, moment time.Time) bool {
 		}
 	}
 	return false
-}
-
-// canonicalEmail is an address as Key Transparency files it: the plus alias
-// dropped, and dots, dashes and underscores taken out of the local part. Mirrors
-// canonicalizeInternalEmail in WebClients (packages/shared/lib/helpers/email.ts).
-func canonicalEmail(email string) string {
-	at := strings.LastIndex(email, "@")
-	if at < 0 {
-		return strings.ToLower(email)
-	}
-	local, domain := email[:at], email[at+1:]
-	local, _, _ = strings.Cut(local, "+")
-	local = strings.NewReplacer(".", "", "-", "", "_", "").Replace(local)
-	return strings.ToLower(local) + "@" + strings.ToLower(domain)
 }

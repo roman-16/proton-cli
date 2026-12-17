@@ -742,6 +742,7 @@ func TestCommandsThatRunSignedOutAreDeclared(t *testing.T) {
 	want := []string{
 		"proton account login",
 		"proton index delete",
+		"proton report",
 		"proton uninstall",
 		"proton update",
 	}
@@ -1519,4 +1520,68 @@ func selectorName(e ast.Expr) string {
 		return ""
 	}
 	return pkg.Name + "." + sel.Sel.Name
+}
+
+var keyTouching = map[string]bool{
+	"CanEncrypt": true, "IsExpired": true, "IsRevoked": true,
+	"DetachSign": true, "DetachSignWithParams": true, "DetachSignText": true,
+	"Check": true, "PrimaryIdentity": true, "NewForwardingEntity": true,
+}
+
+func TestKeysAreUsedOneAtATime(t *testing.T) {
+	fset := token.NewFileSet()
+	err := filepath.WalkDir("..", func(p string, d os.DirEntry, err error) error {
+		switch {
+		case err != nil || d.IsDir():
+			return err
+		case !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go"):
+			return nil
+		case strings.HasPrefix(filepath.ToSlash(p), "../crypto/pgp/"):
+			return nil
+		}
+		file, perr := parser.ParseFile(fset, p, nil, parser.SkipObjectResolution)
+		if perr != nil {
+			t.Fatalf("parse %s: %v", p, perr)
+		}
+		for _, call := range keyUseOutsideTheLock(file) {
+			t.Errorf("%s:%d: a key is used outside internal/crypto/pgp's lock; "+
+				"go through a pgp function, or pgp.Inspect", filepath.ToSlash(p), fset.Position(call.Pos()).Line)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk: %v", err)
+	}
+}
+
+func keyUseOutsideTheLock(file *ast.File) []*ast.CallExpr {
+	var out []*ast.CallExpr
+	var walk func(n ast.Node, held bool)
+	walk = func(n ast.Node, held bool) {
+		ast.Inspect(n, func(child ast.Node) bool {
+			if child == n {
+				return true
+			}
+			call, ok := child.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			sel, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			if sel.Sel.Name == "Inspect" || sel.Sel.Name == "Use" {
+				for _, arg := range call.Args {
+					walk(arg, true)
+				}
+				return false
+			}
+			if keyTouching[sel.Sel.Name] && !held && (sel.Sel.Name != "Check" || len(call.Args) == 0) {
+				out = append(out, call)
+			}
+			return true
+		})
+	}
+	walk(file, false)
+	return out
 }

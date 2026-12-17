@@ -203,7 +203,7 @@ func lockedKey(t *testing.T, name, passphrase string) string {
 	if err != nil {
 		t.Fatalf("generate %s key: %v", name, err)
 	}
-	locked, err := pgphelper.PGP.LockKey(key, []byte(passphrase))
+	locked, err := pgphelper.LockKey(key, []byte(passphrase))
 	if err != nil {
 		t.Fatalf("lock %s key: %v", name, err)
 	}
@@ -709,7 +709,7 @@ func postQuantumKey(t *testing.T, name, passphrase string) string {
 	if err != nil {
 		t.Fatalf("parse %s: %v", name, err)
 	}
-	locked, err := pgphelper.PGP.LockKey(key, []byte(passphrase))
+	locked, err := pgphelper.LockKey(key, []byte(passphrase))
 	if err != nil {
 		t.Fatalf("lock %s: %v", name, err)
 	}

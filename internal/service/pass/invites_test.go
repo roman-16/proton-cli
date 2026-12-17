@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
-
 	"github.com/roman-16/proton-cli/internal/account/keys"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
 	"github.com/roman-16/proton-cli/internal/proton"
@@ -59,12 +58,14 @@ func offer(t *testing.T, invited, signer *pgp.KeyRing, context string) string {
 	if context == "" {
 		sealed, err = pgphelper.EncryptBinary(publicRing(t, invited), signer, vaultKey())
 	} else {
-		var enc pgp.PGPEncryption
-		enc, err = pgphelper.PGP.Encryption().Recipients(publicRing(t, invited)).SigningKeys(signer).
-			SigningContext(pgp.NewSigningContext(context, true)).New()
-		if err == nil {
-			sealed, err = enc.Encrypt(vaultKey())
-		}
+		sealed, err = pgphelper.Use(func(h *pgp.PGPHandle) (*pgp.PGPMessage, error) {
+			enc, err := h.Encryption().Recipients(publicRing(t, invited)).SigningKeys(signer).
+				SigningContext(pgp.NewSigningContext(context, true)).New()
+			if err != nil {
+				return nil, err
+			}
+			return enc.Encrypt(vaultKey())
+		})
 	}
 	if err != nil {
 		t.Fatalf("seal the offer: %v", err)

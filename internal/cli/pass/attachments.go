@@ -4,21 +4,13 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/spf13/cobra"
-
 	"github.com/roman-16/proton-cli/internal/cli/kit"
 	"github.com/roman-16/proton-cli/internal/progress"
 	passsvc "github.com/roman-16/proton-cli/internal/service/pass"
 	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/roman-16/proton-cli/internal/units"
+	"github.com/spf13/cobra"
 )
-
-// Files hang off the item that holds them, so the tree is `items attachments` -
-// the same shape, and the same words, as a message's attachments in Mail.
-//
-// Putting a file on an item and taking one off are edits of the item, so they
-// are `items create --attach` and `items update --attach/--detach`. What is here
-// is everything else: reading them, renaming one, and bringing one back.
 
 func attachmentsCmd() *cobra.Command {
 	c := &cobra.Command{Use: "attachments", Short: "Files attached to an item"}
@@ -37,8 +29,6 @@ func attachmentColumns(removed bool) []ui.Column[passsvc.Attachment] {
 	if !removed {
 		return cols
 	}
-	// Which version it went at is what tells two removals of the same name apart,
-	// and it is the only thing a removed file has that a present one does not.
 	return append(cols, ui.Column[passsvc.Attachment]{
 		Header: "REMOVED AT", Right: true,
 		Cell: func(a passsvc.Attachment) string { return strconv.Itoa(a.RemovedAt()) },
@@ -72,8 +62,6 @@ func attachmentsListCmd() *cobra.Command {
 	return c
 }
 
-// attachments reads one of the two sets a listing shows: what the item carries,
-// or what it used to.
 func attachments(c *kit.Invocation, shareID, itemID string, removed bool) ([]passsvc.Attachment, error) {
 	if removed {
 		return c.App.Pass.RemovedAttachments(c.Ctx, shareID, itemID)
@@ -120,8 +108,6 @@ func attachmentsDownloadCmd() *cobra.Command {
 				Detail: "to " + dest.Describe(),
 			}, func() error {
 				for i, file := range files {
-					// Each file draws its own bar, so a download of a dozen says
-					// where it is rather than drawing a dozen identical lines.
 					sink := ui.Batch(ui.NewProgress(c.UI()), i+1, len(files))
 					if _, err := writeAttachment(c, shareID, itemID, file, &dest, sink); err != nil {
 						return err
@@ -135,24 +121,16 @@ func attachmentsDownloadCmd() *cobra.Command {
 	return c
 }
 
-// downloadAttachment writes the one file a command was pointed at, and reports
-// it by name and where it landed.
 func downloadAttachment(c *kit.Invocation, shareID, itemID string, file passsvc.Attachment, dest *kit.Destination) error {
-	if dest.Stdout() {
-		// The payload's own consumer has the terminal, so the bar stays off.
-		return c.App.Pass.AttachmentDownload(c.Ctx, shareID, itemID, file, c.UI().Out, nil)
-	}
 	return kit.Mutate(c, ui.ResultSpec{
 		Action: ui.Downloaded, Count: 1, Name: file.Name,
-		Detail: "to " + dest.Describe(), IDs: []string{file.ID},
+		Detail: "to " + dest.Describe(), IDs: []string{file.ID}, AnswerFollows: dest.Stdout(),
 	}, func() error {
-		_, err := writeAttachment(c, shareID, itemID, file, dest, ui.NewProgress(c.UI()))
+		_, err := writeAttachment(c, shareID, itemID, file, dest, dest.Progress(c))
 		return err
 	})
 }
 
-// writeAttachment puts one file on disk, beside its destination and moved into
-// place at the end, so a transfer that stops part way leaves nothing behind.
 func writeAttachment(c *kit.Invocation, shareID, itemID string, file passsvc.Attachment, dest *kit.Destination, sink progress.Sink) (string, error) {
 	return dest.Stream(c, file.Name, func(w io.Writer) error {
 		return c.App.Pass.AttachmentDownload(c.Ctx, shareID, itemID, file, w, sink)
@@ -228,7 +206,6 @@ func attachmentsRestoreCmd() *cobra.Command {
 	}
 }
 
-// attachmentFields are the files an item carries, as a record shows them.
 func attachmentFields(files []passsvc.Attachment) []ui.Field {
 	out := make([]ui.Field, 0, len(files))
 	for _, a := range files {
@@ -254,8 +231,6 @@ func uploads(paths []string) ([]passsvc.Upload, error) {
 	return out, nil
 }
 
-// reporting gives each file its own bar, numbered within the run, so a create
-// that attaches several says which one is going up.
 func reporting(c *kit.Invocation, ups []passsvc.Upload) []passsvc.Upload {
 	for i := range ups {
 		ups[i].Progress = ui.Batch(ui.NewProgress(c.UI()), i+1, len(ups))

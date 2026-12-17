@@ -18,7 +18,7 @@ func TestALinksPassphraseSurvivesTheRoundTripThroughWhatProtonStores(t *testing.
 	s := &Service{}
 	ck := linkKeys(t)
 
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		t.Fatalf("session key: %v", err)
 	}

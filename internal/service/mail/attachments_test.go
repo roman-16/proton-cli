@@ -145,7 +145,7 @@ func TestReadLocalAttachmentUnknownExtensionFallsBack(t *testing.T) {
 // decrypts back to the original session key with the password.
 func TestAttachmentPasswordKeyPacketsRoundTrip(t *testing.T) {
 	const pw = "correct horse battery staple"
-	sk, err := pgphelper.PGP.GenerateSessionKey()
+	sk, err := pgphelper.GenerateSessionKey()
 	if err != nil {
 		t.Fatalf("GenerateSessionKey: %v", err)
 	}
