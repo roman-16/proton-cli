@@ -2,6 +2,7 @@ package syncs
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 
 	"github.com/roman-16/proton-cli/internal/localfile"
@@ -67,4 +68,16 @@ func TestAnIDNeverReadsAsAFlag(t *testing.T) {
 			t.Fatalf("NewID = %q", id)
 		}
 	}
+}
+
+func TestAWatchCanStartBeforeAnySyncExists(t *testing.T) {
+	s := Open(filepath.Join(t.TempDir(), "sync", "default"))
+	lock, err := s.ClaimWatch()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ClaimWatch(); !errors.Is(err, localfile.ErrBusy) {
+		t.Errorf("a second watch answered %v", err)
+	}
+	lock.Release()
 }

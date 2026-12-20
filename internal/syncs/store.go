@@ -154,10 +154,20 @@ func (s *Store) SetStatus(id string, st Status) error {
 
 // Claim takes a sync for one run, so two never work on one folder at once.
 func (s *Store) Claim(id string) (*localfile.Lock, error) {
+	return s.claim(id + ".lock")
+}
+
+// ClaimWatch takes every sync for one watch, so a second watch never syncs a
+// folder twice.
+func (s *Store) ClaimWatch() (*localfile.Lock, error) {
+	return s.claim("watch.lock")
+}
+
+func (s *Store) claim(name string) (*localfile.Lock, error) {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return nil, err
 	}
-	return localfile.Claim(filepath.Join(s.dir, id+".lock"))
+	return localfile.Claim(filepath.Join(s.dir, name))
 }
 
 // Forget removes everything kept about a sync. The folders it kept are not

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -114,7 +113,7 @@ func (s *Service) noteStatus(ctx context.Context, store *syncs.Store, sy syncs.S
 // has been quiet a moment, Drive's once its event feed reports them. Syncs
 // created, changed or deleted meanwhile are taken up as they are.
 func (s *Service) KeepSyncs(ctx context.Context, store *syncs.Store, emit func(syncs.Change) error) error {
-	lock, err := localfile.Claim(filepath.Join(store.Dir(), "watch.lock"))
+	lock, err := store.ClaimWatch()
 	if errors.Is(err, localfile.ErrBusy) {
 		return ErrWatching
 	}

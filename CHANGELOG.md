@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.10.1] - 2026-12-20
+
+### Fixed
+
+- `drive sync watch` failed on a profile that had never synced a folder, instead of waiting for the first one.
+
 ## [5.10.0] - 2026-12-20
 
 ### Highlights
