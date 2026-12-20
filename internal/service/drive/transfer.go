@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync/atomic"
 	"time"
 
+	"github.com/roman-16/proton-cli/internal/bandwidth"
 	"github.com/roman-16/proton-cli/internal/proton"
 )
 
@@ -32,14 +34,50 @@ const (
 	uploadLinkBatch    = 10
 	uploadParallelJobs = 5
 	blockMaxRetries    = 3
-	blockTransferQuery = 90 * time.Second
+	blockStall         = 90 * time.Second
 	blockTokenTTL      = 3 * time.Hour
 	blockMaxRateLimit  = time.Hour
 )
 
 var blockRetryBaseDelay = 500 * time.Millisecond
 
-var blockClient = &http.Client{CheckRedirect: proton.SameOrigin}
+var blockClient = &http.Client{CheckRedirect: proton.SameOrigin, Transport: bandwidth.Transport(nil)}
+
+var blockStallCheck = 5 * time.Second
+
+var errStalled = errors.New("no data moved for 90 seconds")
+
+// watched ends a transfer that has gone blockStall without a byte moving. It is
+// not a deadline: a cap can make a block take as long as it takes, and only a
+// transfer that has stopped moving is given up on.
+func watched(ctx context.Context) (context.Context, func()) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	var last atomic.Int64
+	last.Store(time.Now().UnixNano())
+	ctx = bandwidth.WithActivity(ctx, func() { last.Store(time.Now().UnixNano()) })
+	done := make(chan struct{})
+	go func() {
+		tick := time.NewTicker(blockStallCheck)
+		defer tick.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				if time.Since(time.Unix(0, last.Load())) > blockStall {
+					cancel(errStalled)
+					return
+				}
+			}
+		}
+	}()
+	return ctx, func() {
+		close(done)
+		cancel(nil)
+	}
+}
 
 type storageError struct {
 	operation string
@@ -138,7 +176,7 @@ func uploadBlock(ctx context.Context, index int, data []byte, link uploadLink, r
 			link = fresh
 		}
 
-		attemptCtx, cancel := context.WithTimeout(ctx, blockTransferQuery)
+		attemptCtx, cancel := watched(ctx)
 		status, ra, err := putBlock(attemptCtx, link, data)
 		cancel()
 
@@ -206,7 +244,7 @@ var errBlockTooLarge = storageFailed("download block", 0, errors.New("the block 
 
 func downloadBlock(ctx context.Context, url, token string) ([]byte, error) {
 	for attempt := 0; ; attempt++ {
-		attemptCtx, cancel := context.WithTimeout(ctx, blockTransferQuery)
+		attemptCtx, cancel := watched(ctx)
 		data, status, ra, err := getBlock(attemptCtx, url, token)
 		cancel()
 

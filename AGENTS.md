@@ -12,7 +12,7 @@ This is an open-source CLI tool used by other people. All changes should conside
 
 ## Feature Scope
 
-proton-cli mirrors what the **Proton web clients let a user do**, not every endpoint the API exposes. If an action isn't something a user can do in the official web UI, don't add it to the CLI - even when a backend endpoint for it exists. Web-client parity beats API completeness.
+proton-cli mirrors what **Proton's web clients and desktop apps let a user do**, not every endpoint the API exposes. If an action isn't something a user can do in one of Proton's official apps - the web UI, or a desktop app such as Drive's folder sync - don't add it to the CLI, even when a backend endpoint for it exists. Parity with Proton's apps beats API completeness.
 
 The exception is a **local capability over what the user can already fetch**: something that sends no request a command does not already send, changes nothing in the account, and only does more with what has arrived on this machine. Searching the text of Drive files, which no Proton client does, is one - the bytes are the ones `items download` fetches, and what is new is that they are kept and searched here. The rule is about what the CLI asks Proton for, not about what it does with the answer.
 
@@ -86,7 +86,7 @@ Never start one to find out.
 
 1. **Tests** - `just test-fast` is the gate an agent runs, and it is run as the recipe rather than as the `go test` line behind it: a package pattern wide enough to be convenient is wide enough to include `tests/live`, which signs three real accounts in without asking. It covers unit, golden, conformance, the rules the live suite is held to, and the offline suite. No credentials, about two seconds. `just test` adds the live suite, in lanes four at a time, against all three accounts; it reaches a run through the `live-test` skill and the user's pick. A live run fails on the first sign of Proton rate-limiting rather than pressing on, so a failure that says so means wait, not fix the code.
 2. **Lint** - **always run `just lint`** and fix everything before considering the work done. It formats Go and Nix and regenerates the command reference, then checks the workflows with `actionlint`, the release configuration with `goreleaser check`, the shell scripts with `shellcheck`, and the Go with `golangci-lint` (CGO-free, so no C compiler needed). CI runs the same recipe and then fails on anything it rewrote, so leaving a generated file stale is the same failure as leaving a finding.
-3. **Build** - `just build` produces the release-shaped binary; it needs the toolchain from `devbox shell`.
+3. **Build** - `just build` produces the release-shaped binary.
 4. **Packaging, when the release surface moved** - `just snapshot` builds every artifact a tag would, without publishing. Run it after touching `.goreleaser.yaml`, the completions or the embedded helpers.
 5. **Coverage, when the CLI's requests moved** - `just test-fast` fails when the CLI can send a request no test has ever sent, which is how an agent finds out. It is recorded by a live run, so it takes the `live-test` skill: **the coverage option over the same subset the change wanted confirmed** adds what it reached to `tests/api-coverage.golden`. The full coverage run rewrites the file, which is what it takes to *remove* a line a subset cannot know is stale. Either way the diff is committed, so it is read together. See [Testing](#testing).
 

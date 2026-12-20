@@ -223,6 +223,37 @@ With a timer instead of a daemon, run `proton index update` on a schedule. A sea
 
 Which folders count as an arrival is a setting of its own. `mail settings folders list` shows it per folder under NOTIFY, and `folders create` and `folders update` take `--notify`. Without `--folder`, the watch covers the inbox plus every folder marked that way.
 
+### Keep folders in sync under systemd
+
+`proton drive sync watch` keeps every folder `proton drive sync create` set up, and stops cleanly on SIGTERM. Each change is one JSON line, so a notifier can pick out conflicts and stops:
+
+```ini
+# ~/.config/systemd/user/proton-sync.service
+[Unit]
+Description=Proton Drive sync
+
+[Service]
+Environment=PROTON_NO_INPUT=1
+ExecStart=/bin/sh -c 'proton drive sync watch --quiet --output json \
+  --upload-limit 5MB/s --download-limit 20MB/s \
+  | jq --unbuffered -r "select(.event == \"conflict\" or .event == \"stopped\") | [.folder, .event, .path // .reason] | @tsv" \
+  | while IFS=$(printf "\t") read -r folder event what; do notify-send "$event: $folder" "$what"; done'
+Restart=always
+
+[Install]
+WantedBy=default.target
+```
+
+On a server, sync on a timer instead. `proton drive sync apply` syncs every folder once, and its exit code says whether a folder is gone or the next run should try again: [sync apply](../drive/sync.md#apply).
+
+```ini
+# /etc/systemd/system/proton-sync.service
+[Service]
+Type=oneshot
+Environment=HOME=/var/lib/proton PROTON_NO_INPUT=1
+ExecStart=/usr/local/bin/proton drive sync apply --quiet --output json
+```
+
 ### Nightly backup with cron
 
 ```cron

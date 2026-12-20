@@ -29,7 +29,8 @@ type Service struct {
 	C    Client
 	keys keys.Get
 
-	index *search.Store
+	index        *search.Store
+	installation func() string
 }
 
 func New(c Client, k keys.Get) *Service { return &Service{C: c, keys: k} }

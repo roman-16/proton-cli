@@ -83,6 +83,8 @@ Nothing that changes something is ever retried. A send, an upload or a create th
 
 A bulk verb acts on at most `--limit` things, 150 by default; `--limit 0` lifts the cap. When a selection fills the cap, the answer says so.
 
+`{{.Program}} drive sync apply` and `drive sync watch` carry every change between a folder and its Drive folder, deletions included. Before the first sync of a folder, show the user `{{.Program}} drive sync apply REF --dry-run`.
+
 ## Secrets
 
 `{{.Program}} pass items get` and `{{.Program}} pass items totp` print secrets in full. So do `{{.Program}} account settings two-factor generate`, `{{.Program}} account settings recovery-phrase set`, `{{.Program}} pass settings access-tokens create` and `{{.Program}} mail settings smtp-tokens create`, which print a two-factor secret, twelve recovery words, an access token and an SMTP token that are shown once and kept nowhere.

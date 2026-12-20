@@ -416,15 +416,11 @@ func (s *Service) startRevision(ctx context.Context, dc *Context, plan *UploadPl
 		if err != nil {
 			return "", "", nil, nil, fmt.Errorf("get file session key: %w", err)
 		}
-		var r struct{ Revision struct{ ID string } }
-		if err := s.C.Decode(ctx, proton.Request{
-			Method: "POST",
-			Path:   fmt.Sprintf("/drive/shares/%s/files/%s/revisions", link.dc.ShareID, link.LinkID),
-			Body:   map[string]any{"CurrentRevisionID": plan.from},
-		}, &r); err != nil {
+		revisionID, err := s.openRevision(ctx, link, plan.from)
+		if err != nil {
 			return "", "", nil, nil, err
 		}
-		return link.LinkID, r.Revision.ID, sessionKey, link.NodeKR, nil
+		return link.LinkID, revisionID, sessionKey, link.NodeKR, nil
 	}
 
 	parent := plan.parent
@@ -455,10 +451,23 @@ func (s *Service) startRevision(ctx context.Context, dc *Context, plan *UploadPl
 		"ContentKeyPacketSignature": contentKPSig,
 	}
 	by.attribute(body)
+	if !dc.Public() {
+		body["ClientUID"] = s.clientUID()
+	}
 	var created struct {
 		File struct{ ID, RevisionID string }
 	}
-	if err := s.C.Decode(ctx, fileRequest(dc, body), &created); err != nil {
+	err = s.C.Decode(ctx, fileRequest(dc, body), &created)
+	if c, found := clashOf(err); found && s.ours(c) {
+		free, cerr := s.clearDraft(ctx, dc, c)
+		if cerr != nil {
+			return "", "", nil, nil, cerr
+		}
+		if free {
+			err = s.C.Decode(ctx, fileRequest(dc, body), &created)
+		}
+	}
+	if err != nil {
 		// Proton is the one that knows the name is taken when nobody asked it to
 		// look, so this is where that answer gets its words.
 		if proton.AlreadyExists(err) {
@@ -467,4 +476,23 @@ func (s *Service) startRevision(ctx context.Context, dc *Context, plan *UploadPl
 		return "", "", nil, nil, err
 	}
 	return created.File.ID, created.File.RevisionID, sessionKey, nodeKR, nil
+}
+
+// openRevision starts a new revision of a file, clearing an unfinished one of
+// ours that is in the way.
+func (s *Service) openRevision(ctx context.Context, file *Resolved, current string) (string, error) {
+	request := proton.Request{
+		Method: "POST",
+		Path:   fmt.Sprintf("/drive/shares/%s/files/%s/revisions", file.dc.ShareID, file.LinkID),
+		Body:   map[string]any{"CurrentRevisionID": current, "ClientUID": s.clientUID()},
+	}
+	var r struct{ Revision struct{ ID string } }
+	err := s.C.Decode(ctx, request, &r)
+	if c, found := clashOf(err); found && s.ours(c) {
+		if err := s.deleteDraftRevision(ctx, file.dc, file.LinkID, c.DraftRevisionID); err != nil {
+			return "", err
+		}
+		err = s.C.Decode(ctx, request, &r)
+	}
+	return r.Revision.ID, err
 }

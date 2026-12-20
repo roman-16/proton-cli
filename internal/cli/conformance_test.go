@@ -1219,6 +1219,11 @@ var layers = map[string][]string{
 	"ical":        {"contentline"},
 	"vcard":       {"contentline"},
 	"profile":     {},
+	"bandwidth":   {},
+	"gitignore":   {},
+	"localtrash":  {},
+	"localwatch":  {},
+	"syncs":       {"localfile"},
 }
 
 func TestPackagesImportDownwardOnly(t *testing.T) {

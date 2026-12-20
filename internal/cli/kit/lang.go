@@ -120,6 +120,10 @@ var Irreversible = map[string]bool{
 
 var Opaque = map[string]bool{"api": true}
 
+// Changes names the commands whose verb reads but which change things all the
+// same, so the confirmation policy treats them as the changes they are.
+var Changes = map[string]bool{"drive sync watch": true}
+
 const SignedOut = "signed-out"
 
 var Mutating = map[string]bool{
@@ -201,6 +205,7 @@ var Placeholders = map[string]Placeholder{
 	"DEST":              {Means: "a Drive folder to write into, by its path or the ID a listing showed"},
 	"DOMAIN":            {Means: "a domain name"},
 	"EMAIL":             {Means: "an email address", Check: address},
+	"FOLDER":            {Means: "a folder on this computer"},
 	"ENDPOINT":          {Means: "a Proton API path"},
 	"KEY":               {Means: "a setting key"},
 	"LINK":              {Means: "a password-protected message, by the link you were sent or the id in it"},

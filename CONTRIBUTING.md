@@ -11,7 +11,7 @@ The rest of this file is how the code is built and tested.
 
 ## Scope
 
-proton-cli mirrors what the Proton **web clients** let a user do. If an action isn't possible in the official web UI, it doesn't belong here, even when an API endpoint for it exists. Web-client parity beats API completeness.
+proton-cli mirrors what Proton's **web clients and desktop apps** let a user do. If an action isn't possible in one of Proton's official apps, it doesn't belong here, even when an API endpoint for it exists. Parity with Proton's apps beats API completeness.
 
 ## Design rules
 
@@ -31,6 +31,9 @@ These hold across every command. `internal/cli/conformance_test.go` checks most 
 - **Every key this build writes has one shape**, `keys.Generation` and `keys.LockAndArmor`: an EdDSA primary over Curve25519, SHA-512 signatures, AES-256 and SHA-512 preferences, armour with no headers, and Proton's clock rather than the machine's. Proton refuses keys that differ from what its own clients write over choices the standard calls equivalent, so a new key goes through them rather than through a library's defaults.
 - **A change that may have reached Proton is neither repeated nor undone.** A request that cannot be repeated and failed after it was written in full exits `9`, and a send that ends that way keeps its message rather than deleting what may already have gone out.
 - **A split keeps each cancellation on its side of the cut**, where the web client drops them from the new series: a date somebody cancelled stays cancelled, and one the new times cannot carry is named among the changes dropped.
+- **A sync judges each side against its own record of when both last agreed.** It keeps that record per sync rather than reading the Drive index, which holds the encrypted size and no checksum, and which `index watch` locks for as long as it runs.
+- **A sync removes nothing for good.** What goes on one side goes to a trash on the other, and a folder that is missing or no longer mounted stops its sync rather than reading as deleted. There is no threshold on how much a sync may remove, as in Dropbox and Google Drive.
+- **`drive sync watch` is the one watch that counts as a change** for the confirmation policy, through `kit.Changes`: its verb reads, and it uploads and trashes.
 - **The reference is generated** from the tree, and the guides are written by hand in files of their own, so a page is never half of each.
 
 ## Getting set up

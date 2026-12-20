@@ -531,6 +531,26 @@ var examples = map[string][]string{
 		"proton contacts keys untrust jane@example.com",
 	},
 
+	"proton drive sync apply": {
+		"proton drive sync apply",
+		"proton drive sync apply ~/studio --dry-run",
+		"proton drive sync apply --upload-limit 2MB/s --download-limit 10MB/s --output json",
+	},
+	"proton drive sync create": {
+		"proton drive sync create ~/studio /Studio",
+		"proton drive sync create ~/studio /Studio --exclude '*.tmp' --exclude 'renders/'",
+	},
+	"proton drive sync delete": {"proton drive sync delete ~/studio"},
+	"proton drive sync get":    {"proton drive sync get ~/studio", "proton drive sync get 4KX2M9QH --output json"},
+	"proton drive sync list":   {"proton drive sync list", "proton drive sync list --output json"},
+	"proton drive sync update": {
+		"proton drive sync update ~/studio --exclude '*.tmp' --exclude 'cache/'",
+		"proton drive sync update ~/studio --clear-exclude",
+	},
+	"proton drive sync watch": {
+		"proton drive sync watch",
+		"proton drive sync watch --upload-limit 5MB/s --download-limit 20MB/s --output json",
+	},
 	"proton drive computers list": {"proton drive computers list"},
 	"proton drive computers update": {
 		"proton drive computers update 'Work laptop' --name 'Office PC'",

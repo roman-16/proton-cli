@@ -56,6 +56,9 @@ func CommitTo(tmp *os.File, produce func(io.Writer) (string, time.Time, error)) 
 	if err := tmp.Close(); err != nil {
 		return err
 	}
+	if err := settle(tmp.Name(), path); err != nil {
+		return err
+	}
 	if err := Stamp(tmp.Name(), modified); err != nil {
 		return err
 	}

@@ -79,9 +79,17 @@ func (b *encBlock) listEntry() map[string]any {
 // a new file or a new revision of the one already there. Deciding that before
 // any of this runs is what lets the command report - and a dry run promise - the
 // same thing that happens.
-func (s *Service) Upload(ctx context.Context, dc *Context, plan *UploadPlan, r io.Reader, opts UploadOptions) error {
+// Uploaded is the revision an upload committed, and what its bytes were.
+type Uploaded struct {
+	LinkID     string
+	RevisionID string
+	Size       int64
+	SHA1       string
+}
+
+func (s *Service) Upload(ctx context.Context, dc *Context, plan *UploadPlan, r io.Reader, opts UploadOptions) (Uploaded, error) {
 	if plan.Nothing {
-		return nil
+		return Uploaded{}, nil
 	}
 	if opts.MIMEType == "" {
 		// A file is typed by its name here, as it is in Drive's own client, so
@@ -91,23 +99,36 @@ func (s *Service) Upload(ctx context.Context, dc *Context, plan *UploadPlan, r i
 
 	by, err := s.author(ctx, dc)
 	if err != nil {
-		return err
+		return Uploaded{}, err
 	}
 	linkID, revisionID, sessionKey, nodeKR, err := s.startRevision(ctx, dc, plan, by, opts.MIMEType)
 	if err != nil {
-		return err
+		return Uploaded{}, err
 	}
+	up, err := s.fillRevision(ctx, dc, plan, by, linkID, revisionID, sessionKey, nodeKR, r, opts)
+	if err != nil {
+		s.abandon(ctx, dc, plan, linkID, revisionID)
+		return Uploaded{}, err
+	}
+	return Uploaded{LinkID: linkID, RevisionID: revisionID, Size: up.size, SHA1: up.sha1}, nil
+}
+
+// fillRevision writes the bytes into a revision that has been opened, and
+// commits it.
+func (s *Service) fillRevision(ctx context.Context, dc *Context, plan *UploadPlan, by author,
+	linkID, revisionID string, sessionKey *pgp.SessionKey, nodeKR *pgp.KeyRing, r io.Reader, opts UploadOptions,
+) (*uploaded, error) {
 
 	var verResult struct {
 		VerificationCode string
 		ContentKeyPacket string
 	}
 	if err := s.C.Decode(ctx, verificationRequest(dc, linkID, revisionID), &verResult); err != nil {
-		return fmt.Errorf("get verification data: %w", err)
+		return nil, fmt.Errorf("get verification data: %w", err)
 	}
 	verCode, err := base64.StdEncoding.DecodeString(verResult.VerificationCode)
 	if err != nil {
-		return fmt.Errorf("decode verification: %w", err)
+		return nil, fmt.Errorf("decode verification: %w", err)
 	}
 
 	prog := progress.Of(opts.Progress)
@@ -116,31 +137,31 @@ func (s *Service) Upload(ctx context.Context, dc *Context, plan *UploadPlan, r i
 
 	up, err := s.streamBlocks(ctx, dc, linkID, revisionID, by, sessionKey, nodeKR, verCode, r, prog)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	manifestBytes, err := buildManifest(up.hashes)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	manifestSig, err := pgphelper.SignBinaryArmored(by.key(nodeKR), manifestBytes)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	xattr, err := encryptXAttr(up.record(opts.Modified), nodeKR, by.key(nodeKR))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	commit := map[string]any{"ManifestSignature": manifestSig, "XAttr": xattr}
 	by.attribute(commit)
 	if opts.photo != nil {
 		photo, err := opts.photo.describe(up.sha1)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		commit["Photo"] = photo
 	}
-	return s.C.Decode(ctx, commitRequest(dc, linkID, revisionID, commit), nil)
+	return up, s.C.Decode(ctx, commitRequest(dc, linkID, revisionID, commit), nil)
 }
 
 // verificationRequest asks for what a block's verifier token is built from, of

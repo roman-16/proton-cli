@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.10.0] - 2026-12-20
+
+### Highlights
+
+- **Folder sync** - `drive sync` keeps a folder on this computer and a Drive folder the same both ways, continuously with `drive sync watch` or once per `drive sync apply`. A file changed on both sides is kept twice, and deletions go to a trash on the other side.
+- **Speed caps** - `--upload-limit` and `--download-limit`, or the same keys in the config file, cap how fast any command uploads and downloads.
+
+### Added
+
+- `drive sync create`, `list`, `get`, `update` and `delete` set up which folders on this computer stay in sync with which Drive folders, and what each leaves out.
+- `drive sync apply` syncs every folder once, and exits `3` when a folder is gone, `5` when Proton or the network failed and `4` when another run had a folder.
+- `drive sync watch` keeps every folder in sync until stopped, one line per change, and stops cleanly on SIGTERM.
+- `--upload-limit` and `--download-limit` on every command, and `upload-limit` and `download-limit` in the config file, as `5MB/s` or `none`.
+
+### Changed
+
+- Downloaded and exported files get the permissions a new file gets in that folder instead of being readable only by you, `pass export` and `account keys export` included. A file written over keeps its own.
+
+### Fixed
+
+- An upload stopped part way left its name taken, so uploading the file again was refused although no file showed.
+
 ## [5.9.0] - 2026-12-17
 
 ### Highlights

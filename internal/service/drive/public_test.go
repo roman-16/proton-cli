@@ -703,7 +703,7 @@ func uploadInto(t *testing.T, s *Service, doer *stubDoer, dc *Context, name stri
 	if err != nil {
 		t.Fatalf("PlanUpload: %v", err)
 	}
-	if err := s.Upload(context.Background(), dc, plan, strings.NewReader("the bytes"), UploadOptions{}); err != nil {
+	if _, err := s.Upload(context.Background(), dc, plan, strings.NewReader("the bytes"), UploadOptions{}); err != nil {
 		t.Fatalf("Upload: %v", err)
 	}
 	for _, req := range doer.reqs {

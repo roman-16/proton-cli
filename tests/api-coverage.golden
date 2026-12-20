@@ -21,6 +21,7 @@ DELETE /drive/v2/shares/{id}/external-invitations/{id}
 DELETE /drive/v2/shares/{id}/invitations/{id}
 DELETE /drive/v2/shares/{id}/members/{id}
 DELETE /drive/v2/urls/{id}/bookmark
+DELETE /drive/v2/volumes/{id}/files/{id}/revisions/{id}
 DELETE /drive/volumes/{id}/trash
 DELETE /mail/v4/attachments/{id}
 DELETE /mail/v4/filters/{id}
@@ -219,6 +220,7 @@ POST /drive/v2/shares/{id}/external-invitations/{id}/sendemail
 POST /drive/v2/shares/{id}/invitations
 POST /drive/v2/shares/{id}/invitations/{id}/sendemail
 POST /drive/v2/urls/{id}/bookmark
+POST /drive/v2/volumes/{id}/delete_multiple
 POST /drive/v2/volumes/{id}/trash/delete_multiple
 POST /drive/v2/volumes/{id}/trash_multiple
 POST /drive/volumes/{id}/links/{id}/copy

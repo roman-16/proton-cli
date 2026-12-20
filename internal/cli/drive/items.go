@@ -304,10 +304,11 @@ func uploadOne(c *kit.Invocation, dc *drivesvc.Context, src, dest string, on dri
 		spec.Detail = "to " + dest + " as a new revision"
 	}
 	return sayHowToGoAhead(kit.Mutate(c, spec, func() error {
-		return c.App.Drive.Upload(c.Ctx, dc, plan, r, drivesvc.UploadOptions{
+		_, err := c.App.Drive.Upload(c.Ctx, dc, plan, r, drivesvc.UploadOptions{
 			Label: "Uploading " + plan.Name, Progress: ui.NewProgress(c.UI()),
 			TotalHint: size, Modified: modified,
 		})
+		return err
 	}), on)
 }
 
@@ -409,11 +410,12 @@ func uploadInto(c *kit.Invocation, dc *drivesvc.Context, plan *drivesvc.TreePlan
 	if err != nil {
 		return err
 	}
-	return c.App.Drive.Upload(c.Ctx, dc, filePlan, f, drivesvc.UploadOptions{
+	_, err = c.App.Drive.Upload(c.Ctx, dc, filePlan, f, drivesvc.UploadOptions{
 		Label:     "Uploading " + name,
 		Progress:  ui.Batch(ui.NewProgress(c.UI()), index, count),
 		TotalHint: info.Size(), Modified: info.ModTime(),
 	})
+	return err
 }
 
 func itemsDownloadCmd() *cobra.Command {

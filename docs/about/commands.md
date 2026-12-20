@@ -215,6 +215,13 @@ Where a command shows `REF`, pass a full ID, the eight-character short ID a list
 | [`proton drive shared list`](../drive/shared.md#list) | List what other people have shared with you |
 | [`proton drive shared remove`](../drive/shared.md#remove) | Forget a public link you saved |
 | [`proton drive sharing list`](../drive/sharing.md#list) | List what you have shared with other people |
+| [`proton drive sync apply`](../drive/sync.md#apply) | Sync every folder once |
+| [`proton drive sync create`](../drive/sync.md#create) | Sync a folder on this computer with a Drive folder |
+| [`proton drive sync delete`](../drive/sync.md#delete) | Stop syncing folders |
+| [`proton drive sync get`](../drive/sync.md#get) | Show a sync |
+| [`proton drive sync list`](../drive/sync.md#list) | List the folders this computer syncs |
+| [`proton drive sync update`](../drive/sync.md#update) | Change what a sync leaves out |
+| [`proton drive sync watch`](../drive/sync.md#watch) | Keep every folder in sync until you stop it |
 | [`proton drive trash empty`](../drive/trash.md#empty) | Delete everything in the trash, permanently |
 | [`proton drive trash list`](../drive/trash.md#list) | List what is in the trash |
 | [`proton drive trash restore`](../drive/trash.md#restore) | Put items back where they came from |
@@ -478,6 +485,7 @@ These are declared on the root, so any command takes them and they mean the same
 | --- | --- |
 | `--config string` | Settings file to read (env: PROTON_CONFIG; default: config.yaml in the config directory) |
 | `--confirm string` | Which commands stop for a yes: default, deletions, mutations, reads, all (env: PROTON_CONFIRM) |
+| `--download-limit string` | Download at most this fast, as 20MB/s, or none (default none) |
 | `-n, --dry-run` | Preview mutations without applying them |
 | `--force-color` | Force colored output, even when piped (env: FORCE_COLOR) |
 | `--full-ids` | Show full IDs in interactive output (default: shortened to 8 chars on TTY) |
@@ -488,6 +496,7 @@ These are declared on the root, so any command takes them and they mean the same
 | `-o, --output string` | Output format: text, json, yaml (default "text") |
 | `-p, --profile string` | Profile to act as (env: PROTON_PROFILE; default: default) |
 | `-q, --quiet` | Suppress non-essential stderr output |
+| `--upload-limit string` | Upload at most this fast, as 5MB/s, or none (default none) |
 | `--verified string` | A human verification already solved, as the refusal printed it (env: PROTON_VERIFIED) |
 | `-y, --yes` | Answer confirmation prompts with yes |
 | `--zone string` | IANA time zone to work in (env: TZ; default: your system zone) |

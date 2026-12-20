@@ -18,6 +18,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/account/keys"
 	"github.com/roman-16/proton-cli/internal/account/localkey"
 	"github.com/roman-16/proton-cli/internal/account/session"
+	"github.com/roman-16/proton-cli/internal/bandwidth"
 	"github.com/roman-16/proton-cli/internal/config"
 	"github.com/roman-16/proton-cli/internal/confirm"
 	"github.com/roman-16/proton-cli/internal/errs"
@@ -34,6 +35,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/service/mail"
 	"github.com/roman-16/proton-cli/internal/service/meet"
 	"github.com/roman-16/proton-cli/internal/service/pass"
+	"github.com/roman-16/proton-cli/internal/syncs"
 	"github.com/roman-16/proton-cli/internal/ui"
 )
 
@@ -52,6 +54,7 @@ type App struct {
 	Pass     *pass.Service
 
 	Index *search.Store
+	Syncs *syncs.Store
 
 	UI *ui.UI
 
@@ -118,9 +121,11 @@ func New(opts Options) (*App, error) {
 		Salt:     salt,
 	})
 	slog.SetDefault(u.Log)
+	bandwidth.Set(opts.UploadLimit, opts.DownloadLimit)
 	c := proton.New(proton.Options{
 		BaseURL: apiURL, Logger: u.Log, Profile: profileName,
 		UserAgent: userAgent, DryRun: opts.DryRun,
+		HTTPClient: apiClient(opts.UploadLimit, opts.DownloadLimit),
 	})
 
 	var userID, email string
@@ -161,11 +166,13 @@ func New(opts Options) (*App, error) {
 	a.zone.name = opts.Zone
 	adoptZone(opts.Zone)
 	a.Index = search.New(indexDir(profileName), a.UserID, a.indexKeys)
+	a.Syncs = syncs.Open(syncDir(profileName))
 	a.Account = account.New(c, a.Unlock)
 	a.Mail = mail.New(c, a.Unlock)
 	a.Mail.SetIndex(a.Index)
 	a.Drive = drive.New(c, a.Unlock)
 	a.Drive.SetIndex(a.Index)
+	a.Drive.SetInstallation(installation)
 	a.Calendar = calendar.New(c, a.Unlock)
 	a.Calendar.SetIndex(a.Index)
 	a.Meet = meet.New(c, a.Unlock)
@@ -367,6 +374,14 @@ func indexDir(name profile.Name) string {
 		dir = "."
 	}
 	return filepath.Join(dir, "index", name.FileName(""))
+}
+
+func syncDir(name profile.Name) string {
+	dir, err := config.Dir()
+	if err != nil {
+		dir = "."
+	}
+	return filepath.Join(dir, "sync", name.FileName(""))
 }
 
 func (a *App) indexKeys(ctx context.Context) (search.Keys, error) {

@@ -55,6 +55,8 @@ type globalFlags struct {
 	noLog      bool
 	verified   string
 	zone       string
+	upload     string
+	download   string
 }
 
 func (g *globalFlags) settings(pf *pflag.FlagSet) config.Flags {
@@ -65,18 +67,20 @@ func (g *globalFlags) settings(pf *pflag.FlagSet) config.Flags {
 		return &value
 	}
 	return config.Flags{
-		Config:     g.configPath,
-		Profile:    g.profile,
-		Output:     g.output,
-		LogLevel:   g.logLevel,
-		Confirm:    g.confirm,
-		Zone:       g.zone,
-		Quiet:      said("quiet", g.quiet),
-		FullIDs:    said("full-ids", g.fullIDs),
-		ForceColor: said("force-color", g.forceColor),
-		NoColor:    said("no-color", g.noColor),
-		NoInput:    said("no-input", g.noInput),
-		NoLog:      said("no-log", g.noLog),
+		Config:        g.configPath,
+		Profile:       g.profile,
+		Output:        g.output,
+		LogLevel:      g.logLevel,
+		Confirm:       g.confirm,
+		Zone:          g.zone,
+		UploadLimit:   g.upload,
+		DownloadLimit: g.download,
+		Quiet:         said("quiet", g.quiet),
+		FullIDs:       said("full-ids", g.fullIDs),
+		ForceColor:    said("force-color", g.forceColor),
+		NoColor:       said("no-color", g.noColor),
+		NoInput:       said("no-input", g.noInput),
+		NoLog:         said("no-log", g.noLog),
 	}
 }
 
@@ -115,6 +119,8 @@ func newRoot() *cobra.Command {
 		"A human verification already solved, as the refusal printed it (env: PROTON_VERIFIED)")
 	pf.StringVar(&g.zone, "zone", "",
 		"IANA time zone to work in (env: "+config.ZoneVar+"; default: your system zone)")
+	pf.StringVar(&g.upload, "upload-limit", "", "Upload at most this fast, as 5MB/s, or none (default none)")
+	pf.StringVar(&g.download, "download-limit", "", "Download at most this fast, as 20MB/s, or none (default none)")
 
 	// Pointing the CLI at something other than Proton is a thing to do while
 	// developing this tool and never while using it, so it is hidden rather than

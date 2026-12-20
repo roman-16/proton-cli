@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/goccy/go-yaml"
+	"github.com/roman-16/proton-cli/internal/bandwidth"
 	"github.com/roman-16/proton-cli/internal/confirm"
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/profile"
@@ -56,6 +57,8 @@ type Settings struct {
 	Output        string           `yaml:"output"`
 	LogLevel      string           `yaml:"log-level"`
 	Zone          string           `yaml:"zone"`
+	UploadLimit   string           `yaml:"upload-limit"`
+	DownloadLimit string           `yaml:"download-limit"`
 	Quiet         *bool            `yaml:"quiet"`
 	FullIDs       *bool            `yaml:"full-ids"`
 	NoColor       *bool            `yaml:"no-color"`
@@ -174,18 +177,20 @@ func Load(path string, from Source) (*File, Source, error) {
 
 // Flags is what the command line said. A nil boolean is a flag left alone.
 type Flags struct {
-	Config     string
-	Profile    string
-	Output     string
-	LogLevel   string
-	Confirm    string
-	Zone       string
-	Quiet      *bool
-	FullIDs    *bool
-	ForceColor *bool
-	NoColor    *bool
-	NoInput    *bool
-	NoLog      *bool
+	Config        string
+	Profile       string
+	Output        string
+	LogLevel      string
+	Confirm       string
+	Zone          string
+	UploadLimit   string
+	DownloadLimit string
+	Quiet         *bool
+	FullIDs       *bool
+	ForceColor    *bool
+	NoColor       *bool
+	NoInput       *bool
+	NoLog         *bool
 }
 
 // Resolved is the settled answer for one invocation.
@@ -197,7 +202,11 @@ type Resolved struct {
 	Color ui.Color
 	// Zone is the IANA zone this invocation works in, or "" when nothing on this
 	// machine names one.
-	Zone          string
+	Zone string
+	// UploadLimit and DownloadLimit are the most this process moves each way,
+	// in bytes a second, or 0 for no cap.
+	UploadLimit   int64
+	DownloadLimit int64
 	LogLevel      slog.Level
 	Quiet         bool
 	FullIDs       bool
@@ -278,12 +287,22 @@ func Resolve(f *File, flags Flags) (Resolved, error) {
 	if err != nil {
 		return Resolved{}, err
 	}
+	upload, err := resolveLimit("upload-limit", flags.UploadLimit, scoped.UploadLimit, global.UploadLimit)
+	if err != nil {
+		return Resolved{}, err
+	}
+	download, err := resolveLimit("download-limit", flags.DownloadLimit, scoped.DownloadLimit, global.DownloadLimit)
+	if err != nil {
+		return Resolved{}, err
+	}
 
 	return Resolved{
 		Profile:       profileName,
 		Output:        format,
 		Color:         color,
 		Zone:          zone,
+		UploadLimit:   upload,
+		DownloadLimit: download,
 		LogLevel:      level,
 		Quiet:         firstSet(flags.Quiet, nil, scoped.Quiet, global.Quiet),
 		FullIDs:       firstSet(flags.FullIDs, nil, scoped.FullIDs, global.FullIDs),
@@ -316,6 +335,28 @@ func resolveZone(global, scoped Settings, flag string) (string, error) {
 		}
 	}
 	return firstNonEmpty(flag, envZone(), scoped.Zone, global.Zone, hostZone()), nil
+}
+
+// resolveLimit settles one direction's cap from the flag, then the file. A value
+// that does not read as a rate stops the command wherever it was written, so a
+// cap nobody can see in force never stands in for one that was asked for.
+func resolveLimit(key, flag, scoped, global string) (int64, error) {
+	settled, found := int64(0), false
+	for _, named := range [][2]string{{"--" + key, flag}, {key, scoped}, {key, global}} {
+		source, value := named[0], named[1]
+		if value == "" {
+			continue
+		}
+		rate, err := bandwidth.Parse(value)
+		if err != nil {
+			return 0, errs.Problemf("%s: %q is not a rate.", source, value).
+				Hint("rates are written like 500KB/s, 5MB/s or 1GB/s, or none for no cap")
+		}
+		if !found {
+			settled, found = rate, true
+		}
+	}
+	return settled, nil
 }
 
 // EnvColor is what the environment alone says about painting the answer:

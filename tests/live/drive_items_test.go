@@ -1012,3 +1012,54 @@ func TestDriveItemsTakeTheIDTheirListingPrints(t *testing.T) {
 		t.Errorf("the folder moved by its ID is not at %s/outer/inner", folder)
 	}
 }
+
+// interrupted starts an upload held back by a cap, and stops it part-way with
+// signal: an interrupt lets it clear what it left, a kill leaves it for the next
+// upload of the name to clear.
+func interrupted(t *testing.T, signal os.Signal, args ...string) {
+	t.Helper()
+	w, err := watchAs(account.Primary, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(4 * time.Second)
+	if err := w.cmd.Process.Signal(signal); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-w.done:
+		w.record(w.cmd.ProcessState.ExitCode())
+		if err == nil {
+			t.Fatalf("the upload finished before it was stopped; it needs a larger file or a lower cap")
+		}
+	case <-time.After(30 * time.Second):
+		_ = w.cmd.Process.Kill()
+		t.Fatalf("the upload did not stop\nstderr:\n%s", w.errb.String())
+	}
+}
+
+func TestDriveItemsUploadAfterAnInterruptedOne(t *testing.T) {
+	lane(t)
+	folder := "/" + testID() + "-interrupted"
+	src := filepath.Join(t.TempDir(), "big.bin")
+	big := make([]byte, 12*1024*1024)
+	if _, err := io.ReadFull(rand.Reader, big); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(src, big, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runOK(t, "drive", "items", "create", folder)
+	cleanupRun(t, fmt.Sprintf("Delete folder: proton drive items delete %s", folder),
+		"drive", "items", "delete", folder)
+
+	interrupted(t, os.Kill, "drive", "items", "upload", "--upload-limit", "1MB/s", src, folder)
+	runOK(t, "drive", "items", "upload", src, folder)
+
+	interrupted(t, os.Interrupt, "drive", "items", "upload", "--upload-limit", "1MB/s", "--if-exists", "replace", src, folder)
+	runOK(t, "drive", "items", "upload", "--if-exists", "replace", src, folder)
+
+	if revs := runJSONArray(t, "drive", "items", "revisions", "list", folder+"/big.bin"); len(revs) != 2 {
+		t.Errorf("big.bin has %d revisions, want the 2 that finished", len(revs))
+	}
+}

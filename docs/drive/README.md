@@ -2,7 +2,7 @@
 
 Upload, download, share and organize Proton Drive as ordinary paths. Files are encrypted before they leave your machine and decrypted after they arrive, block by block, with your keys.
 
-This page is what people actually do. For every command and flag, see the reference: [items](items.md), [links](links.md), [trash](trash.md), [photos](photos.md), [computers](computers.md), [shared](shared.md), [sharing](sharing.md), [invitations](invitations.md), [settings](settings.md), [volumes](volumes.md).
+This page is what people actually do. For every command and flag, see the reference: [items](items.md), [sync](sync.md), [links](links.md), [trash](trash.md), [photos](photos.md), [computers](computers.md), [shared](shared.md), [sharing](sharing.md), [invitations](invitations.md), [settings](settings.md), [volumes](volumes.md).
 
 ## Look around
 
@@ -53,6 +53,38 @@ With `--recursive` the answer is about the folder the tree lands in:
 | `skip` | Writes none of it |
 
 A file standing where a folder must go, or a folder where a file must go, is refused before anything is written.
+
+## Sync a folder with Drive
+
+`proton drive sync` keeps a folder on this computer and a folder in Drive the same, both ways. Set a folder up once, then keep it in sync for as long as `sync watch` runs, or once per `sync apply`:
+
+```bash
+proton drive sync create ~/studio /Studio --exclude '*.tmp' --exclude 'renders/'
+proton drive sync watch
+proton drive sync apply --dry-run
+proton drive sync list
+```
+
+| What happens | Done on this computer | Done in Drive |
+| --- | --- | --- |
+| A new file or folder | Uploaded | Downloaded |
+| A changed file | Uploaded as a new version of the same Drive file | Downloaded over the file here |
+| A move or a rename | Moved or renamed in Drive | Moved or renamed here |
+| A deletion | Moved to Drive's trash | Moved to this computer's trash |
+
+The first sync of a folder merges what both sides hold: a file that is the same on both sides is kept as it is, and a file on one side only is copied to the other. Nothing is ever deleted for good.
+
+A file changed on both sides since the last sync is kept twice. This computer's version takes the name of a conflict copy, which says where it came from and when, and both reach every computer:
+
+```console
+$ ls ~/studio
+song.py
+song (roman-work 2026-12-20).py
+```
+
+A sync stops, and removes nothing, when its folder is missing or its disk is no longer mounted, and when its Drive folder is in the trash. It carries on once the folder is back. Moving the Drive folder elsewhere in Drive keeps the sync with it.
+
+Symlinks, Proton Docs and Sheets, and names this computer cannot use are left alone on both sides and reported. A folder inside another synced folder is left out of the outer sync. To cap the speed of a sync, pass `--upload-limit` and `--download-limit`: [Settings](../using/settings.md#capping-upload-and-download-speed). To keep `sync watch` running in the background, see [Scripting](../using/scripting.md#keep-folders-in-sync-under-systemd).
 
 ## Move, rename, copy, organize
 

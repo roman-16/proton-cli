@@ -15,7 +15,6 @@ import (
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
 	"github.com/roman-16/proton-cli/internal/progress"
-	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/search"
 	"github.com/roman-16/proton-cli/internal/skip"
 )
@@ -543,11 +542,8 @@ func (x *indexSession) Sync(ctx context.Context) (search.Result, error) {
 	names := newNaming(x.s, dc)
 	var done search.Result
 	for page := 0; page < maxDrain; page++ {
-		var batch volumeEvents
-		if err := x.s.C.Decode(ctx, proton.Request{
-			Method: "GET",
-			Path:   fmt.Sprintf("/drive/volumes/%s/events/%s", dc.VolumeID, log.State.Cursor),
-		}, &batch); err != nil {
+		batch, err := x.s.volumeEventPage(ctx, dc.VolumeID, log.State.Cursor)
+		if err != nil {
 			return done, err
 		}
 		if batch.Refresh != 0 {
@@ -587,36 +583,6 @@ func (x *indexSession) forgetVolume(ctx context.Context) (search.Result, error) 
 	log.State.Stale = true
 	done.Refreshed = true
 	return done, x.save(ctx)
-}
-
-const maxDrain = 50
-
-// The volume feed's event types, as Proton numbers them.
-const (
-	eventDelete = 0
-	eventCreate = 1
-	eventUpdate = 2
-	eventRename = 3
-)
-
-type volumeEvents struct {
-	EventID string
-	More    int
-	Refresh int
-	Events  []struct {
-		EventType int
-		Link      Link
-	}
-}
-
-func (s *Service) latestVolumeEvent(ctx context.Context, volumeID string) (string, error) {
-	var r struct{ EventID string }
-	if err := s.C.Decode(ctx, proton.Request{
-		Method: "GET", Path: fmt.Sprintf("/drive/volumes/%s/events/latest", volumeID),
-	}, &r); err != nil {
-		return "", err
-	}
-	return r.EventID, nil
 }
 
 func (x *indexSession) applyEvents(ctx context.Context, dc *Context, names *naming, batch volumeEvents) (search.Result, error) {

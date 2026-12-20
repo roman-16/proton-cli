@@ -28,22 +28,24 @@ proton itself:
   version     Print the version and build information
 
 Flags:
-      --config string      Settings file to read (env: PROTON_CONFIG; default: config.yaml in the config directory)
-      --confirm string     Which commands stop for a yes: default, deletions, mutations, reads, all (env: PROTON_CONFIRM)
-  -n, --dry-run            Preview mutations without applying them
-      --force-color        Force colored output, even when piped (env: FORCE_COLOR)
-      --full-ids           Show full IDs in interactive output (default: shortened to 8 chars on TTY)
-  -h, --help               help for proton
-      --log-level string   Logging verbosity: debug, info, warn, error (env: PROTON_LOG_LEVEL)
-      --no-color           Disable colored output (env: NO_COLOR)
-      --no-input           Never prompt; a missing credential becomes an error (env: PROTON_NO_INPUT)
-      --no-log             Write no diagnostic log for this run (env: PROTON_NO_LOG)
-  -o, --output string      Output format: text, json, yaml (default "text")
-  -p, --profile string     Profile to act as (env: PROTON_PROFILE; default: default)
-  -q, --quiet              Suppress non-essential stderr output
-      --verified string    A human verification already solved, as the refusal printed it (env: PROTON_VERIFIED)
-  -y, --yes                Answer confirmation prompts with yes
-      --zone string        IANA time zone to work in (env: TZ; default: your system zone)
+      --config string           Settings file to read (env: PROTON_CONFIG; default: config.yaml in the config directory)
+      --confirm string          Which commands stop for a yes: default, deletions, mutations, reads, all (env: PROTON_CONFIRM)
+      --download-limit string   Download at most this fast, as 20MB/s, or none (default none)
+  -n, --dry-run                 Preview mutations without applying them
+      --force-color             Force colored output, even when piped (env: FORCE_COLOR)
+      --full-ids                Show full IDs in interactive output (default: shortened to 8 chars on TTY)
+  -h, --help                    help for proton
+      --log-level string        Logging verbosity: debug, info, warn, error (env: PROTON_LOG_LEVEL)
+      --no-color                Disable colored output (env: NO_COLOR)
+      --no-input                Never prompt; a missing credential becomes an error (env: PROTON_NO_INPUT)
+      --no-log                  Write no diagnostic log for this run (env: PROTON_NO_LOG)
+  -o, --output string           Output format: text, json, yaml (default "text")
+  -p, --profile string          Profile to act as (env: PROTON_PROFILE; default: default)
+  -q, --quiet                   Suppress non-essential stderr output
+      --upload-limit string     Upload at most this fast, as 5MB/s, or none (default none)
+      --verified string         A human verification already solved, as the refusal printed it (env: PROTON_VERIFIED)
+  -y, --yes                     Answer confirmation prompts with yes
+      --zone string             IANA time zone to work in (env: TZ; default: your system zone)
 
 Per-command help:  proton <command> --help
 Full reference:    https://proton-cli.lerchster.dev/about/commands/

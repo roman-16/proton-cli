@@ -26,7 +26,7 @@ func New() *cobra.Command {
 		Short: "Files and folders in Drive",
 	}
 	c.AddCommand(computersCmd(), itemsCmd(), linksCmd(), trashCmd(), invitationsCmd(),
-		sharedCmd(), sharingCmd(), photosCmd(), settingsCmd(), volumesCmd())
+		sharedCmd(), sharingCmd(), photosCmd(), settingsCmd(), syncCmd(), volumesCmd())
 	return c
 }
 

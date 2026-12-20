@@ -9,11 +9,8 @@ import (
 	"testing"
 )
 
-// An export carries passwords, so what decides who may read it is the file that
-// ends up at the destination and never the one that happened to be there. A mode
-// given to a write applies when the write creates the file, which an overwrite
-// does not.
-func TestAForcedWriteIsPrivateOverAReadableFile(t *testing.T) {
+// A file written over keeps the permissions it had, whoever wrote it before.
+func TestAForcedWriteKeepsThePermissionsOfWhatItReplaces(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		dest func(dir, path string) *Destination
@@ -25,7 +22,7 @@ func TestAForcedWriteIsPrivateOverAReadableFile(t *testing.T) {
 			dir := t.TempDir()
 			path := filepath.Join(dir, "secrets.json")
 			write(t, path, "old")
-			if err := os.Chmod(path, 0o644); err != nil {
+			if err := os.Chmod(path, 0o640); err != nil {
 				t.Fatal(err)
 			}
 
@@ -37,8 +34,8 @@ func TestAForcedWriteIsPrivateOverAReadableFile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if fi.Mode().Perm() != 0o600 {
-				t.Errorf("left the export readable: %v", fi.Mode().Perm())
+			if fi.Mode().Perm() != 0o640 {
+				t.Errorf("the replaced file is %v, want -rw-r-----", fi.Mode().Perm())
 			}
 			if got := read(t, path); got != "new" {
 				t.Errorf("wrote %q", got)
@@ -80,9 +77,8 @@ func TestAForcedWriteReplacesALinkRatherThanFollowingIt(t *testing.T) {
 	}
 }
 
-// Streaming publishes by rename too, so the same holds for a payload too large
-// to hold whole.
-func TestAStreamedWriteIsPrivate(t *testing.T) {
+// A new file gets the permissions any new file in that folder gets.
+func TestAStreamedWriteGetsTheFoldersUsualPermissions(t *testing.T) {
 	dir := t.TempDir()
 	d := &Destination{destDir: dir}
 
@@ -94,11 +90,21 @@ func TestAStreamedWriteIsPrivate(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	usual := filepath.Join(dir, "usual")
+	f, err := os.OpenFile(usual, os.O_CREATE|os.O_WRONLY, 0o666)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	want, err := os.Lstat(usual)
+	if err != nil {
+		t.Fatal(err)
+	}
 	fi, err := os.Lstat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi.Mode().Perm() != 0o600 {
-		t.Errorf("left the download readable: %v", fi.Mode().Perm())
+	if fi.Mode().Perm() != want.Mode().Perm() {
+		t.Errorf("the download is %v, a new file here is %v", fi.Mode().Perm(), want.Mode().Perm())
 	}
 }

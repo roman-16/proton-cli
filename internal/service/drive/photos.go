@@ -364,7 +364,8 @@ func (s *Service) PhotoUpload(ctx context.Context, dc *Context, plan *PhotoPlan,
 	}
 	defer func() { _ = r.Close() }()
 	opts.photo = &photoRevision{captureTime: captureTime, hashKey: plan.hashKey}
-	return s.Upload(ctx, dc, plan.upload, r, opts)
+	_, err = s.Upload(ctx, dc, plan.upload, r, opts)
+	return err
 }
 
 func (s *Service) AlbumCreate(ctx context.Context, dc *Context, name string) (string, error) {

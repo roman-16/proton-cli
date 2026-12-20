@@ -37,6 +37,8 @@ The top level applies whichever profile you are acting as. `per-profile:` narrow
 | `quiet` | `-q`, `--quiet` |
 | `log-level` | `--log-level`; `PROTON_LOG_LEVEL` |
 | `zone` | `--zone`; `TZ` |
+| `upload-limit` | `--upload-limit` ([below](#capping-upload-and-download-speed)) |
+| `download-limit` | `--download-limit` ([below](#capping-upload-and-download-speed)) |
 | `full-ids` | `--full-ids` |
 | `no-color` | `--no-color`; `NO_COLOR` |
 | `no-input` | `--no-input`; `PROTON_NO_INPUT` |
@@ -72,6 +74,23 @@ $ PROTON_CONFIG=/etc/agents/proton.yaml proton mail drafts send 7fK2mQ
 `--config` beats `PROTON_CONFIG`, which beats the default path.
 
 A file you name and that is not there is an error. The default one being absent just means you have written no configuration.
+
+## Capping upload and download speed
+
+`--upload-limit` and `--download-limit` cap how fast one run of proton sends and receives, across everything it transfers at once: Drive files and photos, exports, attachments and syncs.
+
+```yaml
+upload-limit: 5MB/s
+download-limit: 20MB/s
+```
+
+A rate is written like `500KB/s`, `5MB/s` or `1GB/s`, where K, M and G count in 1024s, and `none` lifts the cap. With neither set, there is no cap. A cap slows a transfer down and never makes it fail.
+
+Each run caps itself, so two commands running at once can together move twice the cap. One `proton drive sync watch` keeps every synced folder, so it stays within the caps on its own.
+
+```console
+$ proton drive items download /Movies --recursive --dest-dir . --download-limit none
+```
 
 ## Which source wins
 
@@ -130,6 +149,8 @@ $ proton --quiet=false mail messages list
 | `~/.config/proton-cli/sessions/<profile>.lock` | Empty. Lets one command at a time change the session |
 | `~/.config/proton-cli/idcache/<profile>.json` | Short-ID lookup table ([what that is](naming.md#short-ids)) |
 | `~/.config/proton-cli/index/<profile>/` | The encrypted copy `proton index create` builds (mode `0600`, [what it is for](../index/README.md)) |
+| `~/.config/proton-cli/sync/<profile>/` | The folders this computer syncs, and what each side held when they last agreed ([what that is](../drive/README.md#sync-a-folder-with-drive)) |
+| `~/.config/proton-cli/installation` | The name this copy of proton gives Proton when it uploads, so it can clear an upload it left unfinished |
 | `~/.config/proton-cli/update-check.json` | When proton last looked for a new release ([why](../install.md#updating)) |
 | `~/.config/proton-cli/logs/` | What every run did, one file per day ([below](#the-diagnostic-log)) |
 

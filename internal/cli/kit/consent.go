@@ -28,17 +28,18 @@ const ExitRefused = 6
 // classify describes a command to the policy.
 //
 // Both facts come from the verb, which the grammar has already declared and the
-// conformance test already checks against the actions. Nothing is annotated per
-// command, so a command added next year is classified the moment somebody picks
-// its verb.
+// conformance test already checks against the actions, so a command added next
+// year is classified the moment somebody picks its verb. The few commands whose
+// verb reads but which change things are named in Changes.
 func classify(cmd *cobra.Command) confirm.Command {
 	if cmd == nil {
 		return confirm.Command{}
 	}
 	verb := cmd.Name()
+	path := strings.Fields(cmd.CommandPath())[1:]
 	return confirm.Command{
-		Path:         strings.Fields(cmd.CommandPath())[1:],
-		Mutating:     Mutating[verb],
+		Path:         path,
+		Mutating:     Mutating[verb] || Changes[strings.Join(path, " ")],
 		Irreversible: Irreversible[verb],
 	}
 }

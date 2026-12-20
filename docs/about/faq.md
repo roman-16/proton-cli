@@ -34,7 +34,7 @@ Bridge is a background service that speaks IMAP and SMTP to a desktop mail clien
 | | Proton Mail Bridge | proton-cli |
 | --- | --- | --- |
 | What it is | A local IMAP/SMTP server | A single binary you invoke |
-| Runs | Continuously, in the background | When you run it, then exits |
+| Runs | Continuously, in the background | When you run it; a watch stays until you stop it |
 | You use it with | Thunderbird, Outlook, Apple Mail | Your shell, a script, cron |
 | Covers | Mail | Mail, Drive, Calendar, Pass, Meet, Contacts |
 | Needs a paid plan | Yes | No |
@@ -92,15 +92,13 @@ proton --profile work mail messages list
 
 See [More than one account](../account/README.md#more-than-one-account).
 
-## Does it sync folders like rclone or Dropbox?
+## Does it sync folders like Dropbox?
 
-No, and it is not trying to. proton-cli runs an operation and exits: upload this, download that, list what is there. There is no watcher, no daemon and no conflict resolution.
-
-For a scheduled one-way copy, `proton drive items upload --recursive` in a cron job or systemd timer is the shape that fits. [Scripting](../using/scripting.md) has working examples.
+Yes. `proton drive sync` keeps a folder on this computer and a Drive folder the same in both directions, with conflicts kept as copies and deletions sent to a trash on the other side. It runs continuously under `proton drive sync watch`, or once per `proton drive sync apply` from cron or a timer: [Sync a folder with Drive](../drive/README.md#sync-a-folder-with-drive).
 
 ## What about VPN, Wallet, Docs, Lumo and Authenticator?
 
-Not covered, and not planned. proton-cli mirrors what the Proton **web clients** let you do for Mail, Drive, Calendar, Pass, Meet and Contacts.
+Not covered, and not planned. proton-cli mirrors what the Proton **web clients and desktop apps** let you do for Mail, Drive, Calendar, Pass, Meet and Contacts.
 
 Proton VPN has [its own CLI](https://protonvpn.com/support/linux-vpn-tool). See [What it can't do](../help/limits.md).
 

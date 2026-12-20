@@ -63,6 +63,7 @@ export const sidebar: NonNullable<StarlightUserConfig["sidebar"]> = [
     items: [
       { label: "Guide", slug: "drive" },
       "drive/items",
+      "drive/sync",
       "drive/trash",
       "drive/photos",
       "drive/computers",
