@@ -47,6 +47,7 @@ components:
   # ADDRESS_STATUS: 0=STATUS_DISABLED, 1=STATUS_ENABLED, 2=STATUS_DELETING
   # ADDRESS_TYPE: 1=TYPE_ORIGINAL, 2=TYPE_ALIAS, 3=TYPE_CUSTOM_DOMAIN, 4=TYPE_PREMIUM, 5=TYPE_EXTERNAL, 6=TYPE_GROUP, 7=TYPE_HANDLE
   # AddressActiveStatus: 0=INACTIVE, 1=ACTIVE
+  # AddressByoeProvider: 1=GOOGLE, 2=OUTLOOK
   # AddressConfirmationState: 0=CONFIRMATION_NOT_CONFIRMED, 1=CONFIRMATION_CONFIRMED, 2=CONFIRMATION_INVALID
   # AI_ASSISTANT_ACCESS: 0=UNSET, 1=OFF, 2=SERVER_ONLY, 3=CLIENT_ONLY
   # ALMOST_ALL_MAIL: 0=DISABLED, 1=ENABLED
@@ -105,7 +106,7 @@ components:
   # CONTACT_CARD_TYPE: 3=ENCRYPTED_AND_SIGNED, 2=SIGNED, 1=ENCRYPTED, 0=CLEAR_TEXT
   # CONTENT_VERSION: 1=V1, 2=DOM_INDEXING, 3=BLOCKQUOTE_FIX
   # CookieSameSiteAttribute: lax=Lax, strict=Strict, none=None
-  # COUPON_CODES: PORKBUN=PORKBUN, BF25PROMO=BLACK_FRIDAY_2025, BF25PROMO1M=BLACK_FRIDAY_2025_MONTH, BF25BUNDLEPROMO=BLACK_FRIDAY_2025_BUNDLE, BF25LIGHTNING=BLACK_FRIDAY_2025_LIGHTNING, BF25LUMOADDON=BLACK_FRIDAY_2025_LUMOADDON, BF25LUMOADDONPROMO=BLACK_FRIDAY_2025_LUMOADDON_OMNI, BF25DEALPD=BLACK_FRIDAY_2025_DEALPD, BF25DEALVM=BLACK_FRIDAY_2025_DEALVM, BF25PROMO24=BLACK_FRIDAY_2025_TWOYEAR, BF25PROMOCS=BLACK_FRIDAY_2025_CS, BF25PROMO24CS=BLACK_FRIDAY_2025_TWOYEAR_CS, BF25PROMO1MCS=BLACK_FRIDAY_2025_MONTH_CS, BF25BUNDLEPROMOCS=BLACK_FRIDAY_2025_BUNDLE_CS, BF25LUMOADDONCS=BLACK_FRIDAY_2025_LUMOADDON_CS, BF25LIGHTNINGCS=BLACK_FRIDAY_2025_LIGHTNING_CS, BF25LUMOADDONPROMOCS=BLACK_FRIDAY_2025_LUMOADDON_PROMO_CS, ANNUALOFFER25=ANNUALOFFER25, ANNUALOFFER33=ANNUALOFFER33, RENEWANDSAVE1M26=RENEWANDSAVE1M26, RENEWANDSAVE12M26=RENEWANDSAVE12M26, LIFETIME=LIFETIME, VIVALDIVPN=VPN_VIVALDI, MAILPLUSINTRO=MAILPLUSINTRO, DRIVEPLUSINTRO2024=TRYDRIVEPLUS2024, PASSPLUSINTRO2024=PASSPLUSINTRO2024, VPNINTROPRICE2025=VPN_INTRO_2025, VPNPLUSFREE2024=VPN_PLUS_FREE_2024, TRYVPNPLUS2024=TRYVPNPLUS2024, VPNMATCHDAYDEALS=VPNMATCHDAYDEALS, TECHRADARVPNPASS=TECHRADARVPNPASS, CNETVPNPASS=CNETVPNPASS, COMPARITECHVPNPASS=COMPARITECHVPNPASS, PCMAGVPNPASS=PCMAGVPNPASS, VPNPASSINTRO2026=VPNPASSINTRO2026, TRYMAILPLUS0724=TRYMAILPLUS0724, TRYMAILPLUSMOBILE2026=TRYMAILPLUSMOBILE2026, TRYMAILPLUS0926=TRYMAILPLUS0926, PASSEARLYSUPPORTER=PASSEARLYSUPPORTER, PASSFAMILYLAUNCH=PASSFAMILYLAUNCH, MAR26SALECS=MAR26SALECS, MAR26BUNDLESALECS=MAR26BUNDLESALECS, MAR26OFFERCS=MAR26OFFERCS, JUNE26SALE=JUNE26SALE, JUNE26BUNDLESALE=JUNE26BUNDLESALE, BF2026NEW=BLACK_FRIDAY_2026_NEW, BF2026BUNDLE=BLACK_FRIDAY_2026_BUNDLE, BF2026PARTNERS=BLACK_FRIDAY_2026_PARTNERS, BF2026BUSINESS=BLACK_FRIDAY_2026_BUSINESS, BF2026TRIAL=BLACK_FRIDAY_2026_TRIAL, BF2026NEWCS=BLACK_FRIDAY_2026_NEW_CS, BF2026BUNDLECS=BLACK_FRIDAY_2026_BUNDLE_CS, BF2026PARTNERSCS=BLACK_FRIDAY_2026_PARTNERS_CS, BF2026BUSINESSCS=BLACK_FRIDAY_2026_BUSINESS_CS, BF2026TRIALCS=BLACK_FRIDAY_2026_TRIAL_CS, VPNSAVEOFFER=VPNSAVEOFFER, TRYDUO2026=TRYDUO2026, BUSINESSREFERRAL2026=BUSINESS_REFERRAL_2026
+  # COUPON_CODES: PORKBUN=PORKBUN, ANNUALOFFER25=ANNUALOFFER25, ANNUALOFFER33=ANNUALOFFER33, RENEWANDSAVE1M26=RENEWANDSAVE1M26, RENEWANDSAVE12M26=RENEWANDSAVE12M26, LIFETIME=LIFETIME, VIVALDIVPN=VPN_VIVALDI, MAILPLUSINTRO=MAILPLUSINTRO, DRIVEPLUSINTRO2024=TRYDRIVEPLUS2024, PASSPLUSINTRO2024=PASSPLUSINTRO2024, VPNINTROPRICE2025=VPN_INTRO_2025, VPNINTRO449349=VPNINTRO449349, VPNPLUSFREE2024=VPN_PLUS_FREE_2024, TRYVPNPLUS2024=TRYVPNPLUS2024, VPNMATCHDAYDEALS=VPNMATCHDAYDEALS, TECHRADARVPNPASS=TECHRADARVPNPASS, CNETVPNPASS=CNETVPNPASS, COMPARITECHVPNPASS=COMPARITECHVPNPASS, PCMAGVPNPASS=PCMAGVPNPASS, VPNPASSINTRO2026=VPNPASSINTRO2026, TRYMAILPLUS0724=TRYMAILPLUS0724, TRYMAILPLUSMOBILE2026=TRYMAILPLUSMOBILE2026, TRYMAILPLUS0926=TRYMAILPLUS0926, PASSEARLYSUPPORTER=PASSEARLYSUPPORTER, PASSFAMILYLAUNCH=PASSFAMILYLAUNCH, MAR26SALECS=MAR26SALECS, MAR26BUNDLESALECS=MAR26BUNDLESALECS, MAR26OFFERCS=MAR26OFFERCS, JUNE26SALE=JUNE26SALE, JUNE26BUNDLESALE=JUNE26BUNDLESALE, BF2026NEW=BLACK_FRIDAY_2026_NEW, BF2026BUNDLE=BLACK_FRIDAY_2026_BUNDLE, BF2026PARTNERS=BLACK_FRIDAY_2026_PARTNERS, BF2026BUSINESS=BLACK_FRIDAY_2026_BUSINESS, BF2026TRIAL=BLACK_FRIDAY_2026_TRIAL, BF2026NEWCS=BLACK_FRIDAY_2026_NEW_CS, BF2026BUNDLECS=BLACK_FRIDAY_2026_BUNDLE_CS, BF2026PARTNERSCS=BLACK_FRIDAY_2026_PARTNERS_CS, BF2026BUSINESSCS=BLACK_FRIDAY_2026_BUSINESS_CS, BF2026TRIALCS=BLACK_FRIDAY_2026_TRIAL_CS, VPNSAVEOFFER=VPNSAVEOFFER, TRYDUO2026=TRYDUO2026, DEGOOGLE=DEGOOGLE, BUSINESSREFERRAL2026=BUSINESS_REFERRAL_2026
   # CREATE_DRAFT_MESSAGE_ACTION: 0=REPLY, 1=REPLY_ALL, 2=FORWARD
   # CreateMemberMode: 0=Password, 1=Invitation, 2=LoginLink
   # CRYPTO_PROCESSING_TYPES: 0=SUCCESS, 1=SIGNATURE_NOT_VERIFIED, 2=FAIL_TO_READ, 3=FAIL_TO_LOAD, 4=FAIL_TO_DECRYPT
@@ -133,6 +134,7 @@ components:
   # DMARC_STATE: 0=DMARC_STATE_DEFAULT, 1=DMARC_STATE_ONE, 2=DMARC_STATE_MULT, 3=DMARC_STATE_GOOD, 4=DMARC_STATE_RELAXED
   # DnsRecordType: TXT=TXT, MX=MX, CNAME=CNAME
   # DOMAIN_STATE: 0=DOMAIN_STATE_DEFAULT, 1=DOMAIN_STATE_VERIFIED, 2=DOMAIN_STATE_WARN
+  # DOMAIN_TYPE: 1=PROTON, 2=PROTON_SUB, 3=CUSTOM
   # DRAWER_EVENTS: close=CLOSE, show=SHOW, switch=SWITCH, ready=READY, session=SESSION, api-request=API_REQUEST, api-response=API_RESPONSE, api-request-abort=ABORT_REQUEST, child-url-update=CHILD_URL_UPDATE, outside-call-event-manager=CALL_EVENT_MANAGER_FROM_OUTSIDE, outside-update-theme=UPDATE_THEME, outside-calendar-open-event=CALENDAR_OPEN_EVENT, outside-call-calendar-event-manager=CALL_CALENDAR_EVENT_MANAGER, outside-set-widget-event=SET_WIDGET_EVENT, outside-unset-widget-event=UNSET_WIDGET_EVENT, outside-request-open-events=REQUEST_OPEN_EVENTS, outside-refresh-widget=REFRESH_WIDGET, open-contact-modal=OPEN_CONTACT_MODAL, open-bug-modal=OPEN_BUG_MODAL
   # DRAWER_NATIVE_APPS: quick-settings=QUICK_SETTINGS, contacts=CONTACTS, security-center=SECURITY_CENTER, vpn=VPN, referral=REFERRAL, lumo=LUMO
   # DRAWER_VISIBILITY: 0=SHOW, 1=HIDE
@@ -214,10 +216,10 @@ components:
   # LinkType: 1=FOLDER, 2=FILE, 3=ALBUM
   # LinkURLType: folder=FOLDER, file=FILE
   # LOGIN_IDENTIFIER_POLICY: 1=ALL, 2=USERNAME, 4=PRIMARY_ADDRESS
-  # LUMO_UPSELL_PATHS: chat-history=CHAT_HISTORY, sidebar-button=SIDEBAR_BUTTON, settings-modal-plan=SETTINGS_MODAL_PLAN, api-keys=API_KEYS, free-user-question-limit=QUESTION_LIMIT_FREE, composer-model-selector=COMPOSER_MODEL_SELECTOR, composer-image-selector=COMPOSER_IMAGE_SELECTOR, gallery-image-limit=GALLERY_IMAGE_LIMIT, custom-agents=CUSTOM_AGENTS, project-limit=PROJECT_LIMIT, skill-limit=SKILL_LIMIT, schedule-limit=SCHEDULE_LIMIT, desktop-app-onboarding=DESKTOP_APP_ONBOARDING
+  # LUMO_UPSELL_PATHS: chat-history=CHAT_HISTORY, sidebar-button=SIDEBAR_BUTTON, settings-modal-plan=SETTINGS_MODAL_PLAN, api-keys=API_KEYS, free-user-question-limit=QUESTION_LIMIT_FREE, composer-model-selector=COMPOSER_MODEL_SELECTOR, composer-image-selector=COMPOSER_IMAGE_SELECTOR, gallery-image-limit=GALLERY_IMAGE_LIMIT, custom-agents=CUSTOM_AGENTS, project-limit=PROJECT_LIMIT, skill-limit=SKILL_LIMIT, schedule-limit=SCHEDULE_LIMIT, desktop-app-onboarding=DESKTOP_APP_ONBOARDING, lumo-code-onboarding=LUMO_CODE_ONBOARDING
   # MAIL_PAGE_SIZE: 50=FIFTY, 100=ONE_HUNDRED, 200=TWO_HUNDRED
   # MAIL_UPSELL_BANNER_LINK_ID_REF_PATH: 3=SEND_FROM_PM_ADDRESS, 4=GET_MORE_FOLDERS_FILTERS_AND_ADDRESSES, 5=AUTO_REPLY, 7=THIRD_PARTY_CLIENTS, 9=GET_MORE_FEATURES, 15=HOST_EMAILS_FROM_YOUR_DOMAINS, 16=PROTECT_YOUR_BUSINESS, 17=ADD_MORE_ADDRESSES, 18=CONTACT_GROUPS, 19=PRIVACY_FIRST_INTERNET, 20=PRIVACY_FOR_ALL, 23=PREMIUM_FEATURES, 24=LVL_UP_PRIVACY, 25=PROTON_SENTINEL
-  # MAIL_UPSELL_PATHS: auto-reply=AUTO_REPLY, domain-names=DOMAIN_NAMES, catch-all=CATCH_ALL, bridge=BRIDGE, pm-me=PM_ME, short-address=SHORT_ADDRESS, auto-delete=AUTO_DELETE, schedule-send=SCHEDULE_SEND, storage-full=STORAGE_FULL, get-started-checklist=GET_STARTED_CHECKLIST, mail-footer=MAIL_FOOTER, unlimited-folders=UNLIMITED_FOLDERS, unlimited-labels=UNLIMITED_LABELS, unlimited-filters=UNLIMITED_FILTERS, unlimited-filters-newsletter-subscription=UNLIMITED_FILTERS_NEWSLETTER_SUBSCRIPTION, unlimited-folders-newsletter-subscription=UNLIMITED_FOLDERS_NEWSLETTER_SUBSCRIPTION, unlimited-addresses=UNLIMITED_ADDRESSES, forward-emails=FORWARD_EMAILS, smtp-submission=SMTP_SUBMISSION, snooze-message=SNOOZE_MESSAGE, proton-sentinel=PROTON_SENTINEL, pass-aliases=PASS_ALIASES, trial-welcome=TRIAL_WELCOME, trial-banner=TRIAL_BANNER, trial-end=TRIAL_END, assistant-toggle=ASSISTANT_TOGGLE, assistant-toggle-downgrade=ASSISTANT_TOGGLE_DOWNGRADE, assistant-composer=ASSISTANT_COMPOSER, zoom-meeting=ZOOM_MEETING, account-locked-state=ACCOUNT_LOCKED, dark-web-monitoring=DARK_WEB_MONITORING, subscription-reminder-privacy=SUBSCRIPTION_REMINDER_PRIVACY, subscription-reminder-productivity=SUBSCRIPTION_REMINDER_PRODUCTIVITY, one-dollar-initial-reminder=ONE_DOLLAR_INITIAL_REMINDER, one-dollar-second-reminder=ONE_DOLLAR_SECOND_REMINDER, one-dollar-last-reminder=ONE_DOLLAR_LAST_REMINDER, zero-ninety-nine-initial-reminder=ZERO_NINETY_NINE_INITIAL_REMINDER, zero-ninety-nine-second-reminder=ZERO_NINETY_NINE_SECOND_REMINDER, zero-ninety-nine-last-reminder=ZERO_NINETY_NINE_LAST_REMINDER, go-unlimited-2025=GO_UNLIMITED_2025, unlimited-to-duo=UNLIMITED_TO_DUO, unlimited-to-duo-discounted=UNLIMITED_TO_DUO_DISCOUNTED, plus_monthly-subscriber-nudge-variant-money=PLUS_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY, bundle_monthly-subscriber-nudge-variant-money=BUNDLE_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY
+  # MAIL_UPSELL_PATHS: auto-reply=AUTO_REPLY, domain-names=DOMAIN_NAMES, catch-all=CATCH_ALL, bridge=BRIDGE, pm-me=PM_ME, short-address=SHORT_ADDRESS, auto-delete=AUTO_DELETE, schedule-send=SCHEDULE_SEND, get-started-checklist=GET_STARTED_CHECKLIST, mail-footer=MAIL_FOOTER, unlimited-folders=UNLIMITED_FOLDERS, unlimited-labels=UNLIMITED_LABELS, unlimited-filters=UNLIMITED_FILTERS, unlimited-filters-newsletter-subscription=UNLIMITED_FILTERS_NEWSLETTER_SUBSCRIPTION, unlimited-folders-newsletter-subscription=UNLIMITED_FOLDERS_NEWSLETTER_SUBSCRIPTION, unlimited-addresses=UNLIMITED_ADDRESSES, forward-emails=FORWARD_EMAILS, smtp-submission=SMTP_SUBMISSION, snooze-message=SNOOZE_MESSAGE, proton-sentinel=PROTON_SENTINEL, pass-aliases=PASS_ALIASES, trial-welcome=TRIAL_WELCOME, trial-banner=TRIAL_BANNER, trial-end=TRIAL_END, assistant-toggle=ASSISTANT_TOGGLE, assistant-toggle-downgrade=ASSISTANT_TOGGLE_DOWNGRADE, assistant-composer=ASSISTANT_COMPOSER, zoom-meeting=ZOOM_MEETING, account-locked-state=ACCOUNT_LOCKED, dark-web-monitoring=DARK_WEB_MONITORING, subscription-reminder-privacy=SUBSCRIPTION_REMINDER_PRIVACY, subscription-reminder-productivity=SUBSCRIPTION_REMINDER_PRODUCTIVITY, one-dollar-initial-reminder=ONE_DOLLAR_INITIAL_REMINDER, one-dollar-second-reminder=ONE_DOLLAR_SECOND_REMINDER, one-dollar-last-reminder=ONE_DOLLAR_LAST_REMINDER, zero-ninety-nine-initial-reminder=ZERO_NINETY_NINE_INITIAL_REMINDER, zero-ninety-nine-second-reminder=ZERO_NINETY_NINE_SECOND_REMINDER, zero-ninety-nine-last-reminder=ZERO_NINETY_NINE_LAST_REMINDER, go-unlimited-2025=GO_UNLIMITED_2025, unlimited-to-duo=UNLIMITED_TO_DUO, unlimited-to-duo-discounted=UNLIMITED_TO_DUO_DISCOUNTED, plus_monthly-subscriber-nudge-variant-money=PLUS_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY, bundle_monthly-subscriber-nudge-variant-money=BUNDLE_MONTHLY_SUBSCRIBER_NUDGE_VARIANT_MONEY
   # MAIL_VERIFICATION_STATUS: -1=NOT_VERIFIED, 0=NOT_SIGNED, 1=SIGNED_AND_VALID, 2=SIGNED_AND_INVALID
   # MAILBOX_LABEL_IDS: 0=INBOX, 1=ALL_DRAFTS, 2=ALL_SENT, 3=TRASH, 4=SPAM, 5=ALL_MAIL, 10=STARRED, 6=ARCHIVE, 7=SENT, 8=DRAFTS, 9=OUTBOX, 12=SCHEDULED, 15=ALMOST_ALL_MAIL, 16=SNOOZED, 20=CATEGORY_SOCIAL, 21=CATEGORY_PROMOTIONS, 22=CATEGORY_UPDATES, 24=CATEGORY_DEFAULT, 25=CATEGORY_NEWSLETTERS, 26=CATEGORY_TRANSACTIONS, 40=SOFT_DELETED
   # MARK_AS_STATUS: read=READ, unread=UNREAD
@@ -264,6 +266,7 @@ components:
   # PasswordVerification: 0=LOCAL, 1=EXTRA_PASSWORD, 2=SRP
   # PAYMENT_METHOD_TYPES: chargebee-bitcoin=CHARGEBEE_BITCOIN, cash=CASH, token=TOKEN, chargebee-card=CHARGEBEE_CARD, chargebee-paypal=CHARGEBEE_PAYPAL, chargebee-ideal=CHARGEBEE_IDEAL, sepa-direct-debit=CHARGEBEE_SEPA_DIRECT_DEBIT, apple-pay=APPLE_PAY, google-pay=GOOGLE_PAY
   # PAYMENT_TOKEN_STATUS: 0=PENDING, 1=CHARGEABLE, 2=FAILED, 3=CONSUMED, 4=NOT_SUPPORTED
+  # PERMISSION_FLAGS: 1=REQUIRES_ORG_KEY, 2=CANNOT_ASSIGN_TO_CUSTOM_ROLE
   # PersonalMeetingState: 0=NOT_YOUR_PERSONAL, 1=YOUR_PERSONAL
   # PGP_SCHEME_TEXT: PGP/Inline=INLINE, PGP/MIME=MIME
   # PGP_SCHEMES: pgp-inline=PGP_INLINE, pgp-mime=PGP_MIME
@@ -282,7 +285,7 @@ components:
   # PRODUCT_BIT: 1=MAIL, 2=DRIVE, 4=VPN, 8=PASS, 16=WALLET, 64=LUMO, 256=MEET
   # PROMPT_PIN: 0=DISABLED, 1=ENABLED
   # ProrationMode: 0=Default, 1=Exact
-  # ProtectionType: 5=OK
+  # ProtectionType: 1=BLOCKED, 5=OK
   # PROTON_WEBSITES: https://status.proton.me=PROTON_STATUS_PAGE
   # ProtonCalendarState: 0=NOT_FROM_PROTON_CALENDAR, 1=FROM_PROTON_CALENDAR
   # ProvisioningPaymentMethod: BankTransfer=BankTransfer, Card=Card
@@ -299,11 +302,12 @@ components:
   # RetentionRuleProduct: 1=Mail
   # RetentionRuleScopeType: 1=User, 2=Group
   # ROLE_SOURCE: user=USER, group=GROUP
+  # ROLE_TYPE: predefined=PREDEFINED, custom=CUSTOM
   # SAVE_CONFIRMATION_TYPES: 1=SINGLE, 2=RECURRING
   # SEND_MESSAGE_DIRECT_ACTION: 0=REPLY, 1=REPLY_ALL, 2=FORWARD, 3=AUTO_RESPONSE, 4=READ_RECEIPT
   # SentryCalendarInitiatives: rsvp-note=RSVP_NOTE, bookings=BOOKINGS
   # SentryCommonInitiatives: post-subscription=POST_SUBSCRIPTION, encrypted-search=ENCRYPTED_SEARCH, contact-import=CONTACT_IMPORT, event-notifier=EVENT_NOTIFIER
-  # SentryMailInitiatives: assistant=ASSISTANT, attachment-encryption-error=ATTACHMENT_ENCRYPTION_ERROR, attachment-upload-error=ATTACHMENT_UPLOAD_ERROR, composer=COMPOSER, drawer-security-center=DRAWER_SECURITY_CENTER, drawer-vpn=DRAWER_VPN, list-actions-telemetry=LIST_ACTIONS_TELEMETRY, mail-onboarding=MAIL_ONBOARDING, mail-redux-errors=MAIL_REDUX_ERRORS, migration-tool=MIGRATION_TOOL, move-actions=MOVE_ACTIONS, remove-email-trackers=REMOVE_EMAIL_TRACKERS, save-to-drive=SAVE_TO_DRIVE, upsell-modals=UPSELL_MODALS, categories-view=CATEGORIES_VIEW, mail-logger=LOGGER
+  # SentryMailInitiatives: assistant=ASSISTANT, attachment-encryption-error=ATTACHMENT_ENCRYPTION_ERROR, attachment-upload-error=ATTACHMENT_UPLOAD_ERROR, composer=COMPOSER, drawer-security-center=DRAWER_SECURITY_CENTER, drawer-vpn=DRAWER_VPN, list-actions-telemetry=LIST_ACTIONS_TELEMETRY, mail-onboarding=MAIL_ONBOARDING, mail-redux-errors=MAIL_REDUX_ERRORS, migration-tool=MIGRATION_TOOL, move-actions=MOVE_ACTIONS, remove-email-trackers=REMOVE_EMAIL_TRACKERS, save-to-drive=SAVE_TO_DRIVE, send-from-drive=SEND_FROM_DRIVE, upsell-modals=UPSELL_MODALS, categories-view=CATEGORIES_VIEW, mail-logger=LOGGER
   # SentryRealtimeInitiatives: realtime-sdk-switch=SDK_SWITCH
   # SERVER_FEATURES: 1=SECURE_CORE, 2=TOR, 4=P2P, 16=IPV6, 128=DOUBLE_RESTRICTION
   # ServiceAccountState: 0=Disabled, 1=Active, 2=NoTokens, 3=NoManager
@@ -366,9 +370,10 @@ components:
   # TelemetryContentSearchEvents: query_completed=query_completed, result_opened=result_opened, result_action=result_action, search_session_completed=search_session_completed
   # TelemetryContentSearchIndexEvents: mailbox_index_completed=mailbox_index_completed
   # TelemetryDesktopEvents: client_first_launch=client_first_launch
-  # TelemetryDocsEditorEvents: table_of_contents.available=table_of_contents_available, table_of_contents.opened=table_of_contents_opened, table_of_contents.heading_clicked=table_of_contents_heading_clicked, subscript.applied=subscript_applied, superscript.applied=superscript_applied, page_break.inserted=page_break_inserted, odt.imported=odt_imported, odt.downloaded=odt_downloaded, odt.version_downloaded=odt_version_downloaded, theme.in_use=theme_in_use, theme.changed=theme_changed
+  # TelemetryDocsEditorEvents: table_of_contents.available=table_of_contents_available, table_of_contents.opened=table_of_contents_opened, table_of_contents.heading_clicked=table_of_contents_heading_clicked, subscript.applied=subscript_applied, superscript.applied=superscript_applied, page_break.inserted=page_break_inserted, odt.imported=odt_imported, odt.downloaded=odt_downloaded, odt.version_downloaded=odt_version_downloaded, theme.in_use=theme_in_use, theme.changed=theme_changed, document.created=document_created, file.downloaded=file_downloaded
   # TelemetryDocsEvents: suggestion.created=suggestion_created, suggestion.resolved=suggestion_resolved, suggestion.comment=suggestion_commented
   # TelemetryDocsHomepageEvents: document.opened=document_opened, document.opened_in_trash=document_opened_in_trash, document.created=document_created, document.shared=document_shared, document.trashed=document_trashed, document.restored=document_restored, document.permanently_deleted=document_permanently_deleted, document.renamed=document_renamed, document.moved=document_moved, document.source.opened=document_source_opened, sorting.changed.to_name=sorting_changed_to_name, sorting.changed.to_time=sorting_changed_to_time, sorting.changed.to_owner=sorting_changed_to_owner, sorting.changed.to_location=sorting_changed_to_location, invite.accepted=invite_accepted, invite.rejected=invite_rejected, drive.opened=drive_opened
+  # TelemetryDocsSheetsEditorEvents: spreadsheet.created=spreadsheet_created, file.downloaded=file_downloaded, spreadsheet.opened=spreadsheet_opened, spreadsheet.edited=spreadsheet_edited, feature.used=feature_used, file.imported=file_imported
   # TelemetryDriveWebFeature: drive_web_feature_performance_unauth=performance, drive_web_actions_unauth=actions
   # TelemetryEncryptedSearchEvents: start_es_indexing=start_es_indexing, end_es_indexing=end_es_indexing, pause_es_indexing=pause_es_indexing, perform_search=perform_search, es_search_complete=es_search_complete, clear_search_fields=clear_search_fields, delete_es_data=delete_es_data, switch_search_type=switch_search_type
   # TelemetryESMigrationToolEvents: es_migration_tool.migration_finished=migration_finished
@@ -380,7 +385,7 @@ components:
   # TelemetryListSetting: list_filter_all=list_filter_all, list_filter_read=list_filter_read, list_filter_unread=list_filter_unread, list_filter_file=list_filter_file, list_order_new_first=list_order_new_first, list_order_old_first=list_order_old_first, list_order_large_first=list_order_large_first, list_order_small_first=list_order_small_first
   # TelemetryMailBlockquotes: expand_composer_blockquotes=expandComposerBlockquotes, create_reply=createReply
   # TelemetryMailBringYourOwnEmailEvents: settings_view=settingsView, settings_list_only_shown=settingsListOnlyShown, connect_started=connectStarted, connect_succeeded=connectSucceeded, connect_failed=connectFailed
-  # TelemetryMailBYOEInboxCleanupEvents: mailing_lists_spotlight_shown=mailingListsSpotlightShown, mailing_lists_spotlight_clicked=mailingListsSpotlightClicked, cleanup_shown=cleanupShown, cleanup_closed=cleanupClosed, success_shown=successShown
+  # TelemetryMailBYOEInboxCleanupEvents: mailing_lists_spotlight_shown=mailingListsSpotlightShown, mailing_lists_spotlight_clicked=mailingListsSpotlightClicked, cleanup_shown=cleanupShown, cleanup_closed=cleanupClosed, success_shown=successShown, alias_spotlight_shown=aliasSpotlightShown, alias_spotlight_clicked=aliasSpotlightClicked, alias_created=aliasCreated
   # TelemetryMailComposerAssistantEvents: show_assistant=show_assistant, free_trial_start=free_trial_start, download_model=download_model, use_answer=use_answer, not_use_answer=not_use_answer, request_assistant=request_assistant, assistant_error=assistant_error, send_message=send_message, pause_download=pause_download, load_model=load_model, unload_model=unload_model, incompatible_assistant=incompatible_assistant
   # TelemetryMailDrivePostSignupOneDollarEvents: automatic_modal_open=automaticModalOpen, click_upsell_button=clickUpsellButton, click_top_navbar=clickTopNavbar, close_offer=closeOffer, user_subscribed=userSubscribed
   # TelemetryMailEvents: privacy_dropdown_opened=privacy_dropdown_opened, snooze_open_dropdown=snooze_open_dropdown
@@ -388,14 +393,14 @@ components:
   # TelemetryMailListEvents: clicks_mail_actions=clicksMailListActions
   # TelemetryMailLumoEvents: assistant_opened=assistant_opened, prompt_sent=prompt_sent, chain_end=chain_end, tool_end=tool_end, confirm_answered=confirm_answered, debug_report_opened=debug_report_opened, assistant_disabled=assistant_disabled
   # TelemetryMailNewsletterSubscriptions: newsletters_view_visit=newsletters_view_visit, newsletter_action=newsletter_action, newsletter_messages_action=newsletter_messages_action, newsletters_list_sorting=newsletters_list_sorting, newsletters_list_pagination=newsletters_list_pagination
-  # TelemetryMailOnboardingEvents: step_load=stepLoad, step_completed=stepCompleted, step_interacted=stepInteracted, flow_finished=flowFinished, flow_dismissed=flowDismissed
+  # TelemetryMailOnboardingEvents: step_load=stepLoad, step_completed=stepCompleted, step_interacted=stepInteracted, step_failed=stepFailed, flow_finished=flowFinished, flow_dismissed=flowDismissed
   # TelemetryMailOneTimeCodeEvents: code_found=code_found, code_not_found=code_not_found, code_copied=code_copied, setting_toggled=setting_toggled
   # TelemetryMailPagingControlsEvents: move_to_previous_page=move_to_previous_page, move_to_next_page=move_to_next_page, clicked_load_more_search_results=clicked_load_more_search_results, move_to_custom_page=move_to_custom_page
   # TelemetryMailPostSignupZeroNinetyNineEvents: automatic_modal_open=automaticModalOpen, click_top_navbar=clickTopNavbar, click_upsell_button=clickUpsellButton, close_offer=closeOffer, click_hide_offer=clickHideOffer, user_subscribed=userSubscribed
   # TelemetryMailSelectAllEvents: button_move_to_archive=button_move_to_archive, button_move_to_trash=button_move_to_trash, banner_move_to=banner_move_to, banner_label_as=banner_label_as, banner_mark_as_read=banner_mark_as_read, banner_mark_as_unread=banner_mark_as_unread, banner_permanent_delete=banner_permanent_delete
   # TelemetryMailTrial2024UpsellModal: no_thanks=noThanks, close_modal=closeModal, upsell=upsell
-  # TelemetryMeasurementGroups: account.any.signup=accountSignup, account.web.org_logo_upload=accountOrgLogoUpload, account.web.security_checkup=accountSecurityCheckup, account.web.safety_review_ctr=accountSafetyReviewCtr, account.web.safety_review_score_diff=accountSafetyReviewScoreDiff, account.web.recovery_settings=accountRecoverySettings, account.web.password_reminder=accountPasswordReminder, account.web.reset_password=accountResetPassword, account.web.unauth_lost_2fa=accountUnauthLost2FA, account.web.dashboard=accountDashboard, account.web.upgrade_page=accountUpgradePage, any.web.referral_discover=referralDiscover, any.web.always_on_upsell=alwaysOnUpsell, calendar.web.ics_surgery=calendarIcsSurgery, calendar.client=calendarClient, calendar.web.timezone_selector=calendarTimeZoneSelector, calendar.web.video_conferencing=calendarVideoConferencing, meet.web.meet_funnel_telemetry=meetFunnelTelemetry, meet.web.actions=meetActions, meet.web.dashboard=meetDashboard, meet.web.performance=meetPerformance, meet.web.connection=meetConnection, account.web.cancellation=accountCancellation, account.web.cancellation_feedback_first=accountCancellationFeedbackFirst, any.web.settings_heart_beat=settingsHeartBeat, any.web.calendar_settings_heart_beat=calendarSettingsHeartBeat, any.web.calendar_invite=calendarInvite, any.web.key_transparency=keyTransparency, any.web.subscription_modal=subscriptionModal, any.web.paid_users_nudge=paidUsersNudge, mail.web.privacy_dropdown=mailPrivacyDropdown, mail.web.select_all=mailSelectAll, mail.web.snooze=mailSnooze, mail.web.signup=mailSignup, mail.web.composer_assistant=mailComposerAssistant, mail.web.lumo=mailLumo, mail.web.one_time_code=mailOneTimeCode, mail.web.proton_tips=mailProtonTips, any.web.post_subscription_tour_events=postSubscriptionTourEvents, mail.desktop.default_mailto=mailDesktopDefaultMailto, mail.desktop.daily_stats=mailDesktopDailyStats, mail.web.clicks_mail_actions=mailActions, mail.web.list_settings=mailListSettings, mail.web.post_signup_one_dollar=mailPostSignupOneDollar, mail.web.post_signup_zero_ninety_nine=mailPostSignupZeroNinetyNine, mail.web.paging_controls=mailPagingControls, mail.web.expand_blockquotes=mailExpandBlockquotes, mail.any.categories_view=categoriesView, mail.any.signup_onboarding=mailOnboarding, mail.any.signup_onboarding_account_poc=mailSignupOnboardingPoc, mail.web.pass_nudge=passNudge, mail.any.search=contentSearch, mail.any.search_index=contentSearchIndex, mail.web.newsletter_subscriptions=mailNewsletterSubscriptions, mail.web.composer_bookings=mailComposerBookings, mail.web.byoe_inbox_cleanup=mailBYOEInboxCleanup, any.web.unlimited_offer_2025=unlimitedOffer2025, any.web.unlimited_to_duo_offer=unlimitedToDuoOffer, any.web.unlimited_to_duo_discounted_offer=unlimitedToDuoDiscountedOffer, mail.es_migration_tool=esMigrationTool, any.web.security_center=securityCenter, any.web.vpn_drawer=vpnDrawer, drive.web.feature_performance_unauth=driveWebFeaturePerformance, drive.web.actions_unauth=driveWebActions, drive.web.post_signup_one_dollar=drivePostSignupOneDollar, any.web.collapsible_left_sidebar=collapsibleLeftSidebar, any.web.smart_banner=smartBanner, common.any.client_installs=clientInstalls, any.web.client_search=clientSearch, any.web.b2b_onboarding=b2bOnboarding, mail.any.bring_your_own_email=mailBringYourOwnEmail, any.web.account_import_flow=accountImportFlow, any.web.app_switcher=appSwitcher, account.web.explore_apps=accountExploreApps, any.web.prevent_wasm_loading=preventWasmLoading, common.web.suggestions=docsSuggestions, drive.docs.homepage=docsHomepage, drive.docs.editor=docsEditor, vpn.any.tv_signin=vpnTv, vpn.web.always_on_policy=vpnAlwaysOnPolicy, vpn.web.b2b_user_activity=vpnB2bUserActivity, mail.common.foreground_activity=mailForegroundActivity
-  # TelemetryMeetActionsEvents: prejoin_viewed=prejoin_viewed, display_name_entered=display_name_entered, waiting_room_toggled=waiting_room_toggled, waiting_room_retry_clicked=waiting_room_retry_clicked, desktop_app_banner_shown=desktop_app_banner_shown, desktop_app_banner_clicked=desktop_app_banner_clicked, join_clicked=join_clicked, mic_toggled=mic_toggled, camera_toggled=camera_toggled, device_selected=device_selected, camera_rotated=camera_rotated, mic_test_completed=mic_test_completed, speaker_test_completed=speaker_test_completed, permission_requested=permission_requested, permission_blocked_modal_shown=permission_blocked_modal_shown, no_device_detected=no_device_detected, noise_cancellation_toggled=noise_cancellation_toggled, background_effect_selected=background_effect_selected, custom_background_uploaded=custom_background_uploaded, custom_background_deleted=custom_background_deleted, screen_share_toggled=screen_share_toggled, screen_share_leave_warning_answered=screen_share_leave_warning_answered, picture_in_picture_toggled=picture_in_picture_toggled, layout_changed=layout_changed, self_view_toggled=self_view_toggled, incoming_video_toggled=incoming_video_toggled, participant_list_toggled=participant_list_toggled, participant_muted_by_host=participant_muted_by_host, participant_removed=participant_removed, host_assigned=host_assigned, hand_lowered_by_host=hand_lowered_by_host, waiting_room_admission_handled=waiting_room_admission_handled, poor_connection_indicator_shown=poor_connection_indicator_shown, chat_toggled=chat_toggled, chat_reaction_sent=chat_reaction_sent, chat_mention_used=chat_mention_used, chat_scrolled_to_message=chat_scrolled_to_message, emoji_reaction_sent=emoji_reaction_sent, hand_raise_toggled=hand_raise_toggled, captions_toggled=captions_toggled, captions_failed=captions_failed, recording_toggled=recording_toggled, recording_upsell_shown=recording_upsell_shown, recording_upsell_clicked=recording_upsell_clicked, recording_download_prompt_answered=recording_download_prompt_answered, settings_opened=settings_opened, meeting_lock_toggled=meeting_lock_toggled, meeting_details_opened=meeting_details_opened, connection_lost_modal_shown=connection_lost_modal_shown, connection_lost_modal_answered=connection_lost_modal_answered, audio_playback_recovered=audio_playback_recovered
+  # TelemetryMeasurementGroups: account.any.signup=accountSignup, account.web.org_logo_upload=accountOrgLogoUpload, account.web.security_checkup=accountSecurityCheckup, account.web.safety_review_ctr=accountSafetyReviewCtr, account.web.safety_review_score_diff=accountSafetyReviewScoreDiff, account.web.recovery_settings=accountRecoverySettings, account.web.password_reminder=accountPasswordReminder, account.web.reset_password=accountResetPassword, account.web.unauth_lost_2fa=accountUnauthLost2FA, account.web.dashboard=accountDashboard, account.web.upgrade_page=accountUpgradePage, any.web.referral_discover=referralDiscover, any.web.always_on_upsell=alwaysOnUpsell, calendar.web.ics_surgery=calendarIcsSurgery, calendar.client=calendarClient, calendar.web.timezone_selector=calendarTimeZoneSelector, calendar.web.video_conferencing=calendarVideoConferencing, meet.web.meet_funnel_telemetry=meetFunnelTelemetry, meet.web.actions=meetActions, meet.web.dashboard=meetDashboard, meet.web.performance=meetPerformance, meet.web.connection=meetConnection, account.web.cancellation=accountCancellation, account.web.cancellation_feedback_first=accountCancellationFeedbackFirst, any.web.settings_heart_beat=settingsHeartBeat, any.web.calendar_settings_heart_beat=calendarSettingsHeartBeat, any.web.calendar_invite=calendarInvite, any.web.key_transparency=keyTransparency, any.web.subscription_modal=subscriptionModal, any.web.paid_users_nudge=paidUsersNudge, mail.web.privacy_dropdown=mailPrivacyDropdown, mail.web.select_all=mailSelectAll, mail.web.snooze=mailSnooze, mail.web.signup=mailSignup, mail.web.composer_assistant=mailComposerAssistant, mail.web.lumo=mailLumo, mail.web.one_time_code=mailOneTimeCode, mail.web.proton_tips=mailProtonTips, any.web.post_subscription_tour_events=postSubscriptionTourEvents, mail.desktop.default_mailto=mailDesktopDefaultMailto, mail.desktop.daily_stats=mailDesktopDailyStats, mail.web.clicks_mail_actions=mailActions, mail.web.list_settings=mailListSettings, mail.web.post_signup_one_dollar=mailPostSignupOneDollar, mail.web.post_signup_zero_ninety_nine=mailPostSignupZeroNinetyNine, mail.web.paging_controls=mailPagingControls, mail.web.expand_blockquotes=mailExpandBlockquotes, mail.any.categories_view=categoriesView, mail.any.signup_onboarding=mailOnboarding, mail.web.pass_nudge=passNudge, mail.any.search=contentSearch, mail.any.search_index=contentSearchIndex, mail.web.newsletter_subscriptions=mailNewsletterSubscriptions, mail.web.composer_bookings=mailComposerBookings, mail.web.byoe_inbox_cleanup=mailBYOEInboxCleanup, any.web.unlimited_offer_2025=unlimitedOffer2025, any.web.unlimited_to_duo_offer=unlimitedToDuoOffer, any.web.unlimited_to_duo_discounted_offer=unlimitedToDuoDiscountedOffer, mail.es_migration_tool=esMigrationTool, any.web.security_center=securityCenter, any.web.vpn_drawer=vpnDrawer, drive.web.feature_performance_unauth=driveWebFeaturePerformance, drive.web.actions_unauth=driveWebActions, drive.web.post_signup_one_dollar=drivePostSignupOneDollar, any.web.collapsible_left_sidebar=collapsibleLeftSidebar, any.web.smart_banner=smartBanner, common.any.client_installs=clientInstalls, any.web.client_search=clientSearch, any.web.b2b_onboarding=b2bOnboarding, mail.any.bring_your_own_email=mailBringYourOwnEmail, any.web.account_import_flow=accountImportFlow, any.web.app_switcher=appSwitcher, account.web.explore_apps=accountExploreApps, any.web.prevent_wasm_loading=preventWasmLoading, common.web.suggestions=docsSuggestions, drive.docs.homepage=docsHomepage, drive.docs.editor=docsEditor, drive.docs.sheets_editor=docsSheetsEditor, vpn.any.tv_signin=vpnTv, vpn.web.always_on_policy=vpnAlwaysOnPolicy, vpn.web.b2b_user_activity=vpnB2bUserActivity, mail.common.foreground_activity=mailForegroundActivity
+  # TelemetryMeetActionsEvents: prejoin_viewed=prejoin_viewed, display_name_entered=display_name_entered, waiting_room_toggled=waiting_room_toggled, waiting_room_retry_clicked=waiting_room_retry_clicked, desktop_app_banner_shown=desktop_app_banner_shown, desktop_app_banner_clicked=desktop_app_banner_clicked, join_clicked=join_clicked, mic_toggled=mic_toggled, camera_toggled=camera_toggled, device_selected=device_selected, camera_rotated=camera_rotated, mic_test_completed=mic_test_completed, speaker_test_completed=speaker_test_completed, permission_requested=permission_requested, permission_blocked_modal_shown=permission_blocked_modal_shown, no_device_detected=no_device_detected, noise_cancellation_toggled=noise_cancellation_toggled, background_effect_selected=background_effect_selected, custom_background_uploaded=custom_background_uploaded, custom_background_deleted=custom_background_deleted, screen_share_toggled=screen_share_toggled, screen_share_leave_warning_answered=screen_share_leave_warning_answered, picture_in_picture_toggled=picture_in_picture_toggled, layout_changed=layout_changed, self_view_toggled=self_view_toggled, incoming_video_toggled=incoming_video_toggled, participant_list_toggled=participant_list_toggled, participant_muted_by_host=participant_muted_by_host, participant_removed=participant_removed, host_assigned=host_assigned, hand_lowered_by_host=hand_lowered_by_host, waiting_room_admission_handled=waiting_room_admission_handled, poor_connection_indicator_shown=poor_connection_indicator_shown, chat_toggled=chat_toggled, chat_reaction_sent=chat_reaction_sent, chat_mention_used=chat_mention_used, chat_scrolled_to_message=chat_scrolled_to_message, emoji_reaction_sent=emoji_reaction_sent, hand_raise_toggled=hand_raise_toggled, captions_toggled=captions_toggled, captions_failed=captions_failed, recording_toggled=recording_toggled, recording_upsell_shown=recording_upsell_shown, recording_upsell_clicked=recording_upsell_clicked, recording_download_prompt_answered=recording_download_prompt_answered, settings_opened=settings_opened, meeting_lock_toggled=meeting_lock_toggled, meeting_details_opened=meeting_details_opened, connection_lost_modal_shown=connection_lost_modal_shown, connection_lost_modal_answered=connection_lost_modal_answered, audio_playback_recovered=audio_playback_recovered, audio_playback_recovery_failed=audio_playback_recovery_failed
   # TelemetryMeetConnectionEvents: join_finished=join_finished, rejoin_finished=rejoin_finished, meeting_left=meeting_left
   # TelemetryMeetDashboardEvents: dashboard_viewed=dashboard_viewed, meeting_started_instant=meeting_started_instant, join_with_link_opened=join_with_link_opened, join_with_link_submitted=join_with_link_submitted, schedule_meeting_opened=schedule_meeting_opened, meeting_scheduled=meeting_scheduled, room_created=room_created, room_edited=room_edited, meeting_deleted=meeting_deleted, meeting_link_copied=meeting_link_copied, personal_link_rotated=personal_link_rotated, upsell_banner_shown=upsell_banner_shown, upsell_banner_clicked=upsell_banner_clicked, recordings_page_viewed=recordings_page_viewed, recording_downloaded=recording_downloaded, recording_deleted=recording_deleted, sign_in_clicked=sign_in_clicked, sign_up_clicked=sign_up_clicked
   # TelemetryMeetFunnelTelemetry: spotlight_displayed=spotlight_displayed, explore_meet_clicked=explore_meet_clicked, meeting_created=meeting_created, meet_opened=meet_opened
@@ -426,7 +431,7 @@ components:
   # TelemetryVpnTvEvents: tv_auth_initiated=tvAuthInitiated
   # TransactionState: 0=SUCCESS, 1=VOIDED, 2=FAILURE, 3=TIMEOUT, 4=NEEDS_ATTENTION, 5=REFUNDED, 6=CHARGEBACK
   # TransactionType: 0=AUTHORIZATION, 1=PAYMENT, 2=REFUND, 3=PAYMENT_REVERSAL, 4=CURRENCY_CONVERSION, 5=CREDIT, 6=GIFT_CARD, 7=BANK_TRANSFER, 8=BITCOIN, 9=CASH, 10=CHARGEBACK, 11=CREDIT_TRANSFER, 12=MIGRATION, 13=ADJUSTMENT_CREDIT, 14=TEST_CREDIT, 15=PREPAYMENT
-  # TrialType: 0=ReferralProgram, 1=FamilyPlan, 2=Manual
+  # TrialType: 0=ReferralProgram, 1=FamilyPlan, 2=Manual, 3=MailImport
   # TwoFactorStatusFlags: 1=Totp, 2=Fido2
   # UNPAID_STATE: 0=NOT_UNPAID, 1=AVAILABLE, 2=OVERDUE
   # UNREAD_FAVICON: 0=DISABLED, 1=ENABLED
@@ -480,7 +485,6 @@ tags:
   - name: Partner
   - name: Payments
   - name: Permissions
-  - name: Settings
   - name: Tests
   - name: Vpn
   - name: pass
@@ -3097,6 +3101,57 @@ paths:
       tags: [Calendar]
       summary: Get Allowed Time Zones
       operationId: getAllowedTimeZones
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /calendar/v1/user-settings:
+    get:
+      tags: [Calendar]
+      summary: Get Calendar User Settings
+      operationId: getCalendarUserSettings
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+    put:
+      tags: [Calendar]
+      summary: Update Calendar User Settings
+      operationId: updateCalendarUserSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                DefaultCalendarID:
+                  type: string
+                WeekLength:
+                  type: string
+                DisplayWeekNumber:
+                  type: string
+                AutoDetectPrimaryTimezone:
+                  type: string
+                PrimaryTimezone:
+                  type: string
+                DisplaySecondaryTimezone:
+                  type: string
+                SecondaryTimezone:
+                  type: string
+                ViewPreference:
+                  type: string
+                InviteLocale:
+                  type: string
+                AutoImportInvite:
+                  type: string
+                AutoAddConferenceLink:
+                  type: string
       responses:
         "200":
           description: Success
@@ -6265,6 +6320,8 @@ paths:
                   type: integer
                 PrivateKey:
                   type: string
+                PersistPasswordScope:
+                  type: boolean
       responses:
         "200":
           description: Success
@@ -6716,11 +6773,16 @@ paths:
               required:
                 - Username
                 - Token
+                - PersistentCookies
               properties:
                 Username:
                   type: string
                 Token:
                   type: string
+                PersistentCookies:
+                  type: integer
+                Ephemeral:
+                  type: integer
       responses:
         "200":
           description: Success
@@ -7615,34 +7677,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /core/v4/members/{memberID}/vpn:
-    put:
-      tags: [Core]
-      summary: Update VPN
-      operationId: updateVPN
-      parameters:
-        - name: memberID
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - MaxVPN
-              properties:
-                MaxVPN:
-                  type: integer
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
   /core/v4/nps/dismiss:
     post:
       tags: [Core]
@@ -8100,8 +8134,6 @@ paths:
                   type: boolean
                 LumoApiEnabled:
                   type: boolean
-                AdminOptionalForPasswordChange:
-                  type: boolean
                 AllowedProducts:
                   type: array
                   items: {}
@@ -8112,6 +8144,28 @@ paths:
                   type: string
                 InvoiceEmailState:
                   type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /core/v4/organizations/settings/admin-optional-for-password-change:
+    put:
+      tags: [Core]
+      summary: Update Admin Optional For Password Change
+      operationId: updateAdminOptionalForPasswordChange
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - AdminOptionalForPasswordChange
+              properties:
+                AdminOptionalForPasswordChange:
+                  type: boolean
       responses:
         "200":
           description: Success
@@ -10949,6 +11003,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /domains/subdomain/available:
+    get:
+      tags: [Domains]
+      summary: Query Subdomain Available
+      operationId: querySubdomainAvailable
+      description: "Advisory check, run once when the admin submits the subdomain name. It takes no lock and reserves nothing: `addDomain` re-runs every check under the organization lock and stays the authority. `Name` is the full name, for example `acme.onproton.me`, as for `addDomain`."
+      parameters:
+        - name: Name
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /domains/{domainID}:
     delete:
       tags: [Domains]
@@ -11057,6 +11129,24 @@ paths:
                   type: boolean
                 AllowedForExternalAddress:
                   type: boolean
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /domains/{domainID}/lookup:
+    get:
+      tags: [Domains]
+      summary: Get Domain Lookup
+      operationId: getDomainLookup
+      parameters:
+        - name: domainID
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Success
@@ -24023,6 +24113,137 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /meet/v1/meetings/links/{meetingLinkName}/breakouts:
+    get:
+      tags: [Meet]
+      summary: Get Breakouts Call
+      operationId: getBreakoutsCall
+      parameters:
+        - name: meetingLinkName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+    post:
+      tags: [Meet]
+      summary: Open Breakouts Call
+      operationId: openBreakoutsCall
+      parameters:
+        - name: meetingLinkName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Rooms
+                - Assignments
+                - DurationSeconds
+                - AllowReturnToMain
+              properties:
+                Rooms:
+                  type: array
+                  items: {}
+                Assignments:
+                  type: array
+                  items: {}
+                DurationSeconds:
+                  type: integer
+                AllowReturnToMain:
+                  type: boolean
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /meet/v1/meetings/links/{meetingLinkName}/breakouts/announcements:
+    post:
+      tags: [Meet]
+      summary: Send Breakout Announcement Call
+      operationId: sendBreakoutAnnouncementCall
+      parameters:
+        - name: meetingLinkName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - EncryptedMessage
+              properties:
+                EncryptedMessage:
+                  type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /meet/v1/meetings/links/{meetingLinkName}/breakouts/assignments:
+    put:
+      tags: [Meet]
+      summary: Update Breakout Assignments Call
+      operationId: updateBreakoutAssignmentsCall
+      parameters:
+        - name: meetingLinkName
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Assignments
+              properties:
+                Assignments:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /meet/v1/meetings/links/{meetingLinkName}/breakouts/close:
+    post:
+      tags: [Meet]
+      summary: Close Breakouts Call
+      operationId: closeBreakoutsCall
+      parameters:
+        - name: meetingLinkName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /meet/v1/meetings/links/{meetingLinkName}/feedback:
     post:
       tags: [Meet]
@@ -29099,6 +29320,9 @@ paths:
                 ExpireTime:
                   type: integer
                   description: Expiration time to set for this share
+                HideSensitiveContent:
+                  type: boolean
+                  description: Whether the share should hide sensitive content. Only allowed when the resulting role is Viewer (Read)
       responses:
         "200":
           description: Success
@@ -30962,7 +31186,7 @@ paths:
                   type: string
                 StartTrial:
                   type: boolean
-                AutoRenew:
+                TrialType:
                   type: integer
                 VatId:
                   type: string
@@ -31011,6 +31235,8 @@ paths:
                   type: string
                 IsTrial:
                   type: boolean
+                TrialType:
+                  type: integer
                 BillingAddress:
                   type: string
                   description: For taxes
@@ -31224,6 +31450,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /permissions/v1/catalog:
+    get:
+      tags: [Permissions]
+      summary: Get Permission Catalog
+      operationId: getPermissionCatalog
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
   /permissions/v1/groups/{groupID}/roles:
     get:
       tags: [Permissions]
@@ -31371,11 +31609,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /settings/calendar:
+    post:
+      tags: [Permissions]
+      summary: Create Organization Role
+      operationId: createOrganizationRole
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - Name
+                - Description
+                - Permissions
+              properties:
+                Name:
+                  type: string
+                Description:
+                  type: string
+                Permissions:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /permissions/v1/roles/details:
     get:
-      tags: [Settings]
-      summary: Get Calendar User Settings
-      operationId: getCalendarUserSettings
+      tags: [Permissions]
+      summary: Get Organization Role Details
+      operationId: getOrganizationRoleDetails
+      parameters:
+        - name: Page
+          in: query
+          schema:
+            type: integer
+        - name: PageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /permissions/v1/roles/{roleID}:
+    delete:
+      tags: [Permissions]
+      summary: Delete Organization Role
+      operationId: deleteOrganizationRole
+      parameters:
+        - name: roleID
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Success
@@ -31384,37 +31677,58 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
     put:
-      tags: [Settings]
-      summary: Update Calendar User Settings
-      operationId: updateCalendarUserSettings
+      tags: [Permissions]
+      summary: Update Organization Role
+      operationId: updateOrganizationRole
+      parameters:
+        - name: roleID
+          in: path
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
             schema:
               type: object
+              required:
+                - Name
+                - Description
+                - Permissions
               properties:
-                DefaultCalendarID:
+                Name:
                   type: string
-                WeekLength:
+                Description:
                   type: string
-                DisplayWeekNumber:
-                  type: string
-                AutoDetectPrimaryTimezone:
-                  type: string
-                PrimaryTimezone:
-                  type: string
-                DisplaySecondaryTimezone:
-                  type: string
-                SecondaryTimezone:
-                  type: string
-                ViewPreference:
-                  type: string
-                InviteLocale:
-                  type: string
-                AutoImportInvite:
-                  type: string
-                AutoAddConferenceLink:
-                  type: string
+                Permissions:
+                  type: array
+                  items: {}
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /permissions/v1/roles/{roleID}/role-holders:
+    get:
+      tags: [Permissions]
+      summary: Get Organization Role Holders
+      operationId: getOrganizationRoleHolders
+      parameters:
+        - name: roleID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Page
+          in: query
+          schema:
+            type: integer
+        - name: PageSize
+          in: query
+          schema:
+            type: integer
       responses:
         "200":
           description: Success
@@ -31687,22 +32001,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /vpn/v1/business/members/usage:
-    post:
+  /vpn/v1/business/members/{memberID}/vpn:
+    put:
       tags: [Vpn]
-      summary: Query Members Usage
-      operationId: queryMembersUsage
+      summary: Update VPN
+      operationId: updateVPN
+      parameters:
+        - name: memberID
+          in: path
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - MemberIDs
+                - MaxVPN
               properties:
-                MemberIDs:
-                  type: array
-                  items: {}
+                MaxVPN:
+                  type: integer
       responses:
         "200":
           description: Success
@@ -31969,6 +32288,29 @@ paths:
       tags: [Vpn]
       summary: Get Client VPN Info
       operationId: getClientVPNInfo
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /vpn/v2/business/members/usage:
+    post:
+      tags: [Vpn]
+      summary: Query Members Usage
+      operationId: queryMembersUsage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - MemberIDs
+              properties:
+                MemberIDs:
+                  type: array
+                  items: {}
       responses:
         "200":
           description: Success
