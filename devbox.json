@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.0/.schema/devbox.schema.json",
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.1/.schema/devbox.schema.json",
   "packages": {
     "actionlint":     "latest",
     "bun":            "latest",

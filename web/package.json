@@ -11,8 +11,8 @@
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/starlight": "^0.43.3",
-    "@scalar/api-reference": "^1.88.0",
-    "astro": "^7.5.1",
+    "@scalar/api-reference": "^1.89.0",
+    "astro": "^7.5.2",
     "starlight-links-validator": "^0.27.2",
     "starlight-llms-txt": "^0.12.0",
     "starlight-theme-black": "^0.7.2",

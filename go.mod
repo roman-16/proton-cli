@@ -39,9 +39,9 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/ldclabs/cose v1.5.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
-	github.com/telesma-app/hid v0.14.2 // indirect
+	github.com/telesma-app/hid v0.15.0 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/crypto/openpgp v0.1.0-deprecated // indirect
 )
 
