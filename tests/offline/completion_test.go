@@ -227,14 +227,26 @@ func TestAFolderCompletesTheBuiltInsBesideYourOwn(t *testing.T) {
 		words        []string
 		want, refuse []string
 	}{
-		{[]string{"mail", "messages", "list", "--folder", ""},
-			[]string{"inbox", "all", "Receipts", "Work"}, nil},
-		{[]string{"mail", "messages", "empty", "--folder", ""},
-			[]string{"trash", "spam", "snoozed", "Receipts", "Work"}, []string{"inbox", "all"}},
-		{[]string{"mail", "messages", "move", "--into", ""},
-			[]string{"inbox", "archive", "primary", "Receipts"}, []string{"Work", "drafts", "starred"}},
-		{[]string{"mail", "settings", "filters", "create", "--into", ""},
-			[]string{"archive", "inbox", "spam", "trash", "Receipts"}, []string{"Work"}},
+		{
+			[]string{"mail", "messages", "list", "--folder", ""},
+			[]string{"inbox", "all", "Receipts", "Work"},
+			nil,
+		},
+		{
+			[]string{"mail", "messages", "empty", "--folder", ""},
+			[]string{"trash", "spam", "snoozed", "Receipts", "Work"},
+			[]string{"inbox", "all"},
+		},
+		{
+			[]string{"mail", "messages", "move", "--into", ""},
+			[]string{"inbox", "archive", "primary", "Receipts"},
+			[]string{"Work", "drafts", "starred"},
+		},
+		{
+			[]string{"mail", "settings", "filters", "create", "--into", ""},
+			[]string{"archive", "inbox", "spam", "trash", "Receipts"},
+			[]string{"Work"},
+		},
 	} {
 		got := offers(completing(t, "places", tc.words...), append(tc.want, tc.refuse...)...)
 		for _, w := range tc.want {

@@ -12,10 +12,7 @@ import (
 // to the flag parser first, so such an ID has to be marked as data before cobra
 // sees it.
 //
-// What counts as a reference is internal/ref's to say, and it says so by shape
-// alone: a short ID never begins with a dash, so the only dash-leading token
-// that can be a reference is a complete ID - and no flag, nor any run of
-// shorthand flags, is 22, 32 or 88 characters of base64.
+// What counts as a reference is internal/ref's to say, by shape alone.
 
 // preprocessArgs walks argv and protects the first leading-dash reference by
 // inserting "--" before it, so cobra treats the rest as positional. A literal

@@ -21,10 +21,16 @@ func TestACalendarsKindIsTheOneProtonsClientsSortItInto(t *testing.T) {
 		kind, owner, access string
 	}{
 		{"a personal calendar of your own", listed{id: "a"}, KindPersonal, "", ""},
-		{"a personal calendar shared with you to read",
-			listed{id: "b", owner: "jane@proton.me", perms: permViewer}, KindShared, "jane@proton.me", accessViewer},
-		{"a personal calendar shared with you to edit",
-			listed{id: "c", owner: "jane@proton.me", perms: permEditor}, KindShared, "jane@proton.me", accessEditor},
+		{
+			"a personal calendar shared with you to read",
+			listed{id: "b", owner: "jane@proton.me", perms: permViewer},
+			KindShared, "jane@proton.me", accessViewer,
+		},
+		{
+			"a personal calendar shared with you to edit",
+			listed{id: "c", owner: "jane@proton.me", perms: permEditor},
+			KindShared, "jane@proton.me", accessEditor,
+		},
 		{"a subscribed calendar", listed{id: "d", typ: typeSubscribed}, KindSubscribed, "", ""},
 		{"a holidays calendar", listed{id: "e", typ: typeHolidays, owner: "holidays@proton.me"}, KindHolidays, "", ""},
 		{"a type this version has not been told about", listed{id: "f", typ: 7}, "type 7", "", ""},

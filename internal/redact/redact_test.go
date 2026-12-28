@@ -187,8 +187,10 @@ func TestEveryShapeOfIDLeavesAPath(t *testing.T) {
 	r := New([]byte("a salt to test with"))
 	for _, c := range []struct{ in, want string }{
 		// 88 characters, padded: a message, a link, a share.
-		{"/mail/v4/messages/5bH2mQxKT9wLpN4vRs8kZc1yXd7fGh3jAe6bUi0oQm2nWr5tYv8pLd3xTc9vBn6cXs1wYf5hJ3gA==",
-			"/mail/v4/messages/{id}"},
+		{
+			"/mail/v4/messages/5bH2mQxKT9wLpN4vRs8kZc1yXd7fGh3jAe6bUi0oQm2nWr5tYv8pLd3xTc9vBn6cXs1wYf5hJ3gA==",
+			"/mail/v4/messages/{id}",
+		},
 		// 22 characters, unpadded.
 		{"/pass/v1/share/5bH2mQxKT9wLpN4vRs8kZc/item", "/pass/v1/share/{id}/item"},
 		// 32 lowercase alphanumerics.

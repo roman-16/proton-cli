@@ -10,6 +10,7 @@
  */
 import { writeFileSync } from "fs";
 import * as path from "path";
+
 import mime from "mime-types";
 import pkg from "mime-types/package.json";
 
@@ -24,11 +25,15 @@ function main() {
 
   const pinned = resolvedVersion(webClientsDir, "packages/drive", "mime-types");
   if (pinned !== pkg.version) {
-    process.stderr.write(`WebClients' Drive uploads with mime-types ${pinned}, scripts/package.json pins ${pkg.version}\n`);
+    process.stderr.write(
+      `WebClients' Drive uploads with mime-types ${pinned}, scripts/package.json pins ${pkg.version}\n`,
+    );
     process.exit(1);
   }
 
-  const table = Object.fromEntries(Object.entries(mime.types).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const table = Object.fromEntries(
+    Object.entries(mime.types).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
   const out = path.join(import.meta.dir, "..", "..", "internal", "mimetype", "extensions.json");
   writeFileSync(out, JSON.stringify(table, null, 2) + "\n");
   process.stderr.write(`mime-types ${pkg.version}: ${Object.keys(table).length} extensions\n`);

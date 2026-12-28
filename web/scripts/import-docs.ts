@@ -61,7 +61,9 @@ const markdownFiles = async (dir: string): Promise<string[]> => {
 };
 
 // Every page, as the path from the root of the repository that it was written at.
-const sources = [...(await markdownFiles(docs)), "CHANGELOG.md"].filter((path) => !skipped.has(path)).sort();
+const sources = [...(await markdownFiles(docs)), "CHANGELOG.md"]
+  .filter((path) => !skipped.has(path))
+  .sort();
 
 const pages = new Set(sources);
 
@@ -123,7 +125,10 @@ const rewriteTarget = (from: string, target: string) => {
 };
 
 const rewriteLinks = (from: string, body: string) =>
-  body.replace(/(\]\()([^)\s]+)(\))/g, (_, open, target, close) => open + rewriteTarget(from, target) + close);
+  body.replace(
+    /(\]\()([^)\s]+)(\))/g,
+    (_, open, target, close) => open + rewriteTarget(from, target) + close,
+  );
 
 /*
  * GitHub writes a callout as a blockquote with a marker; Starlight writes it as

@@ -1,7 +1,9 @@
-import { Node, Project, type SourceFile, type Type, type TypeAliasDeclaration } from "ts-morph";
 import * as path from "path";
-import type { Endpoint, Property } from "./types.js";
+
+import { Node, Project, type SourceFile, type Type, type TypeAliasDeclaration } from "ts-morph";
+
 import { typeToProperties } from "./extract-params.js";
+import type { Endpoint, Property } from "./types.js";
 
 /**
  * Pass declares its API as two conditional types rather than one function per
@@ -114,7 +116,7 @@ function endpoint(
   url: string,
   method: string,
   inputType: string,
-  outputType: string
+  outputType: string,
 ): Endpoint {
   const pathParams = [...url.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
   const bodyParams = propertiesOf(sf, inputType);
@@ -170,7 +172,7 @@ function operationId(method: string, url: string): string {
       segment
         .split(/[_-]/)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join("")
+        .join(""),
     );
   return method + words.join("");
 }

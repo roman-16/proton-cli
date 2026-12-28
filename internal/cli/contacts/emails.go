@@ -112,13 +112,19 @@ type emailChange struct {
 }
 
 func emailsUpdateCmd() *cobra.Command {
-	format := &kit.Enum{Name: "email-format", Usage: "What mail to the address is sent as",
-		Values: []string{formatAutomatic, formatPlainText}}
+	format := &kit.Enum{
+		Name: "email-format", Usage: "What mail to the address is sent as",
+		Values: []string{formatAutomatic, formatPlainText},
+	}
 	encrypt := &kit.Enum{Name: "encrypt", Usage: "Whether mail to the address is encrypted", Values: kit.OnOff}
-	sign := &kit.Enum{Name: "sign", Usage: "Whether mail to the address is signed",
-		Values: []string{settingOn, settingOff, settingDefault}}
-	scheme := &kit.Enum{Name: "scheme", Usage: "How signed or encrypted mail to the address is packaged",
-		Values: []string{vcard.SchemeMIME, vcard.SchemeInline, settingDefault}}
+	sign := &kit.Enum{
+		Name: "sign", Usage: "Whether mail to the address is signed",
+		Values: []string{settingOn, settingOff, settingDefault},
+	}
+	scheme := &kit.Enum{
+		Name: "scheme", Usage: "How signed or encrypted mail to the address is packaged",
+		Values: []string{vcard.SchemeMIME, vcard.SchemeInline, settingDefault},
+	}
 	c := &cobra.Command{
 		Use:   "update REF",
 		Short: "Change how mail to an address is sent",

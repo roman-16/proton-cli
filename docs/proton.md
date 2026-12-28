@@ -36,10 +36,12 @@ Where a reference is wanted it offers back what your listings showed: the short 
 
 One script covers both proton and proton-cli.
 
-  bash        proton completion bash > /etc/bash_completion.d/proton
-  zsh         proton completion zsh > "${fpath[1]}/_proton"
-  fish        proton completion fish > ~/.config/fish/completions/proton.fish
-  powershell  proton completion powershell | Out-String | Invoke-Expression
+```
+bash        proton completion bash > /etc/bash_completion.d/proton
+zsh         proton completion zsh > "${fpath[1]}/_proton"
+fish        proton completion fish > ~/.config/fish/completions/proton.fish
+powershell  proton completion powershell | Out-String | Invoke-Expression
+```
 
 ```
 proton completion SHELL

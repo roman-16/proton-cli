@@ -26,13 +26,11 @@ const methods = [
 
 <div class="install">
   <Tabs>
-    {
-      methods.map(({ code, label, lang }) => (
-        <TabItem label={label}>
-          <Code code={code} lang={lang} frame="terminal" />
-        </TabItem>
-      ))
-    }
+    {methods.map(({ code, label, lang }) => (
+      <TabItem label={label}>
+        <Code code={code} lang={lang} frame="terminal" />
+      </TabItem>
+    ))}
   </Tabs>
 </div>
 

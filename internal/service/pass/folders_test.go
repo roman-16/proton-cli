@@ -190,8 +190,10 @@ func TestAFolderIsCheckedBeforeItIsMade(t *testing.T) {
 		plan                         map[string]any
 		want                         string
 	}{
-		{name: "a plan without folders", folder: "Taxes",
-			plan: map[string]any{"FolderAllowed": false}, want: "need a paid Pass plan"},
+		{
+			name: "a plan without folders", folder: "Taxes",
+			plan: map[string]any{"FolderAllowed": false}, want: "need a paid Pass plan",
+		},
 		{name: "a name the place already has", parent: "banking", folder: "cards", want: "already exists"},
 		{name: "a folder as deep as folders go", parent: "cards", folder: "Visa", want: "deep at most"},
 		{name: "a rename to its own name", parent: "banking", folder: "Cards", except: "cards"},

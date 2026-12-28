@@ -8,18 +8,16 @@ const rendered = await Promise.all(
 ---
 
 <div class="apps">
-  {
-    rendered.map(({ Content, gradient, href, summary, title }) => (
-      <article class="app">
-        <a class="name" href={href} style={`--app: ${gradient}`}>
-          <span class="dot" />
-          {title}
-        </a>
-        <p class="summary">{summary}</p>
-        <Content />
-      </article>
-    ))
-  }
+  {rendered.map(({ Content, gradient, href, summary, title }) => (
+    <article class="app">
+      <a class="name" href={href} style={`--app: ${gradient}`}>
+        <span class="dot" />
+        {title}
+      </a>
+      <p class="summary">{summary}</p>
+      <Content />
+    </article>
+  ))}
 </div>
 
 <style>

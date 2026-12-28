@@ -14,10 +14,12 @@ Anyone with the link can see when you are free and book an appointment, which la
 
 --available is when appointments can be booked, as DAY=START-END, repeatable. A weekday repeats every week; a date is that day alone, and a page is one or the other:
 
-  mon=09:00-17:00         every Monday
-  mon-fri=09:00-12:00     every weekday morning
-  mon,wed=14:00-18:00     every Monday and Wednesday afternoon
-  2026-10-05=09:00-12:00  that morning only
+```
+mon=09:00-17:00         every Monday
+mon-fri=09:00-12:00     every weekday morning
+mon,wed=14:00-18:00     every Monday and Wednesday afternoon
+2026-10-05=09:00-12:00  that morning only
+```
 
 Without it, a page offers Monday to Friday, 09:00-17:00, every week. Times are read in your zone, and 24:00 ends a window at midnight.
 

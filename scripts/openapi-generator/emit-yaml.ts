@@ -1,5 +1,5 @@
-import type { EnumInfo } from "./types.js";
 import type { Operation, Route } from "./merge.js";
+import type { EnumInfo } from "./types.js";
 
 export function generateOpenAPI(routes: Route[], enums: Map<string, EnumInfo>): string {
   const operations = routes.flatMap((route) => [...route.operations.values()]);
@@ -22,8 +22,12 @@ function emitHeader(lines: string[]): void {
   lines.push("  description: |");
   lines.push("    Auto-generated from Proton's own TypeScript source files.");
   lines.push("    Sources: https://github.com/ProtonMail/WebClients");
-  lines.push("             https://github.com/ProtonMail/WebClients/blob/main/packages/pass/types/api/pass.ts");
-  lines.push("             https://github.com/ProtonDriveApps/sdk/blob/main/client/js/src/internal/apiService/driveTypes.ts");
+  lines.push(
+    "             https://github.com/ProtonMail/WebClients/blob/main/packages/pass/types/api/pass.ts",
+  );
+  lines.push(
+    "             https://github.com/ProtonDriveApps/sdk/blob/main/client/js/src/internal/apiService/driveTypes.ts",
+  );
   lines.push("");
   lines.push("servers:");
   lines.push("  - url: https://mail.proton.me/api");
@@ -38,7 +42,9 @@ function emitHeader(lines: string[]): void {
   lines.push("      type: http");
   lines.push("      scheme: bearer");
   lines.push("      description: |");
-  lines.push("        Requires headers: Authorization (Bearer token), x-pm-uid (session UID), x-pm-appversion.");
+  lines.push(
+    "        Requires headers: Authorization (Bearer token), x-pm-uid (session UID), x-pm-appversion.",
+  );
   lines.push("  schemas:");
   lines.push("    ApiResponse:");
   lines.push("      type: object");
@@ -176,19 +182,26 @@ function emitOperation(lines: string[], method: string, ep: Operation): void {
 
 function inputContentType(input: string): string {
   switch (input) {
-    case "form": return "multipart/form-data";
-    case "binary": return "application/octet-stream";
-    default: return "application/json";
+    case "form":
+      return "multipart/form-data";
+    case "binary":
+      return "application/octet-stream";
+    default:
+      return "application/json";
   }
 }
 
 function outputContentType(output: string): string {
   switch (output) {
     case "stream":
-    case "arrayBuffer": return "application/octet-stream";
-    case "text": return "text/plain";
-    case "raw": return "application/json";
-    default: return "application/json";
+    case "arrayBuffer":
+      return "application/octet-stream";
+    case "text":
+      return "text/plain";
+    case "raw":
+      return "application/json";
+    default:
+      return "application/json";
   }
 }
 

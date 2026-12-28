@@ -31,16 +31,20 @@ import Footer from "../components/Footer.astro";
   }}
 >
   <p class="lead">
-    Proton publishes no API documentation, so this is generated from the source of <a
-      href="https://github.com/ProtonMail/WebClients">their own web clients</a
-    > and regenerated weekly, which is what makes it follow the endpoints they actually call.
-    <a href="/api/"><code>proton api</code></a> is what sends a request to any of it, with your
-    session and your headers already attached.
+    Proton publishes no API documentation, so this is generated from the source of{" "}
+    <a href="https://github.com/ProtonMail/WebClients">their own web clients</a> and regenerated
+    weekly, which is what makes it follow the endpoints they actually call.
+    <a href="/api/">
+      <code>proton api</code>
+    </a>{" "}
+    is what sends a request to any of it, with your session and your headers already attached.
   </p>
   <p class="lead">
-    The file behind this page is served as it is at <a href="/openapi.yaml"><code>/openapi.yaml</code
-      ></a
-    >, for a code generator or an HTTP client to read.
+    The file behind this page is served as it is at{" "}
+    <a href="/openapi.yaml">
+      <code>/openapi.yaml</code>
+    </a>
+    , for a code generator or an HTTP client to read.
   </p>
 
   <div class="reference" id="api-reference"></div>
@@ -68,6 +72,7 @@ import Footer from "../components/Footer.astro";
 
 <script>
   import { createApiReference } from "@scalar/api-reference";
+
   import "@scalar/api-reference/style.css";
 
   /*

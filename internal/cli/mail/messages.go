@@ -309,7 +309,8 @@ func unlabelCmd() *cobra.Command {
 }
 
 func labelVerb(use, short string, action ui.Action,
-	apply func(*kit.Invocation, []string, string) ([]mailsvc.Refused, error)) *cobra.Command {
+	apply func(*kit.Invocation, []string, string) ([]mailsvc.Refused, error),
+) *cobra.Command {
 	var f filters
 	var label string
 	c := &cobra.Command{
@@ -417,7 +418,8 @@ func phishingCmd() *cobra.Command {
 }
 
 func verdictVerb(use, short, long string, action ui.Action, detail string,
-	apply func(*kit.Invocation, []string) error) *cobra.Command {
+	apply func(*kit.Invocation, []string) error,
+) *cobra.Command {
 	return &cobra.Command{
 		Use:   use + " REF...",
 		Short: short,

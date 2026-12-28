@@ -50,12 +50,18 @@ func TestAHolidaysCalendarThatCannotBePickedIsRefused(t *testing.T) {
 		exit                    int
 		says                    []string
 	}{
-		{"a country with several languages and none asked for", "Switzerland", "", 4,
-			[]string{"Switzerland has holidays in Deutsch, English and Français.", "--language Deutsch"}},
-		{"a language the country has no calendar in", "Austria", "English", 3,
-			[]string{"Austria has no holidays calendar in English; it has Deutsch."}},
-		{"a country Proton offers nothing for", "Atlantis", "", 3,
-			[]string{`No holidays calendar matching "Atlantis".`, "calendar settings holidays list"}},
+		{
+			"a country with several languages and none asked for", "Switzerland", "", 4,
+			[]string{"Switzerland has holidays in Deutsch, English and Français.", "--language Deutsch"},
+		},
+		{
+			"a language the country has no calendar in", "Austria", "English", 3,
+			[]string{"Austria has no holidays calendar in English; it has Deutsch."},
+		},
+		{
+			"a country Proton offers nothing for", "Atlantis", "", 3,
+			[]string{`No holidays calendar matching "Atlantis".`, "calendar settings holidays list"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := pickHolidays(directory, tc.country, tc.language)

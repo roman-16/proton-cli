@@ -14,8 +14,11 @@ func TestFlagsThatContradictAreRefusedInOneSentence(t *testing.T) {
 	}{
 		{"one of them", []string{"computer"}, ""},
 		{"two of them", []string{"computer", "shared"}, "--computer and --shared contradict each other."},
-		{"all three, typed in another order", []string{"link", "shared", "computer"},
-			"--computer, --shared and --link contradict each other."},
+		{
+			"all three, typed in another order",
+			[]string{"link", "shared", "computer"},
+			"--computer, --shared and --link contradict each other.",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cmd := &cobra.Command{Use: "list"}

@@ -613,7 +613,8 @@ func (r Refused) SkippedID() string { return r.LinkID }
 // refused. request builds the call for one batch, because the endpoints differ
 // in method and path but answer the same way.
 func (s *Service) linkBatches(ctx context.Context, linkIDs []string,
-	request func(batch []string) proton.Request) ([]Refused, error) {
+	request func(batch []string) proton.Request,
+) ([]Refused, error) {
 	var refused []Refused
 	for _, batch := range chunk(linkIDs, linkBatch) {
 		var r proton.Answers[proton.Status]

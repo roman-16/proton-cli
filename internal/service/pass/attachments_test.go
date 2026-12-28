@@ -221,9 +221,12 @@ func TestWhatAPlanWillNotTake(t *testing.T) {
 	}{
 		{"a free plan", StorageLimits{}, []Upload{small}, "paid Pass plan"},
 		{"a file over the limit", paid, []Upload{large}, "at most"},
-		{"more than the storage left",
+		{
+			"more than the storage left",
 			StorageLimits{Allowed: true, Quota: 1 << 20, Used: 1 << 20},
-			[]Upload{small}, "more room"},
+			[]Upload{small},
+			"more room",
+		},
 		{"nothing to send at all", StorageLimits{}, nil, ""},
 		{"a file the plan takes", paid, []Upload{small}, ""},
 	}

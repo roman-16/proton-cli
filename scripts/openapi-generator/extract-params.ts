@@ -1,4 +1,5 @@
 import type { Type } from "ts-morph";
+
 import type { Property } from "./types.js";
 
 // Members of built-in prototypes (String, Number, Array, …) that leak as
@@ -46,7 +47,10 @@ export function typeToProperties(type: Type): Property[] {
       if (valDecl) {
         const jsDocs = (valDecl as any).getJsDocs?.();
         if (jsDocs?.length) {
-          description = jsDocs.map((d: any) => d.getDescription?.() ?? "").join(" ").trim();
+          description = jsDocs
+            .map((d: any) => d.getDescription?.() ?? "")
+            .join(" ")
+            .trim();
         }
         if (!description && jsDocs?.length) {
           // Generated types carry the prose under an @description tag rather
@@ -61,7 +65,10 @@ export function typeToProperties(type: Type): Property[] {
         if (!description) {
           const trailing = valDecl.getTrailingCommentRanges();
           if (trailing.length > 0) {
-            description = trailing[0].getText().replace(/^\/\/\s*/, "").trim();
+            description = trailing[0]
+              .getText()
+              .replace(/^\/\/\s*/, "")
+              .trim();
           }
         }
         if (!description) {

@@ -68,6 +68,7 @@ func (p *Problem) Error() string { return p.Msg }
 func (p *Problem) Hints() []string {
 	return p.Try
 }
+
 func (p *Problem) ExitCode() int {
 	if p.Code == 0 {
 		return 1

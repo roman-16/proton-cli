@@ -40,10 +40,14 @@ func (d *domainDoer) Decode(_ context.Context, r proton.Request, out any) error 
 	case r.Method == "GET" && r.Path == "/pass/v1/user/alias/custom_domain":
 		payload = map[string]any{"CustomDomains": map[string]any{
 			"Domains": []map[string]any{
-				{"ID": 7, "Domain": "mail.example.com", "VerificationRecord": "sl-verification=abc",
-					"OwnershipVerified": true, "MxVerified": true, "AliasCount": 3, "CreateTime": 100},
-				{"ID": 8, "Domain": "new.example.com", "VerificationRecord": "sl-verification=def",
-					"OwnershipVerified": false, "MxVerified": false, "AliasCount": 0, "CreateTime": 200},
+				{
+					"ID": 7, "Domain": "mail.example.com", "VerificationRecord": "sl-verification=abc",
+					"OwnershipVerified": true, "MxVerified": true, "AliasCount": 3, "CreateTime": 100,
+				},
+				{
+					"ID": 8, "Domain": "new.example.com", "VerificationRecord": "sl-verification=def",
+					"OwnershipVerified": false, "MxVerified": false, "AliasCount": 0, "CreateTime": 200,
+				},
 			},
 			"LastID": 8, "Total": 2,
 		}}

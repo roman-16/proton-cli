@@ -79,9 +79,13 @@ func TestNamesThatCleanToOneLocalNameAreAllKept(t *testing.T) {
 	plan := &drivesvc.DownloadPlan{
 		Folders: []string{"/x:y", "/x?y"},
 		Files: []drivesvc.PlannedFile{
-			{Path: "/a?b"}, {Path: "/a:b"}, {Path: "/a b (2)"},
-			{Path: "/Readme"}, {Path: "/README"},
-			{Path: "/x:y/in.txt"}, {Path: "/x?y/in.txt"},
+			{Path: "/a?b"},
+			{Path: "/a:b"},
+			{Path: "/a b (2)"},
+			{Path: "/Readme"},
+			{Path: "/README"},
+			{Path: "/x:y/in.txt"},
+			{Path: "/x?y/in.txt"},
 		},
 	}
 	places, err := placeTree(c, top, plan)

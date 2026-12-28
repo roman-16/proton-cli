@@ -118,7 +118,6 @@ func (s *Service) Upload(ctx context.Context, dc *Context, plan *UploadPlan, r i
 func (s *Service) fillRevision(ctx context.Context, dc *Context, plan *UploadPlan, by author,
 	linkID, revisionID string, sessionKey *pgp.SessionKey, nodeKR *pgp.KeyRing, r io.Reader, opts UploadOptions,
 ) (*uploaded, error) {
-
 	var verResult struct {
 		VerificationCode string
 		ContentKeyPacket string

@@ -2,9 +2,9 @@ package vcard
 
 import (
 	"strings"
+	"testing"
 
 	"github.com/roman-16/proton-cli/internal/contentline"
-	"testing"
 )
 
 const signedCard = "BEGIN:VCARD\r\nVERSION:4.0\r\n" +
@@ -178,9 +178,14 @@ func TestPhotoURIReadsEveryWayAPhotoIsWritten(t *testing.T) {
 	}{
 		{"a URL", contentline.Line{Name: "PHOTO", Value: "https://example.test/a.jpg"}, "https://example.test/a.jpg"},
 		{"a data URI", contentline.Line{Name: "PHOTO", Value: "data:image/png;base64,iVBOR"}, "data:image/png;base64,iVBOR"},
-		{"vCard 3 with a media type", contentline.Line{Name: "PHOTO",
-			Params: contentline.Params{{Name: "ENCODING", Value: "b"}, {Name: "TYPE", Value: "image/gif"}}, Value: "R0lG"},
-			"data:image/gif;base64,R0lG"},
+		{
+			"vCard 3 with a media type",
+			contentline.Line{
+				Name:   "PHOTO",
+				Params: contentline.Params{{Name: "ENCODING", Value: "b"}, {Name: "TYPE", Value: "image/gif"}}, Value: "R0lG",
+			},
+			"data:image/gif;base64,R0lG",
+		},
 		{"bare base64", contentline.Line{Name: "PHOTO", Value: "iVBORw0KGgoAAAANSUhEUg=="}, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="},
 	} {
 		if got := PhotoURI(tc.line); got != tc.want {

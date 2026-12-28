@@ -410,10 +410,14 @@ func TestTheHelpCheckerReadsWhatAScreenNames(t *testing.T) {
 func TestThePrintedCheckerReadsACommandLineOnlyWhenItIsOne(t *testing.T) {
 	root := newRoot()
 	for _, c := range []struct{ name, span, want string }{
-		{"a line naming one command", "pass items update REF --secret-file totp-uri=FILE",
-			"proton pass items update"},
-		{"a line written with the program", "proton mail messages list --unread",
-			"proton mail messages list"},
+		{
+			"a line naming one command", "pass items update REF --secret-file totp-uri=FILE",
+			"proton pass items update",
+		},
+		{
+			"a line written with the program", "proton mail messages list --unread",
+			"proton mail messages list",
+		},
 		{"a verb eight collections answer to", "update --name", ""},
 		{"a flag with its value", "--computer REF", ""},
 		{"another program's line", "brew upgrade --cask proton-cli", ""},
@@ -778,8 +782,10 @@ var (
 	word = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 	// shellOperator ends the command line: what comes after belongs to another
 	// program, or to the shell.
-	shellOperator = map[string]bool{"|": true, "||": true, "&&": true, ";": true,
-		">": true, ">>": true, "<": true, "2>": true, "&": true}
+	shellOperator = map[string]bool{
+		"|": true, "||": true, "&&": true, ";": true,
+		">": true, ">>": true, "<": true, "2>": true, "&": true,
+	}
 )
 
 // invocations finds every command line a page shows, in both fenced blocks and

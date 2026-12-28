@@ -46,8 +46,11 @@ func TestOccurrenceLabelSaysWhereAnInstanceSits(t *testing.T) {
 	}{
 		{"an instance of a bounded series", calsvc.Event{Number: 3, Count: count(10)}, "3 of 10"},
 		{"an instance of an unbounded series", calsvc.Event{Number: 3}, "3 of a recurring series"},
-		{"the series itself", calsvc.Event{RRule: "FREQ=WEEKLY;COUNT=12", Count: count(12)},
-			"the whole series, 12 occurrences"},
+		{
+			"the series itself",
+			calsvc.Event{RRule: "FREQ=WEEKLY;COUNT=12", Count: count(12)},
+			"the whole series, 12 occurrences",
+		},
 		{"a series with no end", calsvc.Event{RRule: "FREQ=WEEKLY"}, "the whole series, which has no end"},
 		{"a one-off event", calsvc.Event{}, ""},
 	} {
@@ -78,8 +81,10 @@ func TestTheReachClauseDescribesWhatTheReferenceAndTheFlagAskedFor(t *testing.T)
 	}{
 		{"a one-off event", &reach{total: count(1)}, "", false, ""},
 		{"a single occurrence", series(count(10)), "2026-04-16T09:00", false, "on 2026-04-16T09:00"},
-		{"an occurrence and its successors", series(count(10)), "2026-04-16T09:00", true,
-			"from 2026-04-16T09:00 onwards"},
+		{
+			"an occurrence and its successors", series(count(10)), "2026-04-16T09:00", true,
+			"from 2026-04-16T09:00 onwards",
+		},
 		{"a whole series", series(count(500)), "", false, "and all 500 occurrences of it"},
 		{"a series with no end", series(nil), "", false, "and every occurrence of it, a series with no end"},
 	} {
@@ -111,17 +116,31 @@ func TestAMovedEventSaysWhenAndWhere(t *testing.T) {
 		want  string
 	}{
 		{"a change that leaves the times alone", meeting, calsvc.EventPatch{}, ""},
-		{"a meeting given another time", meeting, calsvc.EventPatch{Start: &moment},
-			"now 2026-04-16 10:00 Europe/Vienna"},
-		{"a meeting moved to another day", meeting, calsvc.EventPatch{Start: &day},
-			"now 2026-04-20 09:00 Europe/Vienna"},
-		{"a meeting losing its time of day", meeting, calsvc.EventPatch{AllDay: &allDay},
-			"now 2026-04-16 (all day)"},
-		{"a whole day moved to another", wholeDay, calsvc.EventPatch{Start: &day},
-			"now 2026-04-20 (all day)"},
-		{"a whole day given a time of day", wholeDay,
+		{
+			"a meeting given another time", meeting,
+			calsvc.EventPatch{Start: &moment},
+			"now 2026-04-16 10:00 Europe/Vienna",
+		},
+		{
+			"a meeting moved to another day", meeting,
+			calsvc.EventPatch{Start: &day},
+			"now 2026-04-20 09:00 Europe/Vienna",
+		},
+		{
+			"a meeting losing its time of day", meeting,
+			calsvc.EventPatch{AllDay: &allDay},
+			"now 2026-04-16 (all day)",
+		},
+		{
+			"a whole day moved to another", wholeDay,
+			calsvc.EventPatch{Start: &day},
+			"now 2026-04-20 (all day)",
+		},
+		{
+			"a whole day given a time of day", wholeDay,
 			calsvc.EventPatch{Start: &moment, AllDay: &timed},
-			"now 2026-04-16 10:00 Europe/Vienna"},
+			"now 2026-04-16 10:00 Europe/Vienna",
+		},
 	} {
 		if got := tc.in.moved(tc.patch); got != tc.want {
 			t.Errorf("%s: moved = %q, want %q", tc.name, got, tc.want)
@@ -146,28 +165,48 @@ func TestATimeOfDayIsJudgedBeforeAnythingIsAskedOfProton(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"a day with no time of day and nothing saying so",
-			[]string{"--start", "2026-07-01"}, "names a day but not a time of day"},
+		{
+			"a day with no time of day and nothing saying so",
+			[]string{"--start", "2026-07-01"},
+			"names a day but not a time of day",
+		},
 		{"a day and --all-day agreeing", []string{"--start", "2026-07-01", "--all-day"}, ""},
 		{"a time of day", []string{"--start", "2026-07-01T09:00"}, ""},
-		{"a time of day and --all-day",
-			[]string{"--start", "2026-07-01T09:00", "--all-day"}, "contradict each other"},
-		{"a whole day measured in hours",
+		{
+			"a time of day and --all-day",
+			[]string{"--start", "2026-07-01T09:00", "--all-day"},
+			"contradict each other",
+		},
+		{
+			"a whole day measured in hours",
 			[]string{"--start", "2026-07-01", "--all-day", "--duration", "90m"},
-			"measured in days"},
-		{"a whole day measured in days",
-			[]string{"--start", "2026-07-01", "--all-day", "--duration", "3d"}, ""},
-		{"a day running to a time of day",
+			"measured in days",
+		},
+		{
+			"a whole day measured in days",
+			[]string{"--start", "2026-07-01", "--all-day", "--duration", "3d"},
+			"",
+		},
+		{
+			"a day running to a time of day",
 			[]string{"--start", "2026-04-20", "--all-day", "--end", "2026-04-20T17:00"},
-			"disagree on whether the event has a time of day"},
-		{"a time of day running to a day",
+			"disagree on whether the event has a time of day",
+		},
+		{
+			"a time of day running to a day",
 			[]string{"--start", "2026-04-20T09:00", "--end", "2026-04-20"},
-			"disagree on whether the event has a time of day"},
-		{"a day running through another",
-			[]string{"--start", "2026-04-20", "--all-day", "--end", "2026-04-22"}, ""},
-		{"a length said twice",
+			"disagree on whether the event has a time of day",
+		},
+		{
+			"a day running through another",
+			[]string{"--start", "2026-04-20", "--all-day", "--end", "2026-04-22"},
+			"",
+		},
+		{
+			"a length said twice",
 			[]string{"--start", "2026-04-20T09:00", "--end", "2026-04-20T10:00", "--duration", "1h"},
-			"both say when it ends"},
+			"both say when it ends",
+		},
 		{"a start nobody can read", []string{"--start", "whenever"}, "--start"},
 	} {
 		assertCheck(t, true, tc.name, tc.args, tc.want)
@@ -178,20 +217,38 @@ func TestATimeOfDayIsJudgedBeforeAnythingIsAskedOfProton(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"a time of day asked for and not named",
-			[]string{"--all-day=false"}, "--start has to say which"},
-		{"a time of day asked for and a day given",
-			[]string{"--all-day=false", "--start", "2026-09-19"}, "--start has to say which"},
-		{"a time of day asked for and named",
-			[]string{"--all-day=false", "--start", "2026-09-19T13:00"}, ""},
-		{"a time of day given without saying so",
-			[]string{"--start", "2026-09-19T13:00"}, ""},
+		{
+			"a time of day asked for and not named",
+			[]string{"--all-day=false"},
+			"--start has to say which",
+		},
+		{
+			"a time of day asked for and a day given",
+			[]string{"--all-day=false", "--start", "2026-09-19"},
+			"--start has to say which",
+		},
+		{
+			"a time of day asked for and named",
+			[]string{"--all-day=false", "--start", "2026-09-19T13:00"},
+			"",
+		},
+		{
+			"a time of day given without saying so",
+			[]string{"--start", "2026-09-19T13:00"},
+			"",
+		},
 		{"a move to another day", []string{"--start", "2026-09-19"}, ""},
 		{"a time of day taken away", []string{"--all-day"}, ""},
-		{"a length with no beginning to hang off",
-			[]string{"--duration", "1h"}, "needs --start"},
-		{"a day measured in hours",
-			[]string{"--start", "2026-09-19", "--duration", "90m"}, "measured in days"},
+		{
+			"a length with no beginning to hang off",
+			[]string{"--duration", "1h"},
+			"needs --start",
+		},
+		{
+			"a day measured in hours",
+			[]string{"--start", "2026-09-19", "--duration", "90m"},
+			"measured in days",
+		},
 	} {
 		assertCheck(t, false, tc.name, tc.args, tc.want)
 	}
@@ -249,12 +306,18 @@ func TestAWholeDayLastsADayWhenTheClocksChange(t *testing.T) {
 		start, end time.Time
 		want       string
 	}{
-		{"the clocks going forward",
-			time.Date(2026, 3, 29, 0, 0, 0, 0, loc), time.Date(2026, 3, 30, 0, 0, 0, 0, loc), "1d"},
-		{"the clocks going back",
-			time.Date(2026, 10, 25, 0, 0, 0, 0, loc), time.Date(2026, 10, 26, 0, 0, 0, 0, loc), "1d"},
-		{"a week across one",
-			time.Date(2026, 3, 27, 0, 0, 0, 0, loc), time.Date(2026, 4, 3, 0, 0, 0, 0, loc), "7d"},
+		{
+			"the clocks going forward",
+			time.Date(2026, 3, 29, 0, 0, 0, 0, loc), time.Date(2026, 3, 30, 0, 0, 0, 0, loc), "1d",
+		},
+		{
+			"the clocks going back",
+			time.Date(2026, 10, 25, 0, 0, 0, 0, loc), time.Date(2026, 10, 26, 0, 0, 0, 0, loc), "1d",
+		},
+		{
+			"a week across one",
+			time.Date(2026, 3, 27, 0, 0, 0, 0, loc), time.Date(2026, 4, 3, 0, 0, 0, 0, loc), "7d",
+		},
 	} {
 		if got := length(tc.start, tc.end, true); got != tc.want {
 			t.Errorf("%s: an all-day length of %q, want %q", tc.name, got, tc.want)

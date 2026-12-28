@@ -849,8 +849,10 @@ func TestMailMessagesCount(t *testing.T) {
 	lane(t)
 	name, _ := pinned(t, account.Primary, "folder", "Projects")["name"].(string)
 	rows := countRows(t, "mail", "messages", "count")
-	for _, want := range []string{"inbox", "drafts", "scheduled", "snoozed", "sent", "starred",
-		"archive", "spam", "trash", "all", name} {
+	for _, want := range []string{
+		"inbox", "drafts", "scheduled", "snoozed", "sent", "starred",
+		"archive", "spam", "trash", "all", name,
+	} {
 		if _, ok := rows[want]; !ok {
 			t.Errorf("no row for %q among %v", want, keysOfRows(rows))
 		}

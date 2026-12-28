@@ -101,23 +101,42 @@ func TestAutoReplyRejectsMismatchedFlags(t *testing.T) {
 		ar   AutoReply
 		want string
 	}{
-		{"days outside daily", AutoReply{Repeat: "weekly", Zone: "UTC", Start: "mon:09:00", End: "fri:17:00",
-			Days: []string{"mon"}}, "--days applies to --repeat daily"},
-		{"permanent with times", AutoReply{Repeat: "permanent", Zone: "UTC", Start: "09:00"},
-			"takes no --start"},
-		{"daily without days", AutoReply{Repeat: "daily", Zone: "UTC", Start: "09:00", End: "17:00"},
-			"needs --days"},
+		{"days outside daily", AutoReply{
+			Repeat: "weekly", Zone: "UTC", Start: "mon:09:00", End: "fri:17:00",
+			Days: []string{"mon"},
+		}, "--days applies to --repeat daily"},
+		{
+			"permanent with times",
+			AutoReply{Repeat: "permanent", Zone: "UTC", Start: "09:00"},
+			"takes no --start",
+		},
+		{
+			"daily without days",
+			AutoReply{Repeat: "daily", Zone: "UTC", Start: "09:00", End: "17:00"},
+			"needs --days",
+		},
 		{"missing bounds", AutoReply{Repeat: "fixed", Zone: "UTC"}, "needs --start and --end"},
-		{"end before start", AutoReply{Repeat: "fixed", Zone: "UTC",
-			Start: "2026-07-14T18:00", End: "2026-07-01T09:00"}, "--end must be after --start"},
+		{"end before start", AutoReply{
+			Repeat: "fixed", Zone: "UTC",
+			Start: "2026-07-14T18:00", End: "2026-07-01T09:00",
+		}, "--end must be after --start"},
 		{"unknown repeat", AutoReply{Repeat: "hourly", Zone: "UTC"}, "unknown repeat"},
 		{"unknown zone", AutoReply{Repeat: "permanent", Zone: "Mars/Olympus"}, "unknown time zone"},
-		{"bad weekday", AutoReply{Repeat: "weekly", Zone: "UTC", Start: "funday:09:00", End: "fri:17:00"},
-			"is not a weekday"},
-		{"bad day of month", AutoReply{Repeat: "monthly", Zone: "UTC", Start: "32:09:00", End: "15:17:00"},
-			"day of the month"},
-		{"bad clock", AutoReply{Repeat: "daily", Zone: "UTC", Start: "9am", End: "17:00", Days: []string{"mon"}},
-			"is not a time of day"},
+		{
+			"bad weekday",
+			AutoReply{Repeat: "weekly", Zone: "UTC", Start: "funday:09:00", End: "fri:17:00"},
+			"is not a weekday",
+		},
+		{
+			"bad day of month",
+			AutoReply{Repeat: "monthly", Zone: "UTC", Start: "32:09:00", End: "15:17:00"},
+			"day of the month",
+		},
+		{
+			"bad clock",
+			AutoReply{Repeat: "daily", Zone: "UTC", Start: "9am", End: "17:00", Days: []string{"mon"}},
+			"is not a time of day",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -165,10 +184,14 @@ func TestAutoReplyScheduleSummary(t *testing.T) {
 		want string
 	}{
 		{AutoReply{Repeat: "permanent"}, "permanent"},
-		{AutoReply{Repeat: "daily", Start: "09:00", End: "17:00", Days: []string{"mon", "tue"}},
-			"daily 09:00-17:00 on mon,tue"},
-		{AutoReply{Repeat: "fixed", Start: "2026-07-01T09:00", End: "2026-07-14T18:00"},
-			"fixed 2026-07-01T09:00 to 2026-07-14T18:00"},
+		{
+			AutoReply{Repeat: "daily", Start: "09:00", End: "17:00", Days: []string{"mon", "tue"}},
+			"daily 09:00-17:00 on mon,tue",
+		},
+		{
+			AutoReply{Repeat: "fixed", Start: "2026-07-01T09:00", End: "2026-07-14T18:00"},
+			"fixed 2026-07-01T09:00 to 2026-07-14T18:00",
+		},
 	}
 	for _, tt := range tests {
 		if got := tt.ar.ScheduleSummary(); got != tt.want {

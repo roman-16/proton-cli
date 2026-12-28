@@ -14,7 +14,8 @@ func makeBatch(messages ...struct {
 	ID      string
 	Action  int
 	Message *rawListMessage
-}) eventBatch {
+},
+) eventBatch {
 	return eventBatch{Messages: messages}
 }
 
@@ -141,8 +142,10 @@ func TestWatchedInFollowsWhatProtonNotifiesAbout(t *testing.T) {
 		want                              []string
 	}{
 		{"categories off", "false", sixCategories, []string{"inbox", "starred", "Receipts"}},
-		{"categories on", "true", sixCategories,
-			[]string{"primary", "promotions", "transactions", "updates", "starred", "Receipts"}},
+		{
+			"categories on", "true", sixCategories,
+			[]string{"primary", "promotions", "transactions", "updates", "starred", "Receipts"},
+		},
 		{"categories on without any", "true", noCategories, []string{"inbox", "starred", "Receipts"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

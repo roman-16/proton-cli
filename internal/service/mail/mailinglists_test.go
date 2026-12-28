@@ -89,13 +89,20 @@ func TestTheWayOutIsChosenInOrder(t *testing.T) {
 		{"then the page", rawUnsubscribeMethods{
 			HttpClient: "https://example.com/u/1",
 		}, nil, UnsubscribeLink, "https://example.com/u/1"},
-		{"a one-click header where Proton declared nothing", rawUnsubscribeMethods{},
-			oneClickHeaders, UnsubscribeOneClick, ""},
+		{
+			"a one-click header where Proton declared nothing",
+			rawUnsubscribeMethods{},
+			oneClickHeaders, UnsubscribeOneClick, "",
+		},
 		{"an address with nobody to write to is no way at all", rawUnsubscribeMethods{
 			Mailto: &mailtoUnsubscribe{},
 		}, nil, "", ""},
-		{"a header naming no form is no way at all", rawUnsubscribeMethods{},
-			map[string]string{"List-Unsubscribe": "<mailto:leave@example.com>"}, "", ""},
+		{
+			"a header naming no form is no way at all",
+			rawUnsubscribeMethods{},
+			map[string]string{"List-Unsubscribe": "<mailto:leave@example.com>"},
+			"", "",
+		},
 		{"nothing offered", rawUnsubscribeMethods{}, nil, "", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {

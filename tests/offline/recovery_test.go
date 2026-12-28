@@ -45,16 +45,20 @@ func TestARecoveryPhraseIsJudgedBeforeTheNetwork(t *testing.T) {
 			want:   "one of its words is wrong",
 		},
 	} {
-		refuses(t, 1, []string{"account", "keys", "reactivate",
-			"--recovery-phrase-file", secretFile(t, tc.phrase)}, tc.want)
+		refuses(t, 1, []string{
+			"account", "keys", "reactivate",
+			"--recovery-phrase-file", secretFile(t, tc.phrase),
+		}, tc.want)
 	}
 }
 
 // A recovery file that is not there is the command line's mistake, and is
 // answered before a password is asked for or a request is sent.
 func TestARecoveryFileThatIsNotThereIsRefused(t *testing.T) {
-	refuses(t, 1, []string{"account", "keys", "reactivate",
-		"--recovery-file", filepath.Join(t.TempDir(), "nope.asc")}, "Could not read")
+	refuses(t, 1, []string{
+		"account", "keys", "reactivate",
+		"--recovery-file", filepath.Join(t.TempDir(), "nope.asc"),
+	}, "Could not read")
 }
 
 // secretFile writes something a flag reads a secret from.

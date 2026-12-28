@@ -16,16 +16,26 @@ func TestTheTreeTestsWhatTheConditionSays(t *testing.T) {
 		cond FilterCondition
 		want map[string]string
 	}{
-		{"a subject reads a header", FilterCondition{Field: "subject", Comparator: "contains", Value: "invoice"},
-			map[string]string{"Type": `"Header"`, "Headers": `["Subject"]`, "Keys": `["invoice"]`, "Match": `{"Type":"Contains"}`}},
-		{"a sender reads the envelope", FilterCondition{Field: "sender", Comparator: "is", Value: "a@b.c"},
-			map[string]string{"Type": `"Address"`, "Headers": `["From"]`, "AddressPart": `{"Type":"All"}`}},
-		{"a recipient reads every address it could have arrived on",
+		{
+			"a subject reads a header",
+			FilterCondition{Field: "subject", Comparator: "contains", Value: "invoice"},
+			map[string]string{"Type": `"Header"`, "Headers": `["Subject"]`, "Keys": `["invoice"]`, "Match": `{"Type":"Contains"}`},
+		},
+		{
+			"a sender reads the envelope",
+			FilterCondition{Field: "sender", Comparator: "is", Value: "a@b.c"},
+			map[string]string{"Type": `"Address"`, "Headers": `["From"]`, "AddressPart": `{"Type":"All"}`},
+		},
+		{
+			"a recipient reads every address it could have arrived on",
 			FilterCondition{Field: "recipient", Comparator: "contains", Value: "team"},
-			map[string]string{"Headers": `["To","Cc","Bcc"]`}},
-		{"an attachment is only ever there or not",
+			map[string]string{"Headers": `["To","Cc","Bcc"]`},
+		},
+		{
+			"an attachment is only ever there or not",
 			FilterCondition{Field: "attachments", Comparator: "contains"},
-			map[string]string{"Type": `"Exists"`, "Headers": `["X-Attached"]`}},
+			map[string]string{"Type": `"Exists"`, "Headers": `["X-Attached"]`},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			test, _ := tc.cond.test()
@@ -242,12 +252,18 @@ func TestATreeThatIsNotARuleIsNotReadAsOne(t *testing.T) {
 	}{
 		{"nothing at all", `[]`},
 		{"no test", `[{"Type":"Require","List":["fileinto"]}]`},
-		{"a header this grammar has no word for",
-			`[{"Type":"If","If":{"Type":"AllOf","Tests":[{"Type":"Header","Headers":["X-Spam"],"Keys":["1"],"Match":{"Type":"Is"}}]},"Then":[{"Type":"Keep"}]}]`},
-		{"an action this grammar has no word for",
-			`[{"Type":"If","If":{"Type":"AllOf","Tests":[{"Type":"Header","Headers":["Subject"],"Keys":["x"],"Match":{"Type":"Is"}}]},"Then":[{"Type":"Discard"}]}]`},
-		{"a flag this grammar has no word for",
-			`[{"Type":"If","If":{"Type":"AllOf","Tests":[{"Type":"Header","Headers":["Subject"],"Keys":["x"],"Match":{"Type":"Is"}}]},"Then":[{"Type":"AddFlag","Flags":["\\Answered"]}]}]`},
+		{
+			"a header this grammar has no word for",
+			`[{"Type":"If","If":{"Type":"AllOf","Tests":[{"Type":"Header","Headers":["X-Spam"],"Keys":["1"],"Match":{"Type":"Is"}}]},"Then":[{"Type":"Keep"}]}]`,
+		},
+		{
+			"an action this grammar has no word for",
+			`[{"Type":"If","If":{"Type":"AllOf","Tests":[{"Type":"Header","Headers":["Subject"],"Keys":["x"],"Match":{"Type":"Is"}}]},"Then":[{"Type":"Discard"}]}]`,
+		},
+		{
+			"a flag this grammar has no word for",
+			`[{"Type":"If","If":{"Type":"AllOf","Tests":[{"Type":"Header","Headers":["Subject"],"Keys":["x"],"Match":{"Type":"Is"}}]},"Then":[{"Type":"AddFlag","Flags":["\\Answered"]}]}]`,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var tree []any

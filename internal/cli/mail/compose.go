@@ -467,7 +467,8 @@ func answerCmd(use, short, long string, forward bool) *cobra.Command {
 }
 
 func buildAnswer(c *kit.Invocation, id string, f *composeFlags,
-	action int, noQuote, noAttachments bool) (mailsvc.Content, error) {
+	action int, noQuote, noAttachments bool,
+) (mailsvc.Content, error) {
 	body, err := f.resolvedBody(c)
 	if err != nil {
 		return mailsvc.Content{}, err

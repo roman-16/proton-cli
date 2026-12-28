@@ -60,10 +60,10 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/teambition/rrule-go v1.8.2 h1:lIjpjvWTj9fFUZCmuoVDrKVOtdiyzbzc93qTmRVe/J8=
 github.com/teambition/rrule-go v1.8.2/go.mod h1:Ieq5AbrKGciP1V//Wq8ktsTXwSwJHDD5mD/wLBGl3p4=
-github.com/telesma-app/ctap v0.53.4 h1:Osg/xw/K/qmtJSX4WQak3mhjDNNaURiuVNoX4C+t/ec=
-github.com/telesma-app/ctap v0.53.4/go.mod h1:BQjCv9DjR9VyIAqZ5yTQKgIIWcbaACY5xKC7N6V5O/c=
-github.com/telesma-app/hid v0.15.0 h1:fPaqSb/SjrQmOdGlw5dCsOX//fcug2GTIUciy8zqOBA=
-github.com/telesma-app/hid v0.15.0/go.mod h1:lVscN9hAQPxC1lV7VpBp8qxIYkajggmk6OsqF2VpGNk=
+github.com/telesma-app/ctap v0.54.0 h1:OP+KfSH28TORHCzDeFQh/xRxsTBxazgvfsAmA5TXNCE=
+github.com/telesma-app/ctap v0.54.0/go.mod h1:P+G90f3v4VcvhQntu8NJ4jIKw23YgaBfNKqyV4yJu04=
+github.com/telesma-app/hid v0.16.1 h1:hXOtSqnK4kLLmGuxioBLDMWC15lhrPCsbr1hdPNX794=
+github.com/telesma-app/hid v0.16.1/go.mod h1:raTahxCJQiejngqFzxdMxJaWrA2MF0sDM9NX3NA6Kf4=
 github.com/x448/float16 v0.8.4 h1:qLwI1I70+NjRFUR3zs1JPUCgaCXSh3SW62uAKT1mSBM=
 github.com/x448/float16 v0.8.4/go.mod h1:14CWIYCyZA/cWjXOioeEpHeN/83MdbZDRQHoFcYsOfg=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=

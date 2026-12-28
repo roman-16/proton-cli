@@ -192,7 +192,8 @@ func activeRevisionID(link *Link) string {
 }
 
 func (s *Service) downloadFile(ctx context.Context, dc *Context, link *Link, nodeKR *pgp.KeyRing,
-	revisionID string, size int64, w io.Writer, opts DownloadOptions) error {
+	revisionID string, size int64, w io.Writer, opts DownloadOptions,
+) error {
 	if link.FileProperties == nil {
 		return fmt.Errorf("%s: no file properties", link.LinkID)
 	}

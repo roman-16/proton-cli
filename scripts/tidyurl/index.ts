@@ -13,6 +13,7 @@
 
 import { writeFileSync } from "fs";
 import * as path from "path";
+
 import { TidyURL } from "@protontech/tidy-url";
 import rules from "@protontech/tidy-url/data/rules.js";
 import pkg from "@protontech/tidy-url/package.json";
@@ -51,7 +52,12 @@ function ruleJSON(rule: any) {
 // answer is what the web client makes of a link: Proton's own wrapper around
 // the library, packages/shared/lib/mail/trackers.ts, restated.
 function answer(link: string) {
-  const fallback = { link, cleaned: link, tracked: false, removed: [] as { key: string; value: string }[] };
+  const fallback = {
+    link,
+    cleaned: link,
+    tracked: false,
+    removed: [] as { key: string; value: string }[],
+  };
   try {
     try {
       if (!new URL(link).protocol.includes("http")) return fallback;
@@ -85,7 +91,12 @@ const hostOverrides: Record<string, string> = {
 };
 
 function hostFor(rule: any): string | null {
-  const candidates = [hostOverrides[rule.name], rule.name, "www." + rule.name, "a." + rule.name].filter(Boolean);
+  const candidates = [
+    hostOverrides[rule.name],
+    rule.name,
+    "www." + rule.name,
+    "a." + rule.name,
+  ].filter(Boolean);
   for (const host of candidates) {
     rule.match.lastIndex = 0;
     if (rule.match.test(rule.match_href ? `https://${host}/` : host)) return host;
@@ -111,7 +122,9 @@ function corpus(): string[] {
     if (rule.redirect) {
       links.push(`https://${host}/out?${rule.redirect}=${encodeURIComponent(landing)}`);
       links.push(`https://${host}/out?${rule.redirect}=${landing}`);
-      links.push(`https://${host}/out?${rule.redirect.toUpperCase()}=${encodeURIComponent(landing)}&utm_term=x`);
+      links.push(
+        `https://${host}/out?${rule.redirect.toUpperCase()}=${encodeURIComponent(landing)}&utm_term=x`,
+      );
       links.push(`https://${host}/out?${rule.redirect}=not%20a%20link&utm_term=x`);
       links.push(`https://${host}/out?${rule.redirect}=${encodeURIComponent(landing)}#section`);
     }
@@ -132,7 +145,9 @@ function corpus(): string[] {
 }
 
 function handcrafted(): string[] {
-  const reddit = encodeURIComponent("https://www.reddit.com/r/golang/comments/abc/?utm_source=share");
+  const reddit = encodeURIComponent(
+    "https://www.reddit.com/r/golang/comments/abc/?utm_source=share",
+  );
   const proofpoint = "https-3A__example.com_path_-3Futm-5Fsource-3Dx-26id-3D1&d=DwMF&c=x";
   return [
     "https://example.com/?utm_source=newsletter&utm_medium=email&utm_campaign=april",
@@ -198,7 +213,8 @@ function handcrafted(): string[] {
     "https://www.youtube.com/watch?v=abc&feature=share&si=xyz",
     "https://www.youtube.com/redirect?q=" + encodeURIComponent(landing) + "&event=video",
     "https://www.google.com/url?url=" + encodeURIComponent(landing) + "&sa=t",
-    "https://www.google.com/url?url=" + encodeURIComponent("https://www.youtube.com/watch?v=x&si=y"),
+    "https://www.google.com/url?url=" +
+      encodeURIComponent("https://www.youtube.com/watch?v=x&si=y"),
     "https://click.redditmail.com/CL0/" + reddit + "/1/abc",
     "https://click.redditmail.com/CL0/%E0%A4%A/1/abc",
     "https://click.redditmail.com/nothing",
@@ -217,14 +233,21 @@ function handcrafted(): string[] {
     "https://go.redirectingat.com/?id=123&url=" + encodeURIComponent(landing) + "&sref=x",
     "https://go.redirectingat.com/?id=" + encodeURIComponent("123&url=" + landing),
     "https://go.redirectingat.com/?id=123&xs=1",
-    "https://www.twitch.tv/r/e/" + base64(JSON.stringify({ name: "twitch_favorite_up", channel: "streamer" })) + "/x?utm_source=x",
+    "https://www.twitch.tv/r/e/" +
+      base64(JSON.stringify({ name: "twitch_favorite_up", channel: "streamer" })) +
+      "/x?utm_source=x",
     "https://www.twitch.tv/r/e/" + base64(JSON.stringify({ name: "other" })) + "/x?utm_source=x",
     "https://www.twitch.tv/r/e/notbase64!/x?utm_source=x",
     "https://www.emjcd.com/links?d=" + encodeURIComponent(base64("[1,2]")),
-    "https://www.emjcd.com/links?d=" + encodeURIComponent(base64(JSON.stringify({ destinationUrl: 42 }))),
-    "https://www.emjcd.com/links?d=" + encodeURIComponent(base64(JSON.stringify({ destinationUrl: landing + "#x" }))) + "#frag",
-    "https://api.ffm.to/sl/x?cd=" + encodeURIComponent(base64(JSON.stringify({ destUrl: "not a link" }))),
-    "https://stats.newswire.com/x?final=" + encodeURIComponent(base64("https://example.com/ü?utm_source=x")),
+    "https://www.emjcd.com/links?d=" +
+      encodeURIComponent(base64(JSON.stringify({ destinationUrl: 42 }))),
+    "https://www.emjcd.com/links?d=" +
+      encodeURIComponent(base64(JSON.stringify({ destinationUrl: landing + "#x" }))) +
+      "#frag",
+    "https://api.ffm.to/sl/x?cd=" +
+      encodeURIComponent(base64(JSON.stringify({ destUrl: "not a link" }))),
+    "https://stats.newswire.com/x?final=" +
+      encodeURIComponent(base64("https://example.com/ü?utm_source=x")),
     "https://www.syteapi.com/x?url=" + base64(landing).replace(/=+$/, ""),
     "https://www.syteapi.com/x?url=a-b_c",
     "https://www.google.com/url?url=https://example.com/?a=1%26utm_source=x",
@@ -247,7 +270,7 @@ function main() {
   const pinned = resolvedVersion(webClientsDir, "packages/shared", "@protontech/tidy-url");
   if (pinned !== pkg.version) {
     process.stderr.write(
-      `WebClients cleans links with @protontech/tidy-url ${pinned}, scripts/package.json pins ${pkg.version}\n`
+      `WebClients cleans links with @protontech/tidy-url ${pinned}, scripts/package.json pins ${pkg.version}\n`,
     );
     process.exit(1);
   }
@@ -257,7 +280,7 @@ function main() {
   const cases = corpus().map(answer);
   writeFileSync(path.join(out, "testdata", "cases.json"), JSON.stringify(cases, null, 2) + "\n");
   process.stderr.write(
-    `tidy-url ${pkg.version}: ${rules.length} rules, ${cases.length} cases (${cases.filter((c) => c.tracked).length} tracked)\n`
+    `tidy-url ${pkg.version}: ${rules.length} rules, ${cases.length} cases (${cases.filter((c) => c.tracked).length} tracked)\n`,
   );
 }
 

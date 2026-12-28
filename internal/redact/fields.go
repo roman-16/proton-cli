@@ -33,6 +33,7 @@ var Fields = map[string]Policy{
 
 	"count":  Keep,
 	"hidden": Keep, // how many things were left out for being hidden: directory entries, vaults
+	"limit":  Keep, // how many of them one request may carry
 	"opened": Keep,
 	"cards":  Keep, // which cards one write carried: signed, encrypted+signed
 

@@ -222,7 +222,8 @@ type bound struct {
 }
 
 func (s *Service) prepare(ctx context.Context, dc *Context, t *syncTree, sy syncs.Sync, rec *syncs.Record,
-	opts PassOptions, report func(syncs.Change)) (*run, error) {
+	opts PassOptions, report func(syncs.Change),
+) (*run, error) {
 	by, err := s.author(ctx, dc)
 	if err != nil {
 		return nil, err

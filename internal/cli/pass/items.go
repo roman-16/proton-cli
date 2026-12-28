@@ -1031,7 +1031,8 @@ func itemsDeleteCmd() *cobra.Command {
 }
 
 func bulkItemCmd(use, short string, action ui.Action, detail string,
-	apply func(*kit.Invocation, string, string) error) *cobra.Command {
+	apply func(*kit.Invocation, string, string) error,
+) *cobra.Command {
 	var f filters
 	c := &cobra.Command{
 		Use:   use + " [REF...]",

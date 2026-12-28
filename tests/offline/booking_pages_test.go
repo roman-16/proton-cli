@@ -23,8 +23,10 @@ func TestWhenABookingPageIsAvailableIsJudgedFromTheCommandLine(t *testing.T) {
 		{[]string{"--available", "mon=9-17"}, "--available takes DAY=START-END"},
 		{[]string{"--available", "mon=17:00-09:00"}, "ends before it starts"},
 		{[]string{"--available", "mo=09:00-17:00"}, "is not a weekday"},
-		{[]string{"--available", "mon=09:00-17:00", "--available", "2026-10-05=09:00-12:00"},
-			"repeats every week or runs on set dates, not both"},
+		{
+			[]string{"--available", "mon=09:00-17:00", "--available", "2026-10-05=09:00-12:00"},
+			"repeats every week or runs on set dates, not both",
+		},
 		{[]string{"--available", "mon=09:00-12:00", "--available", "mon=11:00-14:00"}, "overlap"},
 		{[]string{"--available", "2020-01-06=09:00-12:00", "--duration", "30m"}, "has already begun"},
 		{[]string{"--available", "mon=09:00-09:30", "--duration", "1h"}, "is shorter than one 1h appointment"},

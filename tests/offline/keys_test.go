@@ -31,13 +31,17 @@ func TestMarksThatContradictEachOtherAreRefused(t *testing.T) {
 }
 
 func TestAPublicExportTakesNoPassphrase(t *testing.T) {
-	refuses(t, 1, []string{"account", "keys", "export", "7Hn2Lw0R",
-		"--passphrase-file", secretFile(t, "a long enough passphrase")}, "has nothing to lock")
+	refuses(t, 1, []string{
+		"account", "keys", "export", "7Hn2Lw0R",
+		"--passphrase-file", secretFile(t, "a long enough passphrase"),
+	}, "has nothing to lock")
 }
 
 func TestAPrivateExportIsLockedWithEightCharactersOrMore(t *testing.T) {
-	refuses(t, 1, []string{"account", "keys", "export", "7Hn2Lw0R", "--private",
-		"--passphrase-file", secretFile(t, "short")}, "at least eight characters")
+	refuses(t, 1, []string{
+		"account", "keys", "export", "7Hn2Lw0R", "--private",
+		"--passphrase-file", secretFile(t, "short"),
+	}, "at least eight characters")
 }
 
 func TestAPrivateExportWithNobodyToAskNamesTheFlag(t *testing.T) {
@@ -65,9 +69,11 @@ func TestAnImportOfAPublicKeyIsRefused(t *testing.T) {
 func TestAnImportOfKeysLockedDifferentlySaysToImportThemApart(t *testing.T) {
 	first := lockedWith(t, "the first passphrase")
 	second := lockedWith(t, "the second passphrase")
-	refuses(t, 1, []string{"account", "keys", "import", "me@proton.me",
+	refuses(t, 1, []string{
+		"account", "keys", "import", "me@proton.me",
 		keyFile(t, "first.asc", first), keyFile(t, "second.asc", second),
-		"--passphrase-file", secretFile(t, "the first passphrase")},
+		"--passphrase-file", secretFile(t, "the first passphrase"),
+	},
 		"second.asc did not open with that passphrase", "import each file on its own")
 }
 

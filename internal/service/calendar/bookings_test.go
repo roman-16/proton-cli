@@ -264,8 +264,10 @@ func TestWhatAPageOffersIsShownInTheFormItIsWritten(t *testing.T) {
 		t.Errorf("tokens = %v, want %v", got, want)
 	}
 
-	dated, err := Offer([]Window{{Day: "2026-10-06", Start: "14:00", End: "17:00"},
-		{Day: "2026-10-05", Start: "09:00", End: "12:00"}}, time.Hour, loc, now)
+	dated, err := Offer([]Window{
+		{Day: "2026-10-06", Start: "14:00", End: "17:00"},
+		{Day: "2026-10-05", Start: "09:00", End: "12:00"},
+	}, time.Hour, loc, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,10 +333,14 @@ func (d *bookingDoer) Decode(_ context.Context, r proton.Request, out any) error
 		return answer(map[string]any{"Organization": map[string]any{"PlanName": d.plan}})
 	case r.Path == "/calendar/v1":
 		return answer(map[string]any{"Calendars": []map[string]any{
-			{"ID": "cal1", "Type": 0, "Owner": map[string]any{"Email": "me@proton.me"},
-				"Members": []map[string]any{{"ID": "m1", "Email": "me@proton.me", "Name": "Personal", "Flags": 1}}},
-			{"ID": "cal2", "Type": 0, "Owner": map[string]any{"Email": "me@proton.me"},
-				"Members": []map[string]any{{"ID": "m2", "Email": "me@proton.me", "Name": "Work", "Flags": 1}}},
+			{
+				"ID": "cal1", "Type": 0, "Owner": map[string]any{"Email": "me@proton.me"},
+				"Members": []map[string]any{{"ID": "m1", "Email": "me@proton.me", "Name": "Personal", "Flags": 1}},
+			},
+			{
+				"ID": "cal2", "Type": 0, "Owner": map[string]any{"Email": "me@proton.me"},
+				"Members": []map[string]any{{"ID": "m2", "Email": "me@proton.me", "Name": "Work", "Flags": 1}},
+			},
 		}})
 	case r.Method == "GET" && r.Path == "/calendar/v1/booking":
 		return answer(map[string]any{"BookingPages": d.pages})

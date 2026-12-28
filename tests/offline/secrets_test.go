@@ -14,12 +14,18 @@ func TestASecretFileIsJudgedBeforeTheNetwork(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	refuses(t, 1, []string{"pass", "items", "create", "--name", "GitHub",
-		"--secret-file", "/run/secrets/github"}, "NAME=FILE")
-	refuses(t, 1, []string{"pass", "items", "create", "--name", "GitHub",
-		"--secret-file", "password=" + filepath.Join(dir, "nope")}, "Could not read")
-	refuses(t, 1, []string{"pass", "items", "create", "--name", "GitHub",
-		"--secret-file", "password=" + empty}, "is empty")
+	refuses(t, 1, []string{
+		"pass", "items", "create", "--name", "GitHub",
+		"--secret-file", "/run/secrets/github",
+	}, "NAME=FILE")
+	refuses(t, 1, []string{
+		"pass", "items", "create", "--name", "GitHub",
+		"--secret-file", "password=" + filepath.Join(dir, "nope"),
+	}, "Could not read")
+	refuses(t, 1, []string{
+		"pass", "items", "create", "--name", "GitHub",
+		"--secret-file", "password=" + empty,
+	}, "is empty")
 }
 
 func TestAPasswordIsEitherMadeOrGiven(t *testing.T) {
@@ -28,8 +34,10 @@ func TestAPasswordIsEitherMadeOrGiven(t *testing.T) {
 	if err := os.WriteFile(file, []byte("hunter2"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	refuses(t, 1, []string{"pass", "items", "create", "--name", "GitHub",
-		"--generate-password", "--secret-file", "password=" + file}, "both set the password")
+	refuses(t, 1, []string{
+		"pass", "items", "create", "--name", "GitHub",
+		"--generate-password", "--secret-file", "password=" + file,
+	}, "both set the password")
 }
 
 func TestAnItemsFieldsAreJudgedBeforeTheNetwork(t *testing.T) {
@@ -58,8 +66,10 @@ func TestAnItemsFieldsAreJudgedBeforeTheNetwork(t *testing.T) {
 }
 
 func TestASecretIsNotAFlagValue(t *testing.T) {
-	for _, flag := range []string{"--password", "--cvv", "--pin", "--number", "--private-key",
-		"--totp-uri", "--hidden", "--totp-field"} {
+	for _, flag := range []string{
+		"--password", "--cvv", "--pin", "--number", "--private-key",
+		"--totp-uri", "--hidden", "--totp-field",
+	} {
 		_, stderr, code := run(t, "pass", "items", "create", "--name", "GitHub", flag, "hunter2")
 		if code != 1 {
 			t.Errorf("%s: exit %d, want 1", flag, code)
@@ -70,8 +80,10 @@ func TestASecretIsNotAFlagValue(t *testing.T) {
 	}
 	refuses(t, 1, []string{"drive", "links", "create", "/Documents", "--password", "hunter2"},
 		"Unknown flag: --password")
-	refuses(t, 1, []string{"mail", "messages", "send", "--to", "jane@example.com",
-		"--subject", "Hi", "--body", "text", "--eo-password", "hunter2"},
+	refuses(t, 1, []string{
+		"mail", "messages", "send", "--to", "jane@example.com",
+		"--subject", "Hi", "--body", "text", "--eo-password", "hunter2",
+	},
 		"Unknown flag: --eo-password")
 }
 
@@ -99,8 +111,10 @@ func TestAPasswordSetOnSomethingIsJudgedBeforeTheNetwork(t *testing.T) {
 	refuses(t, 1, append(link, "--expires", "0s"), "longer than nothing", "--expires never")
 	refuses(t, 1, append(link, "--expires", "soon"), "--expires", "--expires never")
 
-	send := []string{"mail", "messages", "send", "--to", "jane@example.com", "--subject", "Hi",
-		"--body", "text"}
+	send := []string{
+		"mail", "messages", "send", "--to", "jane@example.com", "--subject", "Hi",
+		"--body", "text",
+	}
 	refuses(t, 1, append(send, "--eo-password-file", tooShort), "at least 8 characters")
 	refuses(t, 1, append(send, "--eo-password-file", empty), "is empty")
 

@@ -23,45 +23,71 @@ func TestDecideEmailPreferences(t *testing.T) {
 		want     ctsvc.EmailPreferences
 		refusal  string
 	}{
-		{name: "a format for a Proton address", dest: proton,
+		{
+			name: "a format for a Proton address", dest: proton,
 			current: ctsvc.EmailSettings{EmailPreferences: ctsvc.EmailPreferences{Sign: ptr(false)}},
 			change:  emailChange{format: formatPlainText},
-			want:    ctsvc.EmailPreferences{PlainText: true}},
-		{name: "signing a Proton address", dest: proton, change: emailChange{sign: settingOff},
-			refusal: "is a Proton address"},
-		{name: "a format for unsigned mail", dest: outside, change: emailChange{format: formatPlainText},
-			want: ctsvc.EmailPreferences{PlainText: true}},
-		{name: "signing under PGP/Inline fixes plain text", dest: outside,
+			want:    ctsvc.EmailPreferences{PlainText: true},
+		},
+		{
+			name: "signing a Proton address", dest: proton, change: emailChange{sign: settingOff},
+			refusal: "is a Proton address",
+		},
+		{
+			name: "a format for unsigned mail", dest: outside, change: emailChange{format: formatPlainText},
+			want: ctsvc.EmailPreferences{PlainText: true},
+		},
+		{
+			name: "signing under PGP/Inline fixes plain text", dest: outside,
 			change: emailChange{sign: settingOn, scheme: vcard.SchemeInline},
-			want:   ctsvc.EmailPreferences{Sign: ptr(true), Scheme: vcard.SchemeInline, PlainText: true}},
-		{name: "signing under PGP/MIME fixes the written format", dest: outside,
+			want:   ctsvc.EmailPreferences{Sign: ptr(true), Scheme: vcard.SchemeInline, PlainText: true},
+		},
+		{
+			name: "signing under PGP/MIME fixes the written format", dest: outside,
 			current: ctsvc.EmailSettings{EmailPreferences: ctsvc.EmailPreferences{PlainText: true}},
 			change:  emailChange{sign: settingOn},
-			want:    ctsvc.EmailPreferences{Sign: ptr(true)}},
-		{name: "a format PGP/Inline cannot send", dest: outside,
+			want:    ctsvc.EmailPreferences{Sign: ptr(true)},
+		},
+		{
+			name: "a format PGP/Inline cannot send", dest: outside,
 			current: ctsvc.EmailSettings{EmailPreferences: ctsvc.EmailPreferences{Sign: ptr(true), Scheme: vcard.SchemeInline}},
-			change:  emailChange{format: formatAutomatic}, refusal: "PGP/Inline"},
-		{name: "a format PGP/MIME cannot send, signed by the account", dest: outside,
+			change:  emailChange{format: formatAutomatic}, refusal: "PGP/Inline",
+		},
+		{
+			name: "a format PGP/MIME cannot send, signed by the account", dest: outside,
 			defaults: mailsvc.SendDefaults{Sign: true},
-			change:   emailChange{format: formatPlainText}, refusal: "PGP/MIME"},
-		{name: "encrypted mail cannot go unsigned", dest: provider, change: emailChange{sign: settingOff},
-			refusal: "always signed"},
-		{name: "encrypted mail is recorded as signed", dest: outside, current: pinned,
+			change:   emailChange{format: formatPlainText}, refusal: "PGP/MIME",
+		},
+		{
+			name: "encrypted mail cannot go unsigned", dest: provider, change: emailChange{sign: settingOff},
+			refusal: "always signed",
+		},
+		{
+			name: "encrypted mail is recorded as signed", dest: outside, current: pinned,
 			change: emailChange{scheme: vcard.SchemeInline},
-			want:   ctsvc.EmailPreferences{Sign: ptr(true), Scheme: vcard.SchemeInline, PlainText: true}},
-		{name: "turning encryption off hands signing back to the account", dest: outside,
+			want:   ctsvc.EmailPreferences{Sign: ptr(true), Scheme: vcard.SchemeInline, PlainText: true},
+		},
+		{
+			name: "turning encryption off hands signing back to the account", dest: outside,
 			current: ctsvc.EmailSettings{Keys: []string{"KEY"}, EmailPreferences: ctsvc.EmailPreferences{Sign: ptr(true)}},
 			change:  emailChange{encrypt: settingOff},
-			want:    ctsvc.EmailPreferences{Encrypt: ptr(false)}},
-		{name: "turning encryption off and signing in one go", dest: provider,
+			want:    ctsvc.EmailPreferences{Encrypt: ptr(false)},
+		},
+		{
+			name: "turning encryption off and signing in one go", dest: provider,
 			change: emailChange{encrypt: settingOff, sign: settingOn},
-			want:   ctsvc.EmailPreferences{Encrypt: ptr(false), Sign: ptr(true)}},
-		{name: "encrypting with nothing to encrypt to", dest: outside, change: emailChange{encrypt: settingOn},
-			refusal: "no key to encrypt"},
-		{name: "a default takes the choice away", dest: outside,
+			want:   ctsvc.EmailPreferences{Encrypt: ptr(false), Sign: ptr(true)},
+		},
+		{
+			name: "encrypting with nothing to encrypt to", dest: outside, change: emailChange{encrypt: settingOn},
+			refusal: "no key to encrypt",
+		},
+		{
+			name: "a default takes the choice away", dest: outside,
 			current: ctsvc.EmailSettings{EmailPreferences: ctsvc.EmailPreferences{Sign: ptr(false), Scheme: vcard.SchemeMIME}},
 			change:  emailChange{sign: settingDefault, scheme: settingDefault},
-			want:    ctsvc.EmailPreferences{}},
+			want:    ctsvc.EmailPreferences{},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -232,7 +232,15 @@ proton mail settings autoreply get
 
 Configure the auto-reply and turn it on.
 
---start and --end are written in the grammar the repeat mode dictates: fixed      2026-07-01T09:00   a date and time in your zone daily      09:00              a time of day, with --days weekly     mon:09:00          a weekday and time monthly    1:09:00            a day of the month and time permanent  -                  no bounds
+--start and --end are written in the grammar the repeat mode dictates:
+
+```
+fixed      2026-07-01T09:00   a date and time in your zone
+daily      09:00              a time of day, with --days
+weekly     mon:09:00          a weekday and time
+monthly    1:09:00            a day of the month and time
+permanent  -                  no bounds
+```
 
 Proton sends every auto-reply with the subject "Auto" and offers no way to change it. Auto-reply is a paid feature.
 
@@ -472,8 +480,10 @@ Create a filter.
 
 Describe it with --if and the actions below, and Proton writes the Sieve. A condition reads FIELD [not] COMPARATOR VALUE:
 
-  field       subject, sender, recipient, attachments
-  comparator  contains, is, starts, ends, matches
+```
+field       subject, sender, recipient, attachments
+comparator  contains, is, starts, ends, matches
+```
 
 `is` wants the whole value; `matches` takes * and ? as wildcards. An attachments condition takes no value - it asks whether there is one.
 

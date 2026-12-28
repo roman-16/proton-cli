@@ -15,8 +15,10 @@ import (
 func TestAnImportNeedsThePasswordAsAFile(t *testing.T) {
 	refuses(t, 1, []string{"mail", "settings", "imports", "create", "jane@fastmail.com"},
 		"The other mailbox's password is required", "--imap-password-file")
-	refuses(t, 1, []string{"mail", "settings", "imports", "create", "jane@fastmail.com",
-		"--imap-password", "hunter2"}, "Unknown flag: --imap-password")
+	refuses(t, 1, []string{
+		"mail", "settings", "imports", "create", "jane@fastmail.com",
+		"--imap-password", "hunter2",
+	}, "Unknown flag: --imap-password")
 }
 
 // A file that is not there, or that holds nothing, is a mistake rather than an
@@ -27,10 +29,14 @@ func TestAnImportPasswordFileIsRead(t *testing.T) {
 	if err := os.WriteFile(empty, []byte("\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	refuses(t, 1, []string{"mail", "settings", "imports", "create", "jane@fastmail.com",
-		"--imap-password-file", filepath.Join(dir, "nope")}, "Could not read")
-	refuses(t, 1, []string{"mail", "settings", "imports", "create", "jane@fastmail.com",
-		"--imap-password-file", empty}, "is empty")
+	refuses(t, 1, []string{
+		"mail", "settings", "imports", "create", "jane@fastmail.com",
+		"--imap-password-file", filepath.Join(dir, "nope"),
+	}, "Could not read")
+	refuses(t, 1, []string{
+		"mail", "settings", "imports", "create", "jane@fastmail.com",
+		"--imap-password-file", empty,
+	}, "is empty")
 }
 
 // The window an import brings over is two days, and both are judged the way
@@ -41,10 +47,14 @@ func TestAnImportWindowIsJudgedBeforeTheNetwork(t *testing.T) {
 	if err := os.WriteFile(file, []byte("hunter2"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	refuses(t, 1, []string{"mail", "settings", "imports", "create", "jane@fastmail.com",
-		"--imap-password-file", file, "--after", "last tuesday"}, "--after")
-	refuses(t, 1, []string{"mail", "settings", "imports", "create", "jane@fastmail.com",
-		"--imap-password-file", file, "--after", "2026-04-15", "--before", "2026-01-01"}, "--before")
+	refuses(t, 1, []string{
+		"mail", "settings", "imports", "create", "jane@fastmail.com",
+		"--imap-password-file", file, "--after", "last tuesday",
+	}, "--after")
+	refuses(t, 1, []string{
+		"mail", "settings", "imports", "create", "jane@fastmail.com",
+		"--imap-password-file", file, "--after", "2026-04-15", "--before", "2026-01-01",
+	}, "--before")
 }
 
 // Every verb that acts on an import needs to be told which one.

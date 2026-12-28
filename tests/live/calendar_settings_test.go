@@ -322,14 +322,24 @@ func TestCalendarSharedCalendarIsReadOnlyAndLeft(t *testing.T) {
 		args []string
 		says string
 	}{
-		{"an event made in it", []string{"calendar", "events", "create", "--calendar=" + id,
-			"--title", name + "-evt", "--start", "2027-06-01T10:00", "--duration", "30m"}, "You can only view"},
-		{"sharing it on", []string{"calendar", "settings", "calendars", "share", "add", id, "nobody@example.com"},
-			"only they can share or publish it"},
-		{"a default duration", []string{"calendar", "settings", "calendars", "update",
-			"--default-duration", "45m", id}, "--default-duration applies only to a personal calendar of your own"},
-		{"deleting it", []string{"--yes", "calendar", "settings", "calendars", "delete", id},
-			"so it is left, not deleted"},
+		{"an event made in it", []string{
+			"calendar", "events", "create", "--calendar=" + id,
+			"--title", name + "-evt", "--start", "2027-06-01T10:00", "--duration", "30m",
+		}, "You can only view"},
+		{
+			"sharing it on",
+			[]string{"calendar", "settings", "calendars", "share", "add", id, "nobody@example.com"},
+			"only they can share or publish it",
+		},
+		{"a default duration", []string{
+			"calendar", "settings", "calendars", "update",
+			"--default-duration", "45m", id,
+		}, "--default-duration applies only to a personal calendar of your own"},
+		{
+			"deleting it",
+			[]string{"--yes", "calendar", "settings", "calendars", "delete", id},
+			"so it is left, not deleted",
+		},
 	} {
 		_, stderr, code := runSecondary(t, tc.args...)
 		if code != 1 || !strings.Contains(stderr, tc.says) {

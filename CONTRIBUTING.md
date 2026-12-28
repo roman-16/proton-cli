@@ -46,7 +46,7 @@ cd proton-cli
 direnv allow      # or: devbox shell
 ```
 
-Without devbox you need Go 1.27.3 or newer, plus `actionlint`, `bun`, `charm-freeze`, `golangci-lint`, `goreleaser`, `govulncheck`, `just`, `nixfmt`, `protoc`, `protoc-gen-go` and `shellcheck` for the tasks below.
+Without devbox you need Go 1.27.3 or newer, plus `actionlint`, `bun`, `charm-freeze`, `dprint`, `golangci-lint`, `goreleaser`, `govulncheck`, `just`, `protoc`, `protoc-gen-go` and `shellcheck` for the tasks below.
 
 ## Everyday commands
 
@@ -67,7 +67,7 @@ just web-dev           # serve the documentation site while you edit the pages
 just update            # move every dependency and tool to the latest version
 ```
 
-`just lint` has to pass with no findings, and has to leave the tree clean. It formats Go and Nix, regenerates the command reference, builds the documentation site, and checks the workflows, the release configuration, the shell scripts and the Go, so a stale generated file fails the same way a lint finding does. CI runs the same recipe.
+`just lint` has to pass with no findings, and has to leave the tree clean. It regenerates the command reference, formats every file [dprint](https://dprint.dev) covers as `dprint.json` says, builds the documentation site, and checks the workflows, the release configuration, the shell scripts and the Go, so a stale generated file fails the same way a lint finding does. CI runs the same recipe.
 
 ## Documentation
 

@@ -209,7 +209,8 @@ func (s *Service) InviteMember(ctx context.Context, t Target, email string, canE
 // no account when they were first invited. Proton retires that offer against
 // this one, so the person is invited once rather than twice.
 func (s *Service) inviteProton(ctx context.Context, dc *Context, shareID, email, name string,
-	canEdit bool, message string, sk *pgp.SessionKey, inviteeKR *pgp.KeyRing, held string) error {
+	canEdit bool, message string, sk *pgp.SessionKey, inviteeKR *pgp.KeyRing, held string,
+) error {
 	keyPacket, err := pgphelper.EncryptSessionKey(inviteeKR, sk)
 	if err != nil {
 		return fmt.Errorf("encrypt session key for invitee: %w", err)
@@ -243,7 +244,8 @@ func (s *Service) inviteProton(ctx context.Context, dc *Context, shareID, email,
 // the signature binding the address to this share's session key, and what it
 // sends is an email inviting them to make an account.
 func (s *Service) inviteOutside(ctx context.Context, dc *Context, shareID, email, name string,
-	canEdit bool, message string, sk *pgp.SessionKey, t Target) error {
+	canEdit bool, message string, sk *pgp.SessionKey, t Target,
+) error {
 	sig, err := pgphelper.SignTextInContext(dc.Addr.Write,
 		outsideSigned(email, sk), pgp.NewSigningContext(sigContextOutside, true), pgp.Bytes)
 	if err != nil {
@@ -271,30 +273,42 @@ func (s *Service) inviteOutside(ctx context.Context, dc *Context, shareID, email
 
 func (s *Service) revokeInvite(ctx context.Context, shareID string, p PendingInvite) error {
 	if p.outside() {
-		return s.C.Decode(ctx, proton.Request{Method: "DELETE",
-			Path: fmt.Sprintf("/drive/v2/shares/%s/external-invitations/%s", shareID, p.InvitationID)}, nil)
+		return s.C.Decode(ctx, proton.Request{
+			Method: "DELETE",
+			Path:   fmt.Sprintf("/drive/v2/shares/%s/external-invitations/%s", shareID, p.InvitationID),
+		}, nil)
 	}
-	return s.C.Decode(ctx, proton.Request{Method: "DELETE",
-		Path: fmt.Sprintf("/drive/v2/shares/%s/invitations/%s", shareID, p.InvitationID)}, nil)
+	return s.C.Decode(ctx, proton.Request{
+		Method: "DELETE",
+		Path:   fmt.Sprintf("/drive/v2/shares/%s/invitations/%s", shareID, p.InvitationID),
+	}, nil)
 }
 
 func (s *Service) setInviteRole(ctx context.Context, shareID string, p PendingInvite, edit bool) error {
 	body := map[string]any{"Permissions": permFor(edit)}
 	if p.outside() {
-		return s.C.Decode(ctx, proton.Request{Method: "PUT", Body: body,
-			Path: fmt.Sprintf("/drive/v2/shares/%s/external-invitations/%s", shareID, p.InvitationID)}, nil)
+		return s.C.Decode(ctx, proton.Request{
+			Method: "PUT", Body: body,
+			Path: fmt.Sprintf("/drive/v2/shares/%s/external-invitations/%s", shareID, p.InvitationID),
+		}, nil)
 	}
-	return s.C.Decode(ctx, proton.Request{Method: "PUT", Body: body,
-		Path: fmt.Sprintf("/drive/v2/shares/%s/invitations/%s", shareID, p.InvitationID)}, nil)
+	return s.C.Decode(ctx, proton.Request{
+		Method: "PUT", Body: body,
+		Path: fmt.Sprintf("/drive/v2/shares/%s/invitations/%s", shareID, p.InvitationID),
+	}, nil)
 }
 
 func (s *Service) resendInvite(ctx context.Context, shareID string, p PendingInvite) error {
 	if p.outside() {
-		return s.C.Decode(ctx, proton.Request{Method: "POST",
-			Path: fmt.Sprintf("/drive/v2/shares/%s/external-invitations/%s/sendemail", shareID, p.InvitationID)}, nil)
+		return s.C.Decode(ctx, proton.Request{
+			Method: "POST",
+			Path:   fmt.Sprintf("/drive/v2/shares/%s/external-invitations/%s/sendemail", shareID, p.InvitationID),
+		}, nil)
 	}
-	return s.C.Decode(ctx, proton.Request{Method: "POST",
-		Path: fmt.Sprintf("/drive/v2/shares/%s/invitations/%s/sendemail", shareID, p.InvitationID)}, nil)
+	return s.C.Decode(ctx, proton.Request{
+		Method: "POST",
+		Path:   fmt.Sprintf("/drive/v2/shares/%s/invitations/%s/sendemail", shareID, p.InvitationID),
+	}, nil)
 }
 
 // outsideSigned is what an offer to an address outside Proton commits to: the

@@ -1,12 +1,14 @@
-import { Project } from "ts-morph";
-import * as path from "path";
 import { readdirSync, readFileSync, statSync } from "fs";
-import type { Endpoint, EnumInfo } from "./types.js";
-import { collectEnums, ENUM_MAP } from "./registry.js";
+import * as path from "path";
+
+import { Project } from "ts-morph";
+
 import { extractRequests } from "./extract-endpoint.js";
 import { merge, type Route } from "./merge.js";
 import { parseDriveSdk } from "./parse-drive-sdk.js";
 import { parsePass } from "./parse-pass.js";
+import { collectEnums, ENUM_MAP } from "./registry.js";
+import type { Endpoint, EnumInfo } from "./types.js";
 
 const ROOTS = ["applications", "packages"];
 
@@ -20,7 +22,7 @@ const ENUM_PACKAGE = "packages/shared/lib";
 
 export function parseAll(
   webClientsDir: string,
-  driveSdkDir: string
+  driveSdkDir: string,
 ): { routes: Route[]; enums: Map<string, EnumInfo> } {
   const project = new Project({
     tsConfigFilePath: path.join(webClientsDir, "tsconfig.base.json"),
@@ -31,7 +33,10 @@ export function parseAll(
   const requestFiles = ROOTS.flatMap((root) => sourceFiles(path.join(webClientsDir, root)))
     .filter((file) => mayDeclareRequest(file))
     .sort();
-  for (const file of [...typeScriptFiles(path.join(webClientsDir, ENUM_PACKAGE)), ...requestFiles]) {
+  for (const file of [
+    ...typeScriptFiles(path.join(webClientsDir, ENUM_PACKAGE)),
+    ...requestFiles,
+  ]) {
     if (!project.getSourceFile(file)) project.addSourceFileAtPath(file);
   }
 

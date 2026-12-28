@@ -6,7 +6,7 @@
 
 **Your CLI for Proton Mail, Drive, Calendar, Pass, Meet and Contacts.**
 
-_One binary, end-to-end encrypted. A community project, not affiliated with Proton AG._
+*One binary, end-to-end encrypted. A community project, not affiliated with Proton AG.*
 
 [![Release](https://img.shields.io/github/v/release/roman-16/proton-cli?sort=semver&style=flat-square&color=6D4AFF)](https://github.com/roman-16/proton-cli/releases/latest) [![Downloads](https://img.shields.io/github/downloads/roman-16/proton-cli/total?style=flat-square&color=6D4AFF)](https://github.com/roman-16/proton-cli/releases) [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-6D4AFF?style=flat-square)](docs/install.md) [![License](https://img.shields.io/github/license/roman-16/proton-cli?style=flat-square&color=6D4AFF)](LICENSE)
 

@@ -1028,7 +1028,8 @@ func mergeCards(contacts []Contact) mergedContact {
 			{f.Birthday, &out.encrypted.Birthday},
 			{f.Anniversary, &out.encrypted.Anniversary},
 			{f.Gender, &out.encrypted.Gender},
-			{f.FirstName, &out.encrypted.FirstName}, {f.LastName, &out.encrypted.LastName},
+			{f.FirstName, &out.encrypted.FirstName},
+			{f.LastName, &out.encrypted.LastName},
 		} {
 			if *kv.into == "" {
 				*kv.into = kv.value

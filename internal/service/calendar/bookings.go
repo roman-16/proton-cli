@@ -859,7 +859,8 @@ type signedBookingPage struct {
 }
 
 func signBookingPage(ck *calKeys, calendarID, uid string, secret, salt []byte, content bookingContent,
-	slots []Slot) (*signedBookingPage, error) {
+	slots []Slot,
+) (*signedBookingPage, error) {
 	if ck.primary == nil {
 		return nil, fmt.Errorf("the calendar %s has no primary key", calendarID)
 	}

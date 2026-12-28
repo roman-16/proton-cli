@@ -10,16 +10,26 @@ func TestAnIncompleteAnswerSaysWhatIsMissing(t *testing.T) {
 		spec IncompleteSpec
 		want string
 	}{
-		{IncompleteSpec{Count: 1, Kind: "item"},
-			"1 item could not be decrypted and is not listed."},
-		{IncompleteSpec{Count: 3, Kind: "item"},
-			"3 items could not be decrypted and are not listed."},
-		{IncompleteSpec{Count: 1, Kind: "contact"},
-			"1 contact could not be decrypted and is not listed."},
-		{IncompleteSpec{Count: 1, Kind: "folder", Hides: true},
-			"1 folder could not be opened, so nothing inside it is listed."},
-		{IncompleteSpec{Count: 2, Kind: "vault", Hides: true},
-			"2 vaults could not be opened, so nothing inside them is listed."},
+		{
+			IncompleteSpec{Count: 1, Kind: "item"},
+			"1 item could not be decrypted and is not listed.",
+		},
+		{
+			IncompleteSpec{Count: 3, Kind: "item"},
+			"3 items could not be decrypted and are not listed.",
+		},
+		{
+			IncompleteSpec{Count: 1, Kind: "contact"},
+			"1 contact could not be decrypted and is not listed.",
+		},
+		{
+			IncompleteSpec{Count: 1, Kind: "folder", Hides: true},
+			"1 folder could not be opened, so nothing inside it is listed.",
+		},
+		{
+			IncompleteSpec{Count: 2, Kind: "vault", Hides: true},
+			"2 vaults could not be opened, so nothing inside them is listed.",
+		},
 	} {
 		if got := c.spec.Sentence(); got != c.want {
 			t.Errorf("got  %q\nwant %q", got, c.want)

@@ -3,6 +3,7 @@
 ## Project Context
 
 This is an open-source CLI tool used by other people. All changes should consider:
+
 - **Backwards compatibility** - consider impact on existing users when changing command syntax or flags, but don't let it block improvements
 - **Cross-platform** - must work on Linux, macOS, and Windows (amd64 + arm64)
 - **User-facing quality** - README, help text, and error messages should be clear and helpful
@@ -85,12 +86,12 @@ After making code changes, run these in order. Stop on the first failure and fix
 Never start one to find out.
 
 1. **Tests** - `just test-fast` is the gate an agent runs, and it is run as the recipe rather than as the `go test` line behind it: a package pattern wide enough to be convenient is wide enough to include `tests/live`, which signs three real accounts in without asking. It covers unit, golden, conformance, the rules the live suite is held to, and the offline suite. No credentials, about two seconds. `just test` adds the live suite, in lanes four at a time, against all three accounts; it reaches a run through the `live-test` skill and the user's pick. A live run fails on the first sign of Proton rate-limiting rather than pressing on, so a failure that says so means wait, not fix the code.
-2. **Lint** - **always run `just lint`** and fix everything before considering the work done. It formats Go and Nix and regenerates the command reference, then checks the workflows with `actionlint`, the release configuration with `goreleaser check`, the shell scripts with `shellcheck`, and the Go with `golangci-lint` (CGO-free, so no C compiler needed). CI runs the same recipe and then fails on anything it rewrote, so leaving a generated file stale is the same failure as leaving a finding.
+2. **Lint** - **always run `just lint`** and fix everything before considering the work done. It regenerates the command reference and formats every file `dprint.json` covers, then checks the workflows with `actionlint`, the release configuration with `goreleaser check`, the shell scripts with `shellcheck`, and the Go with `golangci-lint` (CGO-free, so no C compiler needed). CI runs the same recipe and then fails on anything it rewrote, so leaving a generated file stale is the same failure as leaving a finding. dprint leaves Markdown tables and code blocks as written, because aligned columns pad every row to the longest cell and a code block holds output exactly as the build prints it. A file a generator writes belongs in the `excludes` of `dprint.json` unless it comes out already formatted, because the formatter and the generator would rewrite each other's output.
 3. **Build** - `just build` produces the release-shaped binary.
 4. **Packaging, when the release surface moved** - `just snapshot` builds every artifact a tag would, without publishing. Run it after touching `.goreleaser.yaml`, the completions or the embedded helpers.
 5. **Coverage, when the CLI's requests moved** - `just test-fast` fails when the CLI can send a request no test has ever sent, which is how an agent finds out. It is recorded by a live run, so it takes the `live-test` skill: **the coverage option over the same subset the change wanted confirmed** adds what it reached to `tests/api-coverage.golden`. The full coverage run rewrites the file, which is what it takes to *remove* a line a subset cannot know is stale. Either way the diff is committed, so it is read together. See [Testing](#testing).
 
-**After every push, watch the GitHub Actions runs it started until they finish** - `gh run list --commit "$(git rev-parse HEAD)"` finds them (a short SHA matches nothing), `gh run watch RUN --exit-status --compact` follows each - and report how they ended, the failing step for any that did not pass. A green CI run on `main` is what starts Release, so a push is not done when it leaves the machine.
+A green CI run on `main` is what starts Release, so after a push to `main` watch that run too.
 
 ## Testing
 
@@ -120,6 +121,7 @@ The Proton WebClients TypeScript source is available at `/tmp/proton-cli-WebClie
 **Drive is the exception**: its app calls `@protontech/drive-sdk`, so the shared package declares little of Drive any more. The SDK is at `/tmp/proton-cli-DriveSDK/` (cloned from https://github.com/ProtonDriveApps/sdk), and `client/js/src/internal/apiService/driveTypes.ts` is Proton's own OpenAPI for Drive: every path, parameter, body and response.
 
 If a clone is missing or stale, run:
+
 ```bash
 just sources
 ```

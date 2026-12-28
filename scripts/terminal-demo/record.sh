@@ -18,11 +18,11 @@ export PROTON_PROFILE=primary
 bin=${PROTON_CLI:-./proton}
 
 # A fixed window keeps the rendered image identical across machines.
-stty columns 84 rows 40 2>/dev/null || true
+stty columns 84 rows 40 2> /dev/null || true
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-printf 'The north trail is open again.\n' >"$work/trail-map.txt"
+printf 'The north trail is open again.\n' > "$work/trail-map.txt"
 
 # Signing in unlocked the key hierarchy, so the transcript opens on a command
 # rather than on an authentication notice and no panel pauses halfway through.
@@ -49,4 +49,4 @@ prompt "proton pass items list --vault Personal"
 # --yes because a permanent removal asks first, and there is nobody here to
 # answer: this runs inside the pty the recording is captured from, with its
 # output discarded, so the question would never be seen.
-"$bin" --yes drive items delete /Documents/trail-map.txt >/dev/null 2>&1 || true
+"$bin" --yes drive items delete /Documents/trail-map.txt > /dev/null 2>&1 || true

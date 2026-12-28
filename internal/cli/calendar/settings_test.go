@@ -30,14 +30,23 @@ func TestUpdateTakesWhatTheCalendarsKindHas(t *testing.T) {
 		{"a holidays calendar recoloured", holidays, []string{"--color", "pacific"}, ""},
 		{"a holidays calendar given an all-day reminder", holidays, []string{"--remind-all-day", "1d"}, ""},
 		{"a holidays calendar left free", holidays, []string{"--busy", "off"}, ""},
-		{"a shared calendar given a duration", shared, []string{"--default-duration", "30m"},
-			"--default-duration applies only to a personal calendar of your own."},
-		{"a subscribed calendar made the default", subscribed, []string{"--default"},
-			"--default applies only to a personal calendar of your own."},
+		{
+			"a shared calendar given a duration", shared,
+			[]string{"--default-duration", "30m"},
+			"--default-duration applies only to a personal calendar of your own.",
+		},
+		{
+			"a subscribed calendar made the default", subscribed,
+			[]string{"--default"},
+			"--default applies only to a personal calendar of your own.",
+		},
 		{"a shared calendar renamed", shared, []string{"--name", "Jane's team"}, ""},
 		{"a subscribed calendar given reminders", subscribed, []string{"--remind", "15m"}, ""},
-		{"a switched-off calendar made the default", switchedOff, []string{"--default"},
-			"Old is disabled, so it cannot be your default calendar."},
+		{
+			"a switched-off calendar made the default", switchedOff,
+			[]string{"--default"},
+			"Old is disabled, so it cannot be your default calendar.",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cmd := calendarsUpdateCmd()

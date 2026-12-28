@@ -42,7 +42,7 @@ import (
 var accounts = account.Free()
 
 func main() {
-	var only, stage = flag.String("profile", "", "act on one profile"), flag.Bool("stage", false, "make the panel's mail the only unread")
+	only, stage := flag.String("profile", "", "act on one profile"), flag.Bool("stage", false, "make the panel's mail the only unread")
 	flag.Parse()
 
 	if err := requireCredentials(); err != nil {
@@ -229,8 +229,10 @@ func (r *report) across(work string) {
 		r.fail("mail: primary -> secondary", err)
 	case len(found) == 0:
 		r.make("primary", "mail: primary -> secondary",
-			[]string{"mail", "messages", "send", "--to", to, "--subject", "Trip photos",
-				"--body", "Sending the ones that came out.", "--attach", filepath.Join(work, "packing-list.txt")})
+			[]string{
+				"mail", "messages", "send", "--to", to, "--subject", "Trip photos",
+				"--body", "Sending the ones that came out.", "--attach", filepath.Join(work, "packing-list.txt"),
+			})
 	}
 
 	if _, err := run("primary", "drive", "items", "share", "get", "/Documents"); err != nil {
@@ -245,8 +247,10 @@ func (r *report) across(work string) {
 	default:
 		if _, ok := fixture.Find(events, "title", "Quarterly sync"); !ok {
 			r.make("secondary", "calendar: invitation awaiting a response",
-				[]string{"calendar", "events", "create", "--title", "Quarterly sync",
-					"--start", fixture.InDays(5) + "T14:00", "--duration", "30m", "--attendee", from})
+				[]string{
+					"calendar", "events", "create", "--title", "Quarterly sync",
+					"--start", fixture.InDays(5) + "T14:00", "--duration", "30m", "--attendee", from,
+				})
 		}
 	}
 }

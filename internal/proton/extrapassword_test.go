@@ -202,7 +202,8 @@ func TestAChallengeThatProvesNothingIsRefusedBeforeItIsUsed(t *testing.T) {
 		{"no modulus", extraPasswordChallenge{ServerEphemeral: "e", SrpSessionID: "s", SrpSalt: "salt", Version: 4}},
 		{"no session", extraPasswordChallenge{Modulus: signedTestModulus, ServerEphemeral: "e", SrpSalt: "salt", Version: 4}},
 		{"a version no extra password is stored under", extraPasswordChallenge{
-			Modulus: signedTestModulus, ServerEphemeral: "e", SrpSessionID: "s", SrpSalt: "salt", Version: 2}},
+			Modulus: signedTestModulus, ServerEphemeral: "e", SrpSessionID: "s", SrpSalt: "salt", Version: 2,
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := tc.challenge.check(); err == nil {

@@ -151,4 +151,8 @@ console.log(`packaged @${SCOPE}/${NAME}@${version}`);
 
 for (const key of Object.keys(PLATFORMS)) publish(join(work, key));
 publish(rootDir);
-console.log(dryRun ? "npm dry-run complete" : `published @${SCOPE}/${NAME}@${version} + ${Object.keys(PLATFORMS).length} platform packages`);
+console.log(
+  dryRun
+    ? "npm dry-run complete"
+    : `published @${SCOPE}/${NAME}@${version} + ${Object.keys(PLATFORMS).length} platform packages`,
+);

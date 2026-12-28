@@ -52,12 +52,18 @@ func TestAShownFailureSpellsANameTheWayItIsWritten(t *testing.T) {
 		err  error
 		want string
 	}{
-		{Naming("yaasa", Problemf("a reorder sets the order of folders that sit in the same folder.")),
-			"yaasa: A reorder sets the order of folders that sit in the same folder."},
-		{Naming("bank login", errors.New("unsupported item type")),
-			"bank login: Unsupported item type."},
-		{Naming("GitHub", Problemf("%s carries no two-factor secret.", "GitHub")),
-			"GitHub carries no two-factor secret."},
+		{
+			Naming("yaasa", Problemf("a reorder sets the order of folders that sit in the same folder.")),
+			"yaasa: A reorder sets the order of folders that sit in the same folder.",
+		},
+		{
+			Naming("bank login", errors.New("unsupported item type")),
+			"bank login: Unsupported item type.",
+		},
+		{
+			Naming("GitHub", Problemf("%s carries no two-factor secret.", "GitHub")),
+			"GitHub carries no two-factor secret.",
+		},
 		{errors.New("no key"), "No key."},
 		{nil, ""},
 	} {
@@ -86,8 +92,10 @@ func TestAMissingThingNamesWhatWasSearched(t *testing.T) {
 	}{
 		{&NotFound{Kind: "message", Ref: "x"}, `No message matching "x".`},
 		{&NotFound{Kind: "vault"}, "No vault found."},
-		{&NotFound{Kind: "attachment", Where: "in that thread", Ref: "x"},
-			`No attachment in that thread matching "x".`},
+		{
+			&NotFound{Kind: "attachment", Where: "in that thread", Ref: "x"},
+			`No attachment in that thread matching "x".`,
+		},
 		{&NotFound{Kind: "attachment", Where: "on that draft"}, "No attachment on that draft."},
 	} {
 		if got := c.err.Error(); got != c.want {

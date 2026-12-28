@@ -15,8 +15,10 @@ func TestASecurityKeyIsNamedBeforeAnybodyTouchesOne(t *testing.T) {
 		"A security key needs a name.")
 	refuses(t, 1, []string{"account", "settings", "security-keys", "create", "--name", "  "},
 		"A security key needs a name.")
-	refuses(t, 1, []string{"account", "settings", "security-keys", "create",
-		"--name", strings.Repeat("k", 129)}, "128 characters at most")
+	refuses(t, 1, []string{
+		"account", "settings", "security-keys", "create",
+		"--name", strings.Repeat("k", 129),
+	}, "128 characters at most")
 }
 
 // Renaming with nothing to rename it to is the same: the command line already

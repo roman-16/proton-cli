@@ -17,13 +17,11 @@ import ThemeSidebar from "starlight-theme-black/overrides/Sidebar.astro";
 
 <ThemeSidebar />
 
-{
-  /*
-   * Inline and here rather than a bundled module, so it runs while the document
-   * is still parsing: a restore that waits for the page to load is a jump the
-   * reader watches happen.
-   */
-}
+{/*
+ * Inline and here rather than a bundled module, so it runs while the document
+ * is still parsing: a restore that waits for the page to load is a jump the
+ * reader watches happen.
+ */}
 <script is:inline>
   (() => {
     const key = "proton-cli-sidebar-scroll";

@@ -3,10 +3,10 @@ package selfmanage
 import (
 	"encoding/json"
 	"os"
-
-	"github.com/roman-16/proton-cli/internal/config"
 	"path/filepath"
 	"time"
+
+	"github.com/roman-16/proton-cli/internal/config"
 )
 
 // Interval is how long a lookup stands before another is worth making, which is

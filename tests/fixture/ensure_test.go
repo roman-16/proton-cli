@@ -233,8 +233,13 @@ func TestStrRendersAJSONValueForComparison(t *testing.T) {
 		in   any
 		want string
 	}{
-		{nil, ""}, {"x", "x"}, {float64(1), "1"}, {float64(0), "0"},
-		{float64(1.5), "1.5"}, {true, "true"}, {false, "false"},
+		{nil, ""},
+		{"x", "x"},
+		{float64(1), "1"},
+		{float64(0), "0"},
+		{float64(1.5), "1.5"},
+		{true, "true"},
+		{false, "false"},
 	} {
 		if got := Str(tc.in); got != tc.want {
 			t.Errorf("Str(%#v) = %q, want %q", tc.in, got, tc.want)

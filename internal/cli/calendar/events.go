@@ -620,6 +620,7 @@ func droppedPreview(dropped []calsvc.Exception, before func(*ui.UI) error) func(
 		return table(u)
 	}
 }
+
 func (r *reach) name(renamed string) string {
 	if renamed != "" {
 		return renamed
@@ -795,7 +796,8 @@ func wantsATimeOfDay(day string) error {
 }
 
 func (d *details) length(c *kit.Invocation, calendarID string, start ical.DateTime,
-	loc *time.Location) (dur time.Duration, fromCalendar bool, err error) {
+	loc *time.Location,
+) (dur time.Duration, fromCalendar bool, err error) {
 	const day = 24 * time.Hour
 	switch {
 	case d.end != "":

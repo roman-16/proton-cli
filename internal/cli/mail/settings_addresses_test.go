@@ -26,35 +26,55 @@ func TestAddressVerbsTakeOnlyWhatTheyCanAct(t *testing.T) {
 		// refusal is a fragment of the sentence, or "" when the verb takes it.
 		refusal string
 	}{
-		{"disable an address of your own", disableTakes,
-			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusEnabled, 3), ""},
-		{"disable one already off", disableTakes,
+		{
+			"disable an address of your own", disableTakes,
+			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusEnabled, 3), "",
+		},
+		{
+			"disable one already off", disableTakes,
 			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusDisabled, 3),
-			"is already disabled"},
-		{"disable your first Proton address", disableTakes,
+			"is already disabled",
+		},
+		{
+			"disable your first Proton address", disableTakes,
 			address("me@proton.me", mailsvc.TypeOriginal, mailsvc.StatusEnabled, 1),
-			"first Proton address, which cannot be disabled"},
-		{"disable your short-domain address", disableTakes,
+			"first Proton address, which cannot be disabled",
+		},
+		{
+			"disable your short-domain address", disableTakes,
 			address("me@pm.me", mailsvc.TypePremium, mailsvc.StatusEnabled, 2),
-			"short-domain address, which cannot be disabled"},
+			"short-domain address, which cannot be disabled",
+		},
 
-		{"enable one that is off", enableTakes,
-			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusDisabled, 3), ""},
-		{"enable one already on", enableTakes,
+		{
+			"enable one that is off", enableTakes,
+			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusDisabled, 3), "",
+		},
+		{
+			"enable one already on", enableTakes,
 			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusEnabled, 3),
-			"is already enabled"},
+			"is already enabled",
+		},
 
-		{"delete an address of your own", deleteTakes,
-			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusDisabled, 3), ""},
-		{"delete your first Proton address", deleteTakes,
+		{
+			"delete an address of your own", deleteTakes,
+			address("work@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusDisabled, 3), "",
+		},
+		{
+			"delete your first Proton address", deleteTakes,
 			address("me@proton.me", mailsvc.TypeOriginal, mailsvc.StatusEnabled, 1),
-			"first Proton address, which cannot be deleted"},
-		{"delete your short-domain address", deleteTakes,
+			"first Proton address, which cannot be deleted",
+		},
+		{
+			"delete your short-domain address", deleteTakes,
 			address("me@pm.me", mailsvc.TypePremium, mailsvc.StatusEnabled, 2),
-			"short-domain address, which cannot be deleted"},
-		{"delete the default address", deleteTakes,
+			"short-domain address, which cannot be deleted",
+		},
+		{
+			"delete the default address", deleteTakes,
 			address("first@example.com", mailsvc.TypeCustomDomain, mailsvc.StatusEnabled, 1),
-			"default address, which cannot be deleted"},
+			"default address, which cannot be deleted",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -43,8 +43,12 @@ func TestExcluded(t *testing.T) {
 			{"logs/keep.log", false, false}, {"logs/other.log", false, true},
 		}},
 		{[]string{"file?.txt", "[abc].md", "[!x]y"}, []check{
-			{"file1.txt", false, true}, {"file12.txt", false, false}, {"b.md", false, true}, {"d.md", false, false},
-			{"ay", false, true}, {"xy", false, false},
+			{"file1.txt", false, true},
+			{"file12.txt", false, false},
+			{"b.md", false, true},
+			{"d.md", false, false},
+			{"ay", false, true},
+			{"xy", false, false},
 		}},
 		{[]string{"# comment", "", `\#hash`, `\!bang`, "trail   "}, []check{
 			{"# comment", false, false}, {"#hash", false, true}, {"!bang", false, true}, {"trail", false, true},

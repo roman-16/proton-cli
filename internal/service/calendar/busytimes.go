@@ -125,9 +125,11 @@ func (s *Service) BusyTimes(ctx context.Context, emails []string, zone string, w
 		for _, row := range q.rows(w) {
 			// A busy time that reaches from one week into the next answers the
 			// question for both, so it arrives twice.
-			key := strings.Join([]string{strings.ToLower(row.Email),
+			key := strings.Join([]string{
+				strings.ToLower(row.Email),
 				strconv.FormatInt(row.Start.Unix(), 10), strconv.FormatInt(row.End.Unix(), 10),
-				strconv.FormatBool(row.AllDay)}, "|")
+				strconv.FormatBool(row.AllDay),
+			}, "|")
 			if seen[key] {
 				continue
 			}

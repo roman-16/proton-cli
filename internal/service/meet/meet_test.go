@@ -238,8 +238,10 @@ func TestListOpensWhatItCanAndCountsTheRest(t *testing.T) {
 	title, _ := sealTitle(sec.sessionKey, "Team room")
 	copied, _ := sealPassword(u.UserKR, sec.password)
 	d := &meetDoer{t: t, answers: map[string]any{"GET /meet/v1/meetings/upcoming": map[string]any{"Meetings": []map[string]any{
-		{"ID": "a", "MeetingLinkName": "E87W2DAJ60", "MeetingName": title, "Password": copied,
-			"Salt": base64.StdEncoding.EncodeToString(sec.salt), "SessionKey": base64.StdEncoding.EncodeToString(locked), "Type": 4},
+		{
+			"ID": "a", "MeetingLinkName": "E87W2DAJ60", "MeetingName": title, "Password": copied,
+			"Salt": base64.StdEncoding.EncodeToString(sec.salt), "SessionKey": base64.StdEncoding.EncodeToString(locked), "Type": 4,
+		},
 		{"ID": "b", "MeetingLinkName": "AAAAAAAAAA", "Type": 4},
 	}}}}
 	got, err := service(d, u).List(t.Context())

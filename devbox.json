@@ -1,30 +1,28 @@
 {
-  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.1/.schema/devbox.schema.json",
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.2/.schema/devbox.schema.json",
   "packages": {
-    "actionlint":     "latest",
-    "bun":            "latest",
-    "charm-freeze":   "latest",
-    "git":            "latest",
-    "go":             "latest",
-    "golangci-lint":  "latest",
-    "gopls":          "latest",
-    "goreleaser":     "latest",
-    "govulncheck":    "latest",
+    "actionlint": "latest",
+    "bun": "latest",
+    "charm-freeze": "latest",
+    "dprint": "latest",
+    "git": "latest",
+    "go": "latest",
+    "golangci-lint": "latest",
+    "gopls": "latest",
+    "goreleaser": "latest",
+    "govulncheck": "latest",
     "jetbrains-mono": "latest",
-    "jq":             "latest",
-    "just":           "latest",
-    "nixfmt":         "latest",
-    "protobuf":       "latest",
-    "protoc-gen-go":  "latest",
-    "resvg":          "latest",
-    "shellcheck":     "latest"
+    "jq": "latest",
+    "just": "latest",
+    "protobuf": "latest",
+    "protoc-gen-go": "latest",
+    "resvg": "latest",
+    "shellcheck": "latest"
   },
   "env": {
     "CGO_ENABLED": "0"
   },
   "shell": {
-    "init_hook": [
-      "if [ -f .env ]; then set -a; . ./.env; set +a; fi"
-    ]
+    "init_hook": ["if [ -f .env ]; then set -a; . ./.env; set +a; fi"]
   }
 }

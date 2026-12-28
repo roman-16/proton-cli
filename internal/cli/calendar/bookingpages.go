@@ -459,8 +459,10 @@ func bookingPagesUpdateCmd() *cobra.Command {
 			"--blocked-by replaces the list and --no-blocked-by empties it. The calendar a\n" +
 			"page books into, and its link, cannot be changed.",
 		RunE: kit.Run([]kit.Step{kit.StepExpand, f.judge}, func(c *kit.Invocation) error {
-			changed := slices.ContainsFunc([]string{"title", "description", "location", "meet", "duration",
-				"available", "notice", "blocked-by", "no-blocked-by"}, c.Changed)
+			changed := slices.ContainsFunc([]string{
+				"title", "description", "location", "meet", "duration",
+				"available", "notice", "blocked-by", "no-blocked-by",
+			}, c.Changed)
 			if !changed {
 				return kit.Fail("Nothing to change.").Hint("--title 'Intro call'", "--available mon=09:00-12:00")
 			}

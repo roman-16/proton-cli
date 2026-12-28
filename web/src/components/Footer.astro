@@ -12,11 +12,14 @@ const links = [
 
 <footer>
   <nav>
-    {links.map(({ href, label }) => <a href={href}>{label}</a>)}
+    {links.map(({ href, label }) => (
+      <a href={href}>{label}</a>
+    ))}
   </nav>
   <p>
-    An independent, community-built project under the <a href={`${repo}/blob/main/LICENSE`}>MIT licence</a>.
-    Not endorsed by, affiliated with, or supported by Proton AG. Proton is a trademark of Proton AG.
+    An independent, community-built project under the{" "}
+    <a href={`${repo}/blob/main/LICENSE`}>MIT licence</a>. Not endorsed by, affiliated with, or
+    supported by Proton AG. Proton is a trademark of Proton AG.
   </p>
 </footer>
 

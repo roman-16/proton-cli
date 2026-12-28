@@ -146,6 +146,7 @@ const (
 	realVault     = "-x76EpiVSJf2oHzHgyC2D_jF8Oi0yWMKsQdUvh1axN5Xx2bDFGUd-4ArpN5CZZrPXRvP6aMQjV8cgTDEvXBRQw=="
 	realItem      = "_fb26gvMWjnM7US4_wpTNm_LqIAx5LJk9c0Rj7dUR4eobSmnTl1qNsiczzmIpgio08-67uw8sneSwGLPwkN5Vw=="
 	realDriveLink = "-Qt-s7R_oGCru5u3Kv6Y8Q"
+	realCalendar  = "--yuqsbxWQkwTxhVOdr927icUY6boGtn45eeWaAFuStZP7hrQSX2O0sFcnirdNd7xkdhXPIFQK7Wu3hQm1WAJQ=="
 )
 
 // The promise: a reference the CLI prints is one it will read back.
@@ -160,6 +161,9 @@ func TestEveryReferenceTheCLIPrintsCanBeTypedBackIn(t *testing.T) {
 		{"a Pass item, shortened", "pass items get", ui.Short(kit.JoinPair(realVault, realItem), true)},
 		{"a Drive link", "drive photos download", realDriveLink},
 		{"a Drive link, shortened", "drive photos download", ui.Short(realDriveLink, true)},
+		{"a Drive link behind two dashes", "drive photos download", "--t-s7R_oGCru5u3Kv6Y8Q"},
+		{"a calendar behind two dashes", "calendar settings calendars get", ui.Short(realCalendar, false)},
+		{"a calendar behind two dashes, shortened", "calendar settings calendars get", ui.Short(realCalendar, true)},
 		{"an event occurrence", "calendar events get", ui.Short(realVault+"/"+realItem+"@2026-04-22T09:00", true)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -215,8 +219,8 @@ func TestPreprocessArgsStillProtectsAPositionalAfterABoolFlag(t *testing.T) {
 //
 // The trap is that a flag's name is spelt from the same alphabet an ID is:
 // "--second-password-file" is twenty-two legal characters, which is a Drive link
-// exactly. Two dashes settle it, and this walks the tree so that the next long
-// flag somebody adds is settled too.
+// exactly. This walks the tree so that the next long flag somebody adds is settled
+// too.
 func TestNoFlagTheCLIDeclaresIsReadAsAReference(t *testing.T) {
 	var walk func(*cobra.Command)
 	walk = func(cmd *cobra.Command) {

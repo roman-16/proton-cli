@@ -112,12 +112,24 @@ func TestExportMIMEStructurePerBodyCombination(t *testing.T) {
 		{"plain only", "hello", "", nil, "text/plain", nil},
 		{"html only", "", "<p>hi</p>", nil, "text/html", nil},
 		{"both bodies", "hello", "<p>hi</p>", nil, "multipart/alternative", []string{"text/plain", "text/html"}},
-		{"html with inline image", "", "<p>hi</p>", []mimePart{inline},
-			"multipart/related", []string{"text/html", "image/png"}},
-		{"plain with attachment", "hello", "", []mimePart{regular},
-			"multipart/mixed", []string{"text/plain", "application/pdf"}},
-		{"everything", "hello", "<p>hi</p>", []mimePart{inline, regular},
-			"multipart/mixed", []string{"multipart/alternative", "multipart/related", "application/pdf"}},
+		{
+			"html with inline image", "", "<p>hi</p>",
+			[]mimePart{inline},
+			"multipart/related",
+			[]string{"text/html", "image/png"},
+		},
+		{
+			"plain with attachment", "hello", "",
+			[]mimePart{regular},
+			"multipart/mixed",
+			[]string{"text/plain", "application/pdf"},
+		},
+		{
+			"everything", "hello", "<p>hi</p>",
+			[]mimePart{inline, regular},
+			"multipart/mixed",
+			[]string{"multipart/alternative", "multipart/related", "application/pdf"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

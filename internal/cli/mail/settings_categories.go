@@ -195,7 +195,8 @@ func categoriesChangeable(c *kit.Invocation, lookup *kit.Lookup[mailsvc.Category
 }
 
 func leavesOneShown(c *kit.Invocation, lookup *kit.Lookup[mailsvc.Category], hiding map[string]bool,
-	named []mailsvc.Category) error {
+	named []mailsvc.Category,
+) error {
 	all, err := lookup.Rows(c.Ctx)
 	if err != nil {
 		return err

@@ -528,9 +528,11 @@ Upload a file or directory.
 
 A name already taken is refused. --if-exists answers instead:
 
-  replace  a new revision, keeping the file's history
-  rename   keep both, numbering the one being uploaded
-  skip     leave what is there alone
+```
+replace  a new revision, keeping the file's history
+rename   keep both, numbering the one being uploaded
+skip     leave what is there alone
+```
 
 With --recursive that answer is about the folder the tree lands in.
 

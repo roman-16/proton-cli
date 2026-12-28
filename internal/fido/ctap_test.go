@@ -21,14 +21,6 @@ import (
 	"github.com/telesma-app/ctap/transport/ctaphid"
 )
 
-// A security key made of software, for both ceremonies to run against.
-//
-// It speaks CTAPHID over an in-memory device and signs with a key generated for
-// the test, so the real CTAP stack, the real framing and the real answers are
-// all exercised with nothing plugged into the machine. It is the closest thing
-// to hardware that runs in CI, and it covers everything between the challenge
-// arriving and the answer leaving except the USB bus.
-
 func mustParse(t *testing.T, raw json.RawMessage) authentication {
 	t.Helper()
 	a, err := parseAuthentication(raw)
@@ -47,7 +39,6 @@ func mustParseCreation(t *testing.T, raw json.RawMessage) creation {
 	return c
 }
 
-// numbers is how Proton writes a byte string: as an array of numbers.
 func numbers(b []byte) []int {
 	out := make([]int, len(b))
 	for i, v := range b {
@@ -56,21 +47,20 @@ func numbers(b []byte) []int {
 	return out
 }
 
-// protonChallenge is an AuthenticationOptions in the shape Proton sends one:
-// binary written as arrays of numbers, and the relying party named separately
-// from the host that sent it.
-func protonChallenge(challenge, credentialID []byte, rpID string) json.RawMessage {
+func protonChallenge(challenge []byte, credentialIDs [][]byte, rpID string) json.RawMessage {
 	if rpID == "" {
 		rpID = "account.proton.me"
 	}
+	allowed := make([]any, 0, len(credentialIDs))
+	for _, id := range credentialIDs {
+		allowed = append(allowed, map[string]any{"id": numbers(id), "type": "public-key"})
+	}
 	raw, err := json.Marshal(map[string]any{
 		"publicKey": map[string]any{
-			"challenge": numbers(challenge),
-			"rpId":      rpID,
-			"timeout":   60000,
-			"allowCredentials": []any{
-				map[string]any{"id": numbers(credentialID), "type": "public-key"},
-			},
+			"challenge":        numbers(challenge),
+			"rpId":             rpID,
+			"timeout":          60000,
+			"allowCredentials": allowed,
 			"userVerification": "discouraged",
 		},
 	})
@@ -80,7 +70,6 @@ func protonChallenge(challenge, credentialID []byte, rpID string) json.RawMessag
 	return raw
 }
 
-// protonRegistration is a RegistrationOptions in the shape Proton sends one.
 func protonRegistration(challenge []byte, exclude [][]byte, rpID, attestation string) json.RawMessage {
 	if rpID == "" {
 		rpID = "account.proton.me"
@@ -119,18 +108,16 @@ func unopenableKey(context.Context) iter.Seq2[transport.Device, error] {
 	}
 }
 
-// softKey is the key itself: what it signs with, what it already holds, and
-// whatever the test wants it to refuse with.
 type softKey struct {
 	private        *ecdsa.PrivateKey
 	credID         []byte
 	refuseWith     transport.StatusCode
 	omitCredential bool
 	asked          bool
+	limit          int
+	touches        int
 }
 
-// model is what a real key says it is, which the "none" attestation takes back
-// out of an answer.
 var model = []byte{
 	0xf8, 0xa0, 0x11, 0xf3, 0x8c, 0x0a, 0x4d, 0x15,
 	0x80, 0x06, 0x17, 0x11, 0x1f, 0x9e, 0xdc, 0x7d,
@@ -145,7 +132,10 @@ func newSoftKey(t *testing.T) *softKey {
 	return &softKey{private: private, credID: []byte("a credential registered with Proton")}
 }
 
-// sign and enrol are the platform seams this key stands in for.
+func (k *softKey) takesFewerThan(credentials int) bool {
+	return k.limit > 0 && credentials > k.limit
+}
+
 func (k *softKey) sign(ctx context.Context, a authentication, clientData []byte, p Prompts) (Assertion, error) {
 	return assertVia(ctx, k.enumerate, a, clientData, p)
 }
@@ -154,23 +144,21 @@ func (k *softKey) enrol(ctx context.Context, c creation, clientData []byte, p Pr
 	return registerVia(ctx, k.enumerate, c, clientData, p)
 }
 
-// enumerate plugs the key in. Each call is a fresh connection, because the
-// transport that opens one closes it, and a key survives being unplugged.
 func (k *softKey) enumerate(ctx context.Context) iter.Seq2[transport.Device, error] {
 	return func(yield func(transport.Device, error) bool) {
-		yield(ctaphid.Open(ctx, &softLink{key: k,
-			outgoing: make(chan []byte, 64), closed: make(chan struct{})}))
+		yield(ctaphid.Open(ctx, &softLink{
+			key:      k,
+			outgoing: make(chan []byte, 64), closed: make(chan struct{}),
+		}))
 	}
 }
 
-// verifies checks an assertion the way a relying party does.
 func (k *softKey) verifies(authData, clientData, signature []byte) bool {
 	hash := sha256.Sum256(clientData)
 	digest := sha256.Sum256(append(append([]byte{}, authData...), hash[:]...))
 	return ecdsa.VerifyASN1(&k.private.PublicKey, digest[:], signature)
 }
 
-// softLink is one connection to a softKey, framing CTAPHID reports both ways.
 type softLink struct {
 	key *softKey
 
@@ -279,12 +267,16 @@ func (l *softLink) cbor(payload []byte) []byte {
 	}
 	switch payload[0] {
 	case cborGetInfo:
-		info, err := cbor.Marshal(map[int]any{
+		described := map[int]any{
 			1: []string{"FIDO_2_0", "FIDO_2_1"},
 			3: model,
 			4: map[string]bool{"up": true, "plat": false},
 			6: []int{2, 1},
-		})
+		}
+		if l.key.limit > 0 {
+			described[7] = l.key.limit
+		}
+		info, err := cbor.Marshal(described)
 		if err != nil {
 			return []byte{byte(transport.CTAP2_ERR_INVALID_CBOR)}
 		}
@@ -310,9 +302,16 @@ func (l *softLink) assertion(params []byte) []byte {
 			Type string `cbor:"type"`
 			ID   []byte `cbor:"id"`
 		} `cbor:"3,keyasint,omitempty"`
+		Options map[string]bool `cbor:"5,keyasint,omitempty"`
 	}
 	if err := cbor.Unmarshal(params, &request); err != nil {
 		return []byte{byte(transport.CTAP2_ERR_INVALID_CBOR)}
+	}
+	if l.key.takesFewerThan(len(request.AllowList)) {
+		return []byte{byte(transport.CTAP2_ERR_LIMIT_EXCEEDED)}
+	}
+	if present, stated := request.Options["up"]; present || !stated {
+		l.key.touches++
 	}
 	held := false
 	for _, allowed := range request.AllowList {
@@ -342,16 +341,11 @@ func (l *softLink) assertion(params []byte) []byte {
 	return answerWith(response)
 }
 
-// The two authenticator-data flags a soft key ever sets: somebody was there,
-// and a new credential is described in what follows.
 const (
 	flagUserPresent           = 0x01
 	flagAttestedCredentialSet = 0x40
 )
 
-// credential is authenticatorMakeCredential: the key makes a credential and
-// attests to it, as a key with no attestation certificate does - by signing
-// with the credential itself.
 func (l *softLink) credential(params []byte) []byte {
 	l.key.asked = true
 	if l.key.refuseWith != transport.CTAP2_OK {
@@ -377,6 +371,10 @@ func (l *softLink) credential(params []byte) []byte {
 	if err := cbor.Unmarshal(params, &request); err != nil {
 		return []byte{byte(transport.CTAP2_ERR_INVALID_CBOR)}
 	}
+	if l.key.takesFewerThan(len(request.ExcludeList)) {
+		return []byte{byte(transport.CTAP2_ERR_LIMIT_EXCEEDED)}
+	}
+	l.key.touches++
 	for _, excluded := range request.ExcludeList {
 		if string(excluded.ID) == string(l.key.credID) {
 			return []byte{byte(transport.CTAP2_ERR_CREDENTIAL_EXCLUDED)}
@@ -406,9 +404,6 @@ func (l *softLink) credential(params []byte) []byte {
 	})
 }
 
-// attestedCredential is the credential as it travels inside authenticator
-// data: which make of key it is, what the credential is called, and its public
-// key as COSE writes one.
 func (k *softKey) attestedCredential() ([]byte, error) {
 	// The uncompressed point, which is a marker byte and then the two
 	// coordinates COSE writes separately.
@@ -432,8 +427,6 @@ func (k *softKey) attestedCredential() ([]byte, error) {
 	return append(out, public...), nil
 }
 
-// signOver signs what every ceremony signs: the authenticator data with the
-// hash of the client data after it.
 func (k *softKey) signOver(authData, clientDataHash []byte) ([]byte, error) {
 	digest := sha256.Sum256(append(append([]byte{}, authData...), clientDataHash...))
 	return ecdsa.SignASN1(rand.Reader, k.private, digest[:])
@@ -447,8 +440,6 @@ func answerWith(response map[int]any) []byte {
 	return append([]byte{byte(transport.CTAP2_OK)}, encoded...)
 }
 
-// send frames a reply the way CTAPHID does: one initialisation packet carrying
-// the length, then continuation packets numbered from zero.
 func (l *softLink) send(cid uint32, cmd byte, payload []byte) {
 	packet := make([]byte, reportSize)
 	binary.BigEndian.PutUint32(packet, cid)

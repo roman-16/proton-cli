@@ -12,18 +12,30 @@ import (
 // The BIP39 reference vectors: the phrase and the bytes it stands for.
 func TestEntropyReadsTheReferenceVectors(t *testing.T) {
 	for _, tc := range []struct{ phrase, entropy string }{
-		{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-			"00000000000000000000000000000000"},
-		{"legal winner thank year wave sausage worth useful legal winner thank yellow",
-			"7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"},
-		{"letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
-			"80808080808080808080808080808080"},
-		{"zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
-			"ffffffffffffffffffffffffffffffff"},
-		{strings.Repeat("abandon ", 23) + "art",
-			"0000000000000000000000000000000000000000000000000000000000000000"},
-		{strings.Repeat("zoo ", 23) + "vote",
-			"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"},
+		{
+			"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+			"00000000000000000000000000000000",
+		},
+		{
+			"legal winner thank year wave sausage worth useful legal winner thank yellow",
+			"7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+		},
+		{
+			"letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
+			"80808080808080808080808080808080",
+		},
+		{
+			"zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+			"ffffffffffffffffffffffffffffffff",
+		},
+		{
+			strings.Repeat("abandon ", 23) + "art",
+			"0000000000000000000000000000000000000000000000000000000000000000",
+		},
+		{
+			strings.Repeat("zoo ", 23) + "vote",
+			"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+		},
 	} {
 		got, err := Entropy(tc.phrase)
 		if err != nil {
@@ -39,16 +51,26 @@ func TestEntropyReadsTheReferenceVectors(t *testing.T) {
 // The same vectors the other way: what Proton writes down for these bytes.
 func TestWordsWritesTheReferenceVectors(t *testing.T) {
 	for _, tc := range []struct{ entropy, phrase string }{
-		{"00000000000000000000000000000000",
-			"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"},
-		{"7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
-			"legal winner thank year wave sausage worth useful legal winner thank yellow"},
-		{"80808080808080808080808080808080",
-			"letter advice cage absurd amount doctor acoustic avoid letter advice cage above"},
-		{"ffffffffffffffffffffffffffffffff",
-			"zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"},
-		{"0000000000000000000000000000000000000000000000000000000000000000",
-			strings.Repeat("abandon ", 23) + "art"},
+		{
+			"00000000000000000000000000000000",
+			"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+		},
+		{
+			"7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+			"legal winner thank year wave sausage worth useful legal winner thank yellow",
+		},
+		{
+			"80808080808080808080808080808080",
+			"letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
+		},
+		{
+			"ffffffffffffffffffffffffffffffff",
+			"zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+		},
+		{
+			"0000000000000000000000000000000000000000000000000000000000000000",
+			strings.Repeat("abandon ", 23) + "art",
+		},
 	} {
 		entropy, err := hex.DecodeString(tc.entropy)
 		if err != nil {

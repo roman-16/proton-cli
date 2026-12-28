@@ -17,8 +17,12 @@ var specs = map[string]kit.Setting{
 		Path: settingsPath, Field: "RevisionRetentionDays",
 		Page: "Version history", Desc: "How long earlier versions of a file are kept",
 		Enum: []kit.Choice{
-			{Name: "off", Value: 0}, {Name: "7d", Value: 7}, {Name: "30d", Value: 30},
-			{Name: "180d", Value: 180}, {Name: "1y", Value: 365}, {Name: "10y", Value: 3650},
+			{Name: "off", Value: 0},
+			{Name: "7d", Value: 7},
+			{Name: "30d", Value: 30},
+			{Name: "180d", Value: 180},
+			{Name: "1y", Value: 365},
+			{Name: "10y", Value: 3650},
 		},
 	},
 }

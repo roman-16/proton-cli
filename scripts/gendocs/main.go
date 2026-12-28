@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 
@@ -260,23 +261,38 @@ func writeFlags(b *strings.Builder, set *pflag.FlagSet) {
 	})
 }
 
-// reflow joins a paragraph that was hard-wrapped for a terminal, because a
-// markdown reader has a window of their own and wrapping it twice reads as a
-// list of fragments.
+// A terminal wraps prose hard and a markdown reader has a window of their own, so
+// prose is joined and what is indented to be laid out becomes a code block.
 func reflow(text string) string {
-	paragraphs := strings.Split(text, "\n\n")
-	for i, p := range paragraphs {
-		lines := strings.Split(p, "\n")
-		// An indented block is laid out on purpose; only prose is joined.
-		if strings.HasPrefix(p, "  ") {
-			continue
+	var blocks []string
+	for _, paragraph := range strings.Split(text, "\n\n") {
+		for lines := strings.Split(paragraph, "\n"); len(lines) > 0; {
+			isLaidOut := laidOut(lines[0])
+			end := slices.IndexFunc(lines, func(l string) bool { return laidOut(l) != isLaidOut })
+			if end < 0 {
+				end = len(lines)
+			}
+			if isLaidOut {
+				blocks = append(blocks, "```\n"+dedented(lines[:end])+"\n```")
+			} else {
+				blocks = append(blocks, strings.Join(lines[:end], " "))
+			}
+			lines = lines[end:]
 		}
-		for j := range lines {
-			lines[j] = strings.TrimSpace(lines[j])
-		}
-		paragraphs[i] = strings.Join(lines, " ")
 	}
-	return strings.Join(paragraphs, "\n\n")
+	return strings.Join(blocks, "\n\n")
+}
+
+const indent = "  "
+
+func laidOut(line string) bool { return strings.HasPrefix(line, indent) }
+
+func dedented(lines []string) string {
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = strings.TrimPrefix(line, indent)
+	}
+	return strings.Join(out, "\n")
 }
 
 // link is how one generated page points at a command documented on another.

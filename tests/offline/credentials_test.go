@@ -28,18 +28,24 @@ func TestANewPasswordIsJudgedBeforeTheNetwork(t *testing.T) {
 // the two values settle it between them.
 func TestAPasswordSetToTheOneItReplacesIsRefused(t *testing.T) {
 	same := secretFile(t, "the-same-password")
-	refuses(t, 1, []string{"account", "settings", "password", "set",
-		"--password-file", same, "--new-password-file", same},
+	refuses(t, 1, []string{
+		"account", "settings", "password", "set",
+		"--password-file", same, "--new-password-file", same,
+	},
 		"the one you already have")
-	refuses(t, 1, []string{"account", "settings", "second-password", "enable",
-		"--password-file", same, "--new-password-file", same},
+	refuses(t, 1, []string{
+		"account", "settings", "second-password", "enable",
+		"--password-file", same, "--new-password-file", same,
+	},
 		"the password you sign in with")
 }
 
 // An empty file is somebody meaning to put a secret there, not an empty secret.
 func TestAnEmptyNewPasswordFileIsRefused(t *testing.T) {
-	refuses(t, 1, []string{"account", "settings", "password", "set",
-		"--new-password-file", secretFile(t, "")}, "is empty")
+	refuses(t, 1, []string{
+		"account", "settings", "password", "set",
+		"--new-password-file", secretFile(t, ""),
+	}, "is empty")
 }
 
 // A recovery address and a recovery number are judged by their shape, and the

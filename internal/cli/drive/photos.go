@@ -70,8 +70,10 @@ func photosListCmd() *cobra.Command {
 func photoTag(usage string) *kit.Enum {
 	return &kit.Enum{
 		Name: "tag", Usage: usage,
-		Values: []string{"favorites", "screenshots", "videos", "live-photos",
-			"motion-photos", "selfies", "portraits", "bursts", "panoramas", "raw"},
+		Values: []string{
+			"favorites", "screenshots", "videos", "live-photos",
+			"motion-photos", "selfies", "portraits", "bursts", "panoramas", "raw",
+		},
 	}
 }
 

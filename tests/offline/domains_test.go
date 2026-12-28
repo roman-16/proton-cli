@@ -19,19 +19,29 @@ func TestSettingValueOutsideItsDomainIsRefused(t *testing.T) {
 		{[]string{"mail", "settings", "set", "delay-send", "999"}, []string{"0-20 (seconds)"}},
 		{[]string{"mail", "settings", "set", "page-size", "3"}, []string{"50", "100", "200"}},
 		{[]string{"mail", "settings", "set", "draft-type", "text/markdown"}, []string{"text/html", "text/plain"}},
-		{[]string{"mail", "settings", "set", "font-face", "comic-sans"},
-			[]string{"font-face accepts:", "arial", "monospace", "times-new-roman", "verdana"}},
+		{
+			[]string{"mail", "settings", "set", "font-face", "comic-sans"},
+			[]string{"font-face accepts:", "arial", "monospace", "times-new-roman", "verdana"},
+		},
 		{[]string{"mail", "settings", "set", "font-size", "15"}, []string{"10, 12, 14, 16, 18, 20, 22, 24, 26"}},
 		{[]string{"mail", "settings", "set", "image-proxy", "3"}, []string{"image-proxy accepts: off, on"}},
-		{[]string{"mail", "settings", "set", "block-sender-confirmation", "0"},
-			[]string{"block-sender-confirmation accepts: off, on"}},
+		{
+			[]string{"mail", "settings", "set", "block-sender-confirmation", "0"},
+			[]string{"block-sender-confirmation accepts: off, on"},
+		},
 		{[]string{"mail", "settings", "set", "category-view", "1"}, []string{"category-view accepts: off, on"}},
-		{[]string{"mail", "settings", "set", "remove-image-metadata", "1"},
-			[]string{"remove-image-metadata accepts: off, on"}},
-		{[]string{"mail", "settings", "set", "spam-action", "sometimes"},
-			[]string{"just-move", "move-and-unsubscribe", "ask"}},
-		{[]string{"account", "settings", "set", "week-start", "funday"},
-			[]string{"week-start accepts", "monday", "sunday"}},
+		{
+			[]string{"mail", "settings", "set", "remove-image-metadata", "1"},
+			[]string{"remove-image-metadata accepts: off, on"},
+		},
+		{
+			[]string{"mail", "settings", "set", "spam-action", "sometimes"},
+			[]string{"just-move", "move-and-unsubscribe", "ask"},
+		},
+		{
+			[]string{"account", "settings", "set", "week-start", "funday"},
+			[]string{"week-start accepts", "monday", "sunday"},
+		},
 	} {
 		refuses(t, 1, tt.args, tt.phrases...)
 	}
@@ -71,24 +81,40 @@ func TestFlagValueOutsideItsDomainIsRefused(t *testing.T) {
 		args    []string
 		phrases []string
 	}{
-		{[]string{"mail", "messages", "get", "--render", "wut", "any-ref"},
-			[]string{"--render accepts:", "text", "html", "raw"}},
-		{[]string{"calendar", "events", "respond", "--answer", "maybe", "any-ref"},
-			[]string{"--answer accepts:", "accept", "tentative", "decline"}},
-		{[]string{"drive", "photos", "list", "--tag", "bogus"},
-			[]string{"--tag accepts:", "favorites"}},
-		{[]string{"--output", "xml", "mail", "messages", "list"},
-			[]string{"--output accepts:", "text", "json", "yaml"}},
+		{
+			[]string{"mail", "messages", "get", "--render", "wut", "any-ref"},
+			[]string{"--render accepts:", "text", "html", "raw"},
+		},
+		{
+			[]string{"calendar", "events", "respond", "--answer", "maybe", "any-ref"},
+			[]string{"--answer accepts:", "accept", "tentative", "decline"},
+		},
+		{
+			[]string{"drive", "photos", "list", "--tag", "bogus"},
+			[]string{"--tag accepts:", "favorites"},
+		},
+		{
+			[]string{"--output", "xml", "mail", "messages", "list"},
+			[]string{"--output accepts:", "text", "json", "yaml"},
+		},
 		// A collection can only be ordered by a key it has, and which keys those
 		// are differs, so each listing names its own.
-		{[]string{"contacts", "list", "--sort", "nope"},
-			[]string{"--sort accepts:", "name", "email"}},
-		{[]string{"drive", "items", "list", "--sort", "nope"},
-			[]string{"--sort accepts:", "name", "size", "modified"}},
-		{[]string{"pass", "items", "list", "--sort", "nope"},
-			[]string{"--sort accepts:", "name", "type", "modified", "created"}},
-		{[]string{"pass", "items", "list", "--risk", "nope"},
-			[]string{"--risk accepts:", "compromised", "missing-2fa", "reused", "weak"}},
+		{
+			[]string{"contacts", "list", "--sort", "nope"},
+			[]string{"--sort accepts:", "name", "email"},
+		},
+		{
+			[]string{"drive", "items", "list", "--sort", "nope"},
+			[]string{"--sort accepts:", "name", "size", "modified"},
+		},
+		{
+			[]string{"pass", "items", "list", "--sort", "nope"},
+			[]string{"--sort accepts:", "name", "type", "modified", "created"},
+		},
+		{
+			[]string{"pass", "items", "list", "--risk", "nope"},
+			[]string{"--risk accepts:", "compromised", "missing-2fa", "reused", "weak"},
+		},
 	} {
 		refuses(t, 1, tt.args, tt.phrases...)
 	}
@@ -137,8 +163,10 @@ func TestColourOffProtonsPaletteIsRefused(t *testing.T) {
 		{"mail", "settings", "labels", "create", "--name", "x", "--color", "#FFF000"},
 		{"mail", "settings", "folders", "create", "--name", "x", "--color", "not-a-colour"},
 		{"calendar", "settings", "calendars", "create", "--name", "x", "--color", "#123456"},
-		{"calendar", "events", "create", "--title", "x", "--start", "2027-07-03T09:00",
-			"--color", "#123456"},
+		{
+			"calendar", "events", "create", "--title", "x", "--start", "2027-07-03T09:00",
+			"--color", "#123456",
+		},
 		{"calendar", "events", "update", "x", "--color", "tomato"},
 	} {
 		refuses(t, 1, args, "not a Proton accent color")
@@ -162,9 +190,11 @@ func TestWrongNumberOfArgumentsIsRefused(t *testing.T) {
 // it with no start to hang off is the same mistake in the other direction. Both
 // are decided by the flags alone, so neither costs a request to discover.
 func TestAnEventsLengthIsStatedOnce(t *testing.T) {
-	refuses(t, 1, []string{"calendar", "events", "create",
+	refuses(t, 1, []string{
+		"calendar", "events", "create",
 		"--title", "X", "--start", "2026-04-16T14:00",
-		"--end", "2026-04-16T15:00", "--duration", "1h"},
+		"--end", "2026-04-16T15:00", "--duration", "1h",
+	},
 		"--end and --duration", "pass one of them")
 
 	for _, flag := range [][]string{{"--end", "2026-04-16T15:00"}, {"--duration", "1h"}} {
@@ -204,10 +234,14 @@ func TestAFilterDescribedWronglyIsRefused(t *testing.T) {
 	}{
 		{create("--star"), []string{"needs something to match", "--if"}},
 		{create("--if", "subject contains x"), []string{"does nothing with it", "--into", "--star"}},
-		{create("--if", "topic contains x", "--star"),
-			[]string{"nothing called \"topic\"", "attachments", "recipient", "sender", "subject"}},
-		{create("--if", "subject holds x", "--star"),
-			[]string{"no way to match called \"holds\"", "contains", "is", "matches", "starts", "ends"}},
+		{
+			create("--if", "topic contains x", "--star"),
+			[]string{"nothing called \"topic\"", "attachments", "recipient", "sender", "subject"},
+		},
+		{
+			create("--if", "subject holds x", "--star"),
+			[]string{"no way to match called \"holds\"", "contains", "is", "matches", "starts", "ends"},
+		},
 		{create("--if", "subject contains", "--star"), []string{"but not what to match"}},
 		{create("--if", "attachments contains nope", "--star"), []string{"takes no value"}},
 		{create("--if", "subject contains x", "--match", "either", "--star"), []string{"all", "any"}},
@@ -218,8 +252,10 @@ func TestAFilterDescribedWronglyIsRefused(t *testing.T) {
 
 // The two ways to write a filter are not two halves of one.
 func TestAFilterIsEitherDescribedOrWritten(t *testing.T) {
-	refuses(t, 1, []string{"mail", "settings", "filters", "create", "--name", "X",
-		"--if", "subject contains x", "--sieve", "keep;"}, "if", "sieve")
+	refuses(t, 1, []string{
+		"mail", "settings", "filters", "create", "--name", "X",
+		"--if", "subject contains x", "--sieve", "keep;",
+	}, "if", "sieve")
 }
 
 // The same description, judged the same way, whichever command takes it.

@@ -14,14 +14,10 @@ import (
 	"github.com/telesma-app/ctap/transport"
 )
 
-// The sign-in, run end to end against the software key: the real CTAP stack,
-// real CTAPHID framing over an in-memory device, and an answer checked the way
-// Proton checks it - the signature verified over the authenticator data and the
-// hash of the clientDataJSON this package wrote.
 func TestAssertAnswersTheChallenge(t *testing.T) {
 	key := newSoftKey(t)
 	challenge := []byte("a challenge from Proton, 32 bytes")
-	a := mustParse(t, protonChallenge(challenge, key.credID, ""))
+	a := mustParse(t, protonChallenge(challenge, [][]byte{key.credID}, ""))
 
 	assertion, err := a.ceremony(context.Background(), key.sign, Prompts{})
 	if err != nil {
@@ -53,13 +49,10 @@ func TestAssertAnswersTheChallenge(t *testing.T) {
 	}
 }
 
-// A key given one credential to choose from may answer without naming it, which
-// the specification allows and Proton's API does not: it wants to be told which
-// credential answered.
 func TestAssertNamesTheCredentialAKeyLeftOut(t *testing.T) {
 	key := newSoftKey(t)
 	key.omitCredential = true
-	a := mustParse(t, protonChallenge([]byte("challenge"), key.credID, ""))
+	a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{key.credID}, ""))
 
 	assertion, err := a.ceremony(context.Background(), key.sign, Prompts{})
 	if err != nil {
@@ -73,13 +66,11 @@ func TestAssertNamesTheCredentialAKeyLeftOut(t *testing.T) {
 	}
 }
 
-// Assert is what production calls, so the test that a challenge for somebody
-// else never reaches a key goes through it rather than through the seam below.
 func TestAssertRefusesAChallengeForSomebodyElse(t *testing.T) {
 	key := newSoftKey(t)
 
 	_, err := Assert(context.Background(), Request{
-		Options: protonChallenge([]byte("challenge"), key.credID, "evil.example"),
+		Options: protonChallenge([]byte("challenge"), [][]byte{key.credID}, "evil.example"),
 		Host:    "account.proton.me",
 	}, Prompts{})
 	if err == nil {
@@ -114,7 +105,7 @@ func TestAssertReportsWhatWentWrong(t *testing.T) {
 			if enumerate == nil {
 				enumerate = key.enumerate
 			}
-			a := mustParse(t, protonChallenge([]byte("challenge"), key.credID, ""))
+			a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{key.credID}, ""))
 			_, err := assertVia(context.Background(), enumerate, a, []byte("{}"), Prompts{})
 			if !errors.Is(err, tc.want) {
 				t.Errorf("err = %v, want %v", err, tc.want)
@@ -123,12 +114,10 @@ func TestAssertReportsWhatWentWrong(t *testing.T) {
 	}
 }
 
-// A key that insists on being verified is answered with its PIN, and a run with
-// nobody to ask says so rather than hanging or failing as something else.
 func TestAssertAsksForThePINOnlyWhenTheKeyInsists(t *testing.T) {
 	key := newSoftKey(t)
 	key.refuseWith = transport.CTAP2_ERR_PUAT_REQUIRED
-	a := mustParse(t, protonChallenge([]byte("challenge"), key.credID, ""))
+	a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{key.credID}, ""))
 
 	asked := false
 	if _, err := a.ceremony(context.Background(), key.sign, Prompts{
@@ -146,10 +135,9 @@ func TestAssertAsksForThePINOnlyWhenTheKeyInsists(t *testing.T) {
 	}
 }
 
-// Nothing that can block on a person does so silently.
 func TestTouchIsAnnouncedBeforeAnythingBlocks(t *testing.T) {
 	key := newSoftKey(t)
-	a := mustParse(t, protonChallenge([]byte("challenge"), key.credID, ""))
+	a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{key.credID}, ""))
 
 	var said []string
 	if _, err := a.ceremony(context.Background(), key.sign, Prompts{
@@ -159,5 +147,65 @@ func TestTouchIsAnnouncedBeforeAnythingBlocks(t *testing.T) {
 	}
 	if len(said) != 1 || said[0] == "" {
 		t.Fatalf("touch prompts = %q, want exactly one instruction", said)
+	}
+}
+
+func TestAssertOffersNoMoreCredentialsThanTheKeyTakes(t *testing.T) {
+	other, another := []byte("a spare key"), []byte("a second spare key")
+	for _, tc := range []struct {
+		name           string
+		limit          int
+		omitCredential bool
+	}{
+		{name: "a key that states no limit"},
+		{name: "a key that takes all of them", limit: 3},
+		{name: "a key that takes two", limit: 2},
+		{name: "a key that takes one", limit: 1},
+		{name: "a key that takes one and leaves out which", limit: 1, omitCredential: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key := newSoftKey(t)
+			key.limit, key.omitCredential = tc.limit, tc.omitCredential
+			a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{other, another, key.credID}, ""))
+
+			assertion, err := a.ceremony(context.Background(), key.sign, Prompts{})
+			if err != nil {
+				t.Fatalf("ceremony: %v", err)
+			}
+			if string(assertion.CredentialID) != string(key.credID) {
+				t.Errorf("credential = %q, want %q", assertion.CredentialID, key.credID)
+			}
+			if !key.verifies(assertion.AuthenticatorData, assertion.ClientData, assertion.Signature) {
+				t.Error("the signature does not verify")
+			}
+			if key.touches != 1 {
+				t.Errorf("touches = %d, want 1", key.touches)
+			}
+		})
+	}
+}
+
+func TestAssertAsksForNoTouchOfALimitedKeyThatHoldsNothing(t *testing.T) {
+	key := newSoftKey(t)
+	key.limit = 1
+	a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{[]byte("a spare key"), []byte("a second spare key")}, ""))
+
+	_, err := a.ceremony(context.Background(), key.sign, Prompts{})
+	if !errors.Is(err, ErrNoCredential) {
+		t.Errorf("err = %v, want %v", err, ErrNoCredential)
+	}
+	if key.touches != 0 {
+		t.Errorf("touches = %d, want none", key.touches)
+	}
+}
+
+func TestAssertPassesOnWhatALimitedKeyRefusesWith(t *testing.T) {
+	key := newSoftKey(t)
+	key.limit = 1
+	key.refuseWith = transport.CTAP2_ERR_PIN_BLOCKED
+	a := mustParse(t, protonChallenge([]byte("challenge"), [][]byte{[]byte("a spare key"), key.credID}, ""))
+
+	if _, err := a.ceremony(context.Background(), key.sign, Prompts{}); !errors.Is(err, ErrPINBlocked) {
+		t.Errorf("err = %v, want %v", err, ErrPINBlocked)
 	}
 }

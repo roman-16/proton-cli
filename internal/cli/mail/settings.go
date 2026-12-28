@@ -108,9 +108,15 @@ var specs = map[string]kit.Setting{
 		Path: settingsPath + "/fontsize", Field: "FontSize",
 		Page: pageComposing, Desc: "Default font size in the web composer, in pixels",
 		Enum: []kit.Choice{
-			{Name: "10", Value: 10}, {Name: "12", Value: 12}, {Name: "14", Value: 14},
-			{Name: "16", Value: 16}, {Name: "18", Value: 18}, {Name: "20", Value: 20},
-			{Name: "22", Value: 22}, {Name: "24", Value: 24}, {Name: "26", Value: 26},
+			{Name: "10", Value: 10},
+			{Name: "12", Value: 12},
+			{Name: "14", Value: 14},
+			{Name: "16", Value: 16},
+			{Name: "18", Value: 18},
+			{Name: "20", Value: 20},
+			{Name: "22", Value: 22},
+			{Name: "24", Value: 24},
+			{Name: "26", Value: 26},
 		},
 	},
 	"hide-embedded-images": {

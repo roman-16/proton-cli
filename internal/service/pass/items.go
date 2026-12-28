@@ -273,8 +273,10 @@ func (s *Service) ItemsMove(ctx context.Context, items []Item, to Place) ([]stri
 	var refused []MoveRefusal
 	for _, it := range items {
 		if !ownVault[it.ShareID] {
-			refused = append(refused, MoveRefusal{Name: it.Name,
-				Reason: "it was shared with you on its own, and only its owner can move it"})
+			refused = append(refused, MoveRefusal{
+				Name:   it.Name,
+				Reason: "it was shared with you on its own, and only its owner can move it",
+			})
 			continue
 		}
 		s.place(it.ShareID, it.ItemID, it.FolderID)

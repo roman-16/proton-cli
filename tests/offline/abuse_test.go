@@ -9,8 +9,10 @@ import "testing"
 func TestAReportPointedAtYourOwnFilesIsRefused(t *testing.T) {
 	refuses(t, 1, []string{"drive", "items", "abuse", "/invoice.exe", "--category", "malware", "--good-faith"},
 		"Only something shared with you can be reported.", "--shared REF, or --link URL")
-	refuses(t, 1, []string{"drive", "items", "revisions", "abuse", "/report.pdf", "5bH2mQxK",
-		"--category", "malware", "--good-faith"},
+	refuses(t, 1, []string{
+		"drive", "items", "revisions", "abuse", "/report.pdf", "5bH2mQxK",
+		"--category", "malware", "--good-faith",
+	},
 		"Only something shared with you can be reported.", "--shared REF")
 }
 
@@ -31,19 +33,27 @@ func TestAReportNamesWhatItIsAbout(t *testing.T) {
 // A copyright or stolen-data report is one Proton answers, so it needs something
 // to answer and somewhere to send the answer.
 func TestACopyrightOrStolenDataReportNeedsAMessageAndAnAddress(t *testing.T) {
-	refuses(t, 1, []string{"drive", "items", "abuse", "/", "--shared", "Project",
-		"--category", "copyright", "--good-faith"},
+	refuses(t, 1, []string{
+		"drive", "items", "abuse", "/", "--shared", "Project",
+		"--category", "copyright", "--good-faith",
+	},
 		"A copyright report needs --message and --email.")
-	refuses(t, 1, []string{"drive", "invitations", "abuse", "5bH2mQxK",
-		"--category", "stolen-data", "--message", "Our customer records", "--good-faith"},
+	refuses(t, 1, []string{
+		"drive", "invitations", "abuse", "5bH2mQxK",
+		"--category", "stolen-data", "--message", "Our customer records", "--good-faith",
+	},
 		"A stolen-data report needs --email.")
-	refuses(t, 1, []string{"drive", "invitations", "abuse", "5bH2mQxK",
-		"--category", "spam", "--email", "not-an-address", "--good-faith"},
+	refuses(t, 1, []string{
+		"drive", "invitations", "abuse", "5bH2mQxK",
+		"--category", "spam", "--email", "not-an-address", "--good-faith",
+	},
 		`"not-an-address" is not an email address.`)
 }
 
 // A computer is always your own, so a report offers no way into one.
 func TestAReportCannotBePointedAtAComputer(t *testing.T) {
-	refuses(t, 1, []string{"drive", "items", "abuse", "/invoice.exe", "--computer", "Work laptop",
-		"--category", "malware", "--good-faith"}, "--computer")
+	refuses(t, 1, []string{
+		"drive", "items", "abuse", "/invoice.exe", "--computer", "Work laptop",
+		"--category", "malware", "--good-faith",
+	}, "--computer")
 }

@@ -114,12 +114,18 @@ func TestRefusalStatesTheChange(t *testing.T) {
 		spec ResultSpec
 		want string
 	}{
-		{ResultSpec{Action: Deleted, Kind: "messages", Count: 112},
-			"Would delete 112 messages. This cannot be undone."},
-		{ResultSpec{Action: Trashed, Kind: "messages", Count: 3, Detail: "to trash"},
-			"Would move 3 messages to trash."},
-		{ResultSpec{Action: Deleted, Kind: "messages", Count: 3, Preview: func(*UI) error { return nil }},
-			"Would delete 3 messages. This cannot be undone."},
+		{
+			ResultSpec{Action: Deleted, Kind: "messages", Count: 112},
+			"Would delete 112 messages. This cannot be undone.",
+		},
+		{
+			ResultSpec{Action: Trashed, Kind: "messages", Count: 3, Detail: "to trash"},
+			"Would move 3 messages to trash.",
+		},
+		{
+			ResultSpec{Action: Deleted, Kind: "messages", Count: 3, Preview: func(*UI) error { return nil }},
+			"Would delete 3 messages. This cannot be undone.",
+		},
 	} {
 		if got := tc.spec.Refusal(); got != tc.want {
 			t.Errorf("got  %q\nwant %q", got, tc.want)
@@ -221,8 +227,10 @@ func TestResultIDIsNeverShortened(t *testing.T) {
 
 func TestResultBulk(t *testing.T) {
 	u, out, errb := fixture(t, Options{})
-	spec := ResultSpec{Action: Trashed, Kind: "messages", Count: 3, Detail: "to trash",
-		IDs: []string{"hR8sT2vW", "kM4nP9qL", "zC7bX1yE"}}
+	spec := ResultSpec{
+		Action: Trashed, Kind: "messages", Count: 3, Detail: "to trash",
+		IDs: []string{"hR8sT2vW", "kM4nP9qL", "zC7bX1yE"},
+	}
 	if err := Result(u, spec); err != nil {
 		t.Fatal(err)
 	}
@@ -415,8 +423,10 @@ func TestResultMachineIsSilentWhenTheAnswerFollows(t *testing.T) {
 
 func TestResultMachineDryRunIsFlagged(t *testing.T) {
 	u, out, _ := fixture(t, Options{Format: FormatJSON})
-	spec := ResultSpec{Action: Trashed, Kind: "messages", Count: 2, DryRun: true,
-		IDs: []string{"a", "b"}}
+	spec := ResultSpec{
+		Action: Trashed, Kind: "messages", Count: 2, DryRun: true,
+		IDs: []string{"a", "b"},
+	}
 	if err := Result(u, spec); err != nil {
 		t.Fatal(err)
 	}

@@ -7,8 +7,8 @@
  * Usage: bun openapi-generator/index.ts WEBCLIENTS_DIR DRIVE_SDK_DIR
  */
 
-import { parseAll } from "./parse.js";
 import { generateOpenAPI } from "./emit-yaml.js";
+import { parseAll } from "./parse.js";
 
 const webClientsDir = process.argv[2];
 const driveSdkDir = process.argv[3];
@@ -21,7 +21,7 @@ process.stderr.write("Parsing API endpoints with ts-morph...\n");
 const { routes, enums } = parseAll(webClientsDir, driveSdkDir);
 const operations = routes.reduce((total, route) => total + route.operations.size, 0);
 process.stderr.write(
-  `Found ${operations} endpoints across ${routes.length} paths, ${enums.size} enums\n\n`
+  `Found ${operations} endpoints across ${routes.length} paths, ${enums.size} enums\n\n`,
 );
 
 process.stdout.write(generateOpenAPI(routes, enums));

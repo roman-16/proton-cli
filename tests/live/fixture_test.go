@@ -609,8 +609,10 @@ func sentToSelfPaid(t *testing.T, subject string, flags ...string) string {
 func sentToSelf(t *testing.T, profile, subject string, flags ...string) string {
 	t.Helper()
 	address := accounts[profile].Address()
-	runOKProfile(t, profile, append([]string{"mail", "messages", "send",
-		"--to", address, "--subject", subject, "--body", "Integration test body: " + subject}, flags...)...)
+	runOKProfile(t, profile, append([]string{
+		"mail", "messages", "send",
+		"--to", address, "--subject", subject, "--body", "Integration test body: " + subject,
+	}, flags...)...)
 	inboxID := findMessageAs(t, profile, "inbox", subject)
 	if sentID := findMessageAs(t, profile, "sent", subject); sentID != "" && sentID != inboxID {
 		cleanupAs(t, profile, "Delete sent mail: proton mail messages delete "+sentID,

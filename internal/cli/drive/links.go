@@ -57,19 +57,23 @@ type linked struct {
 }
 
 func filesLinked() linked {
-	return linked{noun: "a file or folder", arg: "PATH", label: "Path", takes: true,
-		address: func() addressing { return &inTree{} }}
+	return linked{
+		noun: "a file or folder", arg: "PATH", label: "Path", takes: true,
+		address: func() addressing { return &inTree{} },
+	}
 }
 
 // A photo is one file and nothing can be put into it, so a link to one has no
 // access to choose: it shows the photo.
 func photosLinked() linked {
-	return linked{noun: "a photo", arg: "REF", label: "ID",
+	return linked{
+		noun: "a photo", arg: "REF", label: "ID",
 		note: "An album has no public link. Share one with the people you want to see it,\n" +
 			"with `photos albums share add`.",
 		address: func() addressing {
 			return aPhoto{notAPhoto: "%q is an album, and Proton has no public link for an album."}
-		}}
+		},
+	}
 }
 
 // long is a command's help, with whatever this collection needs said after it.

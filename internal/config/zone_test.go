@@ -17,14 +17,22 @@ func TestTheNearestSourceNamesTheZone(t *testing.T) {
 		scoped Settings
 		want   string
 	}{
-		{name: "the flag over everything", flag: "Asia/Tokyo", env: "America/New_York",
-			global: Settings{Zone: "Europe/Vienna"}, want: "Asia/Tokyo"},
-		{name: "the variable over the file", env: "America/New_York",
-			global: Settings{Zone: "Europe/Vienna"}, want: "America/New_York"},
-		{name: "a section over the top level", global: Settings{Zone: "Europe/Vienna"},
-			scoped: Settings{Zone: "Asia/Tokyo"}, want: "Asia/Tokyo"},
-		{name: "the file when nothing else says", global: Settings{Zone: "Europe/Vienna"},
-			want: "Europe/Vienna"},
+		{
+			name: "the flag over everything", flag: "Asia/Tokyo", env: "America/New_York",
+			global: Settings{Zone: "Europe/Vienna"}, want: "Asia/Tokyo",
+		},
+		{
+			name: "the variable over the file", env: "America/New_York",
+			global: Settings{Zone: "Europe/Vienna"}, want: "America/New_York",
+		},
+		{
+			name: "a section over the top level", global: Settings{Zone: "Europe/Vienna"},
+			scoped: Settings{Zone: "Asia/Tokyo"}, want: "Asia/Tokyo",
+		},
+		{
+			name: "the file when nothing else says", global: Settings{Zone: "Europe/Vienna"},
+			want: "Europe/Vienna",
+		},
 	} {
 		t.Setenv(ZoneVar, tc.env)
 		got, err := resolveZone(tc.global, tc.scoped, tc.flag)

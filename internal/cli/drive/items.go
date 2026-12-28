@@ -736,7 +736,8 @@ func itemsCopyCmd() *cobra.Command {
 }
 
 func relocateCmd(use, short string, action ui.Action,
-	apply func(*kit.Invocation, *drivesvc.Context, drivesvc.Child, *drivesvc.Resolved) (string, error)) *cobra.Command {
+	apply func(*kit.Invocation, *drivesvc.Context, drivesvc.Child, *drivesvc.Resolved) (string, error),
+) *cobra.Command {
 	var f filters
 	var t tree
 	var into string

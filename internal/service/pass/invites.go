@@ -507,11 +507,15 @@ func roleWord(id string) string {
 // is a request nothing can see this CLI is able to send.
 func (s *Service) InviteRevoke(ctx context.Context, shareID string, invite Invite) error {
 	if invite.outside() {
-		return s.C.Decode(ctx, proton.Request{Method: "DELETE",
-			Path: fmt.Sprintf("/pass/v1/share/%s/invite/new_user/%s", shareID, invite.ID)}, nil)
+		return s.C.Decode(ctx, proton.Request{
+			Method: "DELETE",
+			Path:   fmt.Sprintf("/pass/v1/share/%s/invite/new_user/%s", shareID, invite.ID),
+		}, nil)
 	}
-	return s.C.Decode(ctx, proton.Request{Method: "DELETE",
-		Path: fmt.Sprintf("/pass/v1/share/%s/invite/%s", shareID, invite.ID)}, nil)
+	return s.C.Decode(ctx, proton.Request{
+		Method: "DELETE",
+		Path:   fmt.Sprintf("/pass/v1/share/%s/invite/%s", shareID, invite.ID),
+	}, nil)
 }
 
 // InvitesReceived lists what other people have offered you.

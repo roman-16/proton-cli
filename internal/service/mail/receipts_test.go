@@ -36,8 +36,10 @@ func TestReceiptOfReadsWhatAMessageAsksFor(t *testing.T) {
 		want: Receipt{Subject: "Contract", Requested: true},
 	}, {
 		name: "the copy you sent, which carries the request you made",
-		raw: rawMessage{Subject: "Contract", Flags: flagSent | flagReceiptRequest,
-			ParsedHeaders: map[string]any{"Disposition-Notification-To": "me@proton.me"}},
+		raw: rawMessage{
+			Subject: "Contract", Flags: flagSent | flagReceiptRequest,
+			ParsedHeaders: map[string]any{"Disposition-Notification-To": "me@proton.me"},
+		},
 		want: Receipt{Subject: "Contract", Requested: true, To: "me@proton.me", Outgoing: true},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {

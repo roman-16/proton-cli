@@ -1,0 +1,36 @@
+{
+  "$schema": "https://dprint.dev/schemas/v0.json",
+  "excludes": [
+    "**/*.pb.go",
+    "**/testdata",
+    "flake.release.json",
+    "internal/mimetype/extensions.json",
+    "internal/tidyurl/rules.json",
+    "openapi.yaml"
+  ],
+  "lineWidth": 100,
+  "markdown": {
+    "codeBlock.skipFormat": true,
+    "emphasisKind": "asterisks",
+    "html.skipFormat": true,
+    "table.skipFormat": true
+  },
+  "oxc": {
+    "markdown.enabled": false,
+    "sortImports": true
+  },
+  "plugins": [
+    "npm:@dprint/markdown@0.31.1",
+    "npm:@dprint/nix@0.4.0",
+    "npm:@dprint/oxc@0.58.0",
+    "npm:@dprint/shfmt@0.4.0",
+    "npm:@jakebailey/dprint-plugin-gofumpt@0.0.20"
+  ],
+  "shfmt": {
+    "binaryNextLine": true,
+    "indentWidth": 4,
+    "spaceRedirects": true,
+    "switchCaseIndent": true,
+    "useTabs": false
+  }
+}

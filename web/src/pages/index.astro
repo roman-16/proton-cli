@@ -1,10 +1,10 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 
+import { description, origin, repo } from "../../site.ts";
 import Apps from "../components/Apps.astro";
 import Footer from "../components/Footer.astro";
 import Install from "../components/Install.astro";
-import { description, origin, repo } from "../../site.ts";
 
 const demoAlt =
   "Listing unread mail, uploading a file to Drive, previewing which files a cleanup would remove, and listing Pass items";
@@ -84,21 +84,20 @@ const application = {
   </section>
 
   <section class="traits">
-    {
-      traits.map(({ body, title }) => (
-        <div class="trait">
-          <h2>{title}</h2>
-          <p>{body}</p>
-        </div>
-      ))
-    }
+    {traits.map(({ body, title }) => (
+      <div class="trait">
+        <h2>{title}</h2>
+        <p>{body}</p>
+      </div>
+    ))}
   </section>
 
   <section class="what">
     <h2>What you can do</h2>
     <p class="lead">
-      Every command reads the same way, <code>proton &lt;app&gt; &lt;collection&gt; &lt;verb&gt;</code
-      >, and anywhere one wants an ID, a subject, name or URL works too.
+      Every command reads the same way,{" "}
+      <code>proton &lt;app&gt; &lt;collection&gt; &lt;verb&gt;</code>, and anywhere one wants an ID,
+      a subject, name or URL works too.
     </p>
     <Apps />
   </section>
@@ -106,8 +105,8 @@ const application = {
   <section class="what">
     <h2>Common questions</h2>
     <p class="lead">
-      Proton ships a CLI for Drive and one for Pass, and Bridge for mail in a desktop client. This is
-      one binary across all six apps.
+      Proton ships a CLI for Drive and one for Pass, and Bridge for mail in a desktop client. This
+      is one binary across all six apps.
     </p>
     <ul class="questions">
       {questions.map(({ href, text }) => (

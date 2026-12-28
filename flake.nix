@@ -75,7 +75,5 @@
           meta.description = "Unofficial CLI for Proton Mail, Drive, Calendar, Pass, Meet and Contacts";
         };
       });
-
-      formatter = forAllSystems (pkgs: pkgs.nixfmt);
     };
 }

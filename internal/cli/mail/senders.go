@@ -67,6 +67,7 @@ func sendersListCmd() *cobra.Command {
 	)
 	return c
 }
+
 func senderVerb(use, short, destination string, action ui.Action) *cobra.Command {
 	return &cobra.Command{
 		Use:   use + " SENDER...",

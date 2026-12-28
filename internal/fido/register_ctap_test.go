@@ -14,10 +14,6 @@ import (
 	"github.com/fxamacker/cbor/v2"
 )
 
-// The registration, run end to end against the software key, and the answer
-// read back the way a relying party reads one: the attestation object decoded,
-// the credential found inside it, and the signature checked over what the key
-// said it signed.
 func TestRegisterMakesACredentialProtonCanStore(t *testing.T) {
 	key := newSoftKey(t)
 	challenge := []byte("a challenge from Proton, 32 bytes")
@@ -48,7 +44,6 @@ func TestRegisterMakesACredentialProtonCanStore(t *testing.T) {
 	if string(attestation.CredentialID) != string(key.credID) {
 		t.Errorf("credential = %x, want %x", attestation.CredentialID, key.credID)
 	}
-	// A key that says nothing about how it is reached was reached over USB.
 	if len(attestation.Transports) != 1 || attestation.Transports[0] != "usb" {
 		t.Errorf("transports = %q, want [usb]", attestation.Transports)
 	}
@@ -66,9 +61,6 @@ func TestRegisterMakesACredentialProtonCanStore(t *testing.T) {
 	}
 }
 
-// The relying party that asks for no attestation is given none: the statement
-// is dropped and the model identifier zeroed, so nothing in the answer says
-// which make of key somebody carries.
 func TestRegisterHandsOverNoAttestationWhenNoneWasAskedFor(t *testing.T) {
 	for _, asked := range []string{"none", ""} {
 		t.Run("attestation "+asked, func(t *testing.T) {
@@ -96,9 +88,6 @@ func TestRegisterHandsOverNoAttestationWhenNoneWasAskedFor(t *testing.T) {
 	}
 }
 
-// Registering a key the account already has is the key's own refusal: Proton
-// names what it holds, and the key declines rather than making a second
-// credential nobody could tell from the first.
 func TestRegisterRefusesAKeyTheAccountAlreadyHas(t *testing.T) {
 	key := newSoftKey(t)
 	c := mustParseCreation(t, protonRegistration([]byte("challenge"), [][]byte{key.credID}, "", "none"))
@@ -109,8 +98,39 @@ func TestRegisterRefusesAKeyTheAccountAlreadyHas(t *testing.T) {
 	}
 }
 
-// Register is what production calls, so the test that a challenge for somebody
-// else never reaches a key goes through it.
+func TestRegisterNamesNoMoreCredentialsThanTheKeyTakes(t *testing.T) {
+	other, another := []byte("a spare key"), []byte("a second spare key")
+	for _, tc := range []struct {
+		name  string
+		limit int
+		held  bool
+		want  error
+	}{
+		{name: "a new key that states no limit"},
+		{name: "a new key that takes one", limit: 1},
+		{name: "a new key that takes two", limit: 2},
+		{name: "a registered key that takes one", limit: 1, held: true, want: ErrRegistered},
+		{name: "a registered key that takes two", limit: 2, held: true, want: ErrRegistered},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key := newSoftKey(t)
+			key.limit = tc.limit
+			registered := [][]byte{other, another}
+			if tc.held {
+				registered = append(registered, key.credID)
+			}
+			c := mustParseCreation(t, protonRegistration([]byte("challenge"), registered, "", "none"))
+
+			if _, err := c.ceremony(context.Background(), key.enrol, Prompts{}); !errors.Is(err, tc.want) {
+				t.Errorf("err = %v, want %v", err, tc.want)
+			}
+			if key.touches != 1 {
+				t.Errorf("touches = %d, want 1", key.touches)
+			}
+		})
+	}
+}
+
 func TestRegisterRefusesAChallengeForSomebodyElse(t *testing.T) {
 	key := newSoftKey(t)
 
@@ -129,8 +149,6 @@ func TestRegisterRefusesAChallengeForSomebodyElse(t *testing.T) {
 	}
 }
 
-// A key with a PIN set demands it for a new credential whatever the relying
-// party asked for, which is the case registering meets and signing in does not.
 func TestRegisterAsksForThePINWhenTheKeyInsists(t *testing.T) {
 	key := newSoftKey(t)
 	key.refuseWith = 0x36 // CTAP2_ERR_PUAT_REQUIRED
@@ -167,7 +185,6 @@ func TestRegisterAnnouncesTheTouchBeforeAnythingBlocks(t *testing.T) {
 	}
 }
 
-// attestationObject as a relying party decodes one.
 type attestationObject struct {
 	Format    string         `cbor:"fmt"`
 	AuthData  []byte         `cbor:"authData"`

@@ -30,26 +30,34 @@ func TestTheListSaysHowMuchOfAnAppASearchWouldReach(t *testing.T) {
 		},
 		{
 			name: "a mailbox whose bodies are still arriving",
-			st: search.Status{App: search.AppMail, Indexed: 10887, Total: 10887,
-				Bodies: 2830, Texts: 10887, Complete: true},
+			st: search.Status{
+				App: search.AppMail, Indexed: 10887, Total: 10887,
+				Bodies: 2830, Texts: 10887, Complete: true,
+			},
 			want: "10887 messages, 2830 bodies",
 		},
 		{
 			name: "a mailbox that holds everything",
-			st: search.Status{App: search.AppMail, Indexed: 10887, Total: 10887,
-				Bodies: 10887, Texts: 10887, Complete: true},
+			st: search.Status{
+				App: search.AppMail, Indexed: 10887, Total: 10887,
+				Bodies: 10887, Texts: 10887, Complete: true,
+			},
 			want: "10887 messages",
 		},
 		{
 			name: "a drive whose file texts are still arriving",
-			st: search.Status{App: search.AppDrive, Indexed: 8120, Total: 8120,
-				Bodies: 512, Texts: 1240, Complete: true},
+			st: search.Status{
+				App: search.AppDrive, Indexed: 8120, Total: 8120,
+				Bodies: 512, Texts: 1240, Complete: true,
+			},
 			want: "8120 items, 512 of 1240 texts",
 		},
 		{
 			name: "a drive that holds every text it wants",
-			st: search.Status{App: search.AppDrive, Indexed: 8120, Total: 8120,
-				Bodies: 1240, Texts: 1240, Complete: true},
+			st: search.Status{
+				App: search.AppDrive, Indexed: 8120, Total: 8120,
+				Bodies: 1240, Texts: 1240, Complete: true,
+			},
 			want: "8120 items",
 		},
 		{

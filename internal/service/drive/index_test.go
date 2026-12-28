@@ -143,8 +143,7 @@ func (d *indexedTree) add(t *testing.T, parent *cannedFolder, id, name string, k
 		"ModifyTime": 1700000000,
 	}
 	parent.children = append(parent.children, link)
-	d.doer.routes["GET /drive/shares/"+testShareID+"/links/"+id] =
-		object(t, map[string]any{"Link": link})
+	d.doer.routes["GET /drive/shares/"+testShareID+"/links/"+id] = object(t, map[string]any{"Link": link})
 	d.publish(t, parent)
 	kr, err := pgp.NewKeyRing(priv)
 	if err != nil {
@@ -190,23 +189,20 @@ func (d *indexedTree) addFile(t *testing.T, parent *cannedFolder, id, name, mime
 		"ActiveRevision":   map[string]any{"ID": revision},
 	}
 	d.publish(t, parent)
-	d.doer.routes["GET /drive/shares/"+testShareID+"/links/"+id] =
-		object(t, map[string]any{"Link": link})
-	d.doer.routes["GET /drive/shares/"+testShareID+"/files/"+id+"/revisions/"+revision] =
-		object(t, map[string]any{"Revision": map[string]any{
-			"ManifestSignature": manifest,
-			"Blocks": []any{map[string]any{
-				"Index": 1, "BareURL": d.storage.URL + "/" + id,
-				"Token": "token", "Hash": base64.StdEncoding.EncodeToString(hash[:]),
-			}},
-		}})
+	d.doer.routes["GET /drive/shares/"+testShareID+"/links/"+id] = object(t, map[string]any{"Link": link})
+	d.doer.routes["GET /drive/shares/"+testShareID+"/files/"+id+"/revisions/"+revision] = object(t, map[string]any{"Revision": map[string]any{
+		"ManifestSignature": manifest,
+		"Blocks": []any{map[string]any{
+			"Index": 1, "BareURL": d.storage.URL + "/" + id,
+			"Token": "token", "Hash": base64.StdEncoding.EncodeToString(hash[:]),
+		}},
+	}})
 }
 
 // publish is what Proton answers when a folder's children are asked for.
 func (d *indexedTree) publish(t *testing.T, f *cannedFolder) {
 	t.Helper()
-	d.doer.routes["GET /drive/shares/"+testShareID+"/folders/"+f.id+"/children"] =
-		object(t, map[string]any{"Links": f.children})
+	d.doer.routes["GET /drive/shares/"+testShareID+"/folders/"+f.id+"/children"] = object(t, map[string]any{"Links": f.children})
 }
 
 // says puts one page of the volume's feed in front of the next sync.
@@ -498,8 +494,7 @@ func TestAFileCreatedWithItsFolderIsInIt(t *testing.T) {
 	d.add(t, photos, "cat.jpg", "cat.jpg", protonFile, 4096)
 	folderLink := d.root.children[len(d.root.children)-1]
 	fileLink := photos.children[len(photos.children)-1]
-	d.doer.routes["GET /drive/shares/"+testShareID+"/links/folder-2"] =
-		object(t, map[string]any{"Link": folderLink})
+	d.doer.routes["GET /drive/shares/"+testShareID+"/links/folder-2"] = object(t, map[string]any{"Link": folderLink})
 
 	d.says(t,
 		map[string]any{"EventType": eventCreate, "Link": folderLink},

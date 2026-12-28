@@ -180,8 +180,10 @@ func TestAFolderStaysWhenTheOtherSideAddedToIt(t *testing.T) {
 }
 
 func TestAFileAgainstAFolderClashes(t *testing.T) {
-	w := world{base: map[string]Base{}, local: map[string]Local{"x": {Size: 1, Mtime: 1}},
-		remote: map[string]Item{"x": {Dir: true, Link: "X"}, "x/in.txt": {Link: "I", Revision: "r"}}}
+	w := world{
+		base: map[string]Base{}, local: map[string]Local{"x": {Size: 1, Mtime: 1}},
+		remote: map[string]Item{"x": {Dir: true, Link: "X"}, "x/in.txt": {Link: "I", Revision: "r"}},
+	}
 	expect(t, "clash", w.plan(), "clash x", "download x/in.txt")
 }
 
@@ -194,8 +196,12 @@ func TestUntouchedPathsAreLeftAlone(t *testing.T) {
 
 func TestOrderPutsFoldersBeforeTheirContentsAndTrashLast(t *testing.T) {
 	ordered := Order([]Action{
-		{Kind: TrashLocal, Path: "z"}, {Kind: Upload, Path: "a/b/c"}, {Kind: MkdirRemote, Path: "a/b"},
-		{Kind: MkdirRemote, Path: "a"}, {Kind: Clash, Path: "q"}, {Kind: MoveLocal, Path: "m"},
+		{Kind: TrashLocal, Path: "z"},
+		{Kind: Upload, Path: "a/b/c"},
+		{Kind: MkdirRemote, Path: "a/b"},
+		{Kind: MkdirRemote, Path: "a"},
+		{Kind: Clash, Path: "q"},
+		{Kind: MoveLocal, Path: "m"},
 	})
 	var kinds []string
 	for _, a := range ordered {

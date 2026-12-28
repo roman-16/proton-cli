@@ -154,8 +154,10 @@ func TestWithNothingFailedTheReportSaysTheRunIsMerelyTheLast(t *testing.T) {
 
 func TestEveryRunIsCarriedWhenEveryRunIsAsked(t *testing.T) {
 	r := report()
-	r.Runs = append(r.Runs, ReportedRun{ID: "4c02", Command: "proton drive items list", Ended: true,
-		Records: []string{`{"run":"4c02","msg":"run finished"}`}})
+	r.Runs = append(r.Runs, ReportedRun{
+		ID: "4c02", Command: "proton drive items list", Ended: true,
+		Records: []string{`{"run":"4c02","msg":"run finished"}`},
+	})
 	r.Kept = len(r.Runs)
 	got := r.Text()
 	for _, want := range []string{"Run a91f", "Run 4c02"} {

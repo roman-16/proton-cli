@@ -77,7 +77,8 @@ func (s *Service) AliasDetails(ctx context.Context, shareID, itemID string) (*Al
 	boxes := func(in []struct {
 		ID    int
 		Email string
-	}) []AliasMailbox {
+	},
+	) []AliasMailbox {
 		out := make([]AliasMailbox, 0, len(in))
 		for _, m := range in {
 			out = append(out, AliasMailbox{ID: m.ID, Email: m.Email})

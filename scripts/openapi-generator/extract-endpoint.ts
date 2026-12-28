@@ -6,8 +6,9 @@ import {
   type Symbol as TsSymbol,
   type Type,
 } from "ts-morph";
-import type { Endpoint } from "./types.js";
+
 import { typeToProperties } from "./extract-params.js";
+import type { Endpoint } from "./types.js";
 
 const METHODS = new Set(["delete", "get", "head", "patch", "post", "put"]);
 
@@ -226,7 +227,7 @@ function resolveDeclaredString(symbol: TsSymbol | undefined): string | null {
 function opensQuery(expr: Node): boolean {
   if (!Node.isConditionalExpression(expr)) return false;
   return [expr.getWhenTrue(), expr.getWhenFalse()].some((branch) =>
-    resolveStringValue(branch)?.startsWith("?")
+    resolveStringValue(branch)?.startsWith("?"),
   );
 }
 
@@ -241,7 +242,11 @@ function placeholderName(expr: Node): string {
     const callee = expr.getExpression();
     if (Node.isPropertyAccessExpression(callee)) return placeholderName(callee.getExpression());
   }
-  if (Node.isAsExpression(expr) || Node.isNonNullExpression(expr) || Node.isParenthesizedExpression(expr)) {
+  if (
+    Node.isAsExpression(expr) ||
+    Node.isNonNullExpression(expr) ||
+    Node.isParenthesizedExpression(expr)
+  ) {
     return placeholderName(expr.getExpression());
   }
   return expr.getText();
@@ -306,7 +311,10 @@ function extractJsDoc(fnNode: Node, declNode: Node): string {
 function getJsDocText(node: Node): string {
   const jsDocs = (node as any).getJsDocs?.();
   if (!jsDocs || jsDocs.length === 0) return "";
-  return jsDocs.map((d: any) => d.getDescription?.() ?? "").join(" ").trim();
+  return jsDocs
+    .map((d: any) => d.getDescription?.() ?? "")
+    .join(" ")
+    .trim();
 }
 
 function hasPublicComment(node: Node): boolean {

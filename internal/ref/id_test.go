@@ -16,6 +16,7 @@ const (
 	realVault   = "-x76EpiVSJf2oHzHgyC2D_jF8Oi0yWMKsQdUvh1axN5Xx2bDFGUd-4ArpN5CZZrPXRvP6aMQjV8cgTDEvXBRQw=="
 	realItem    = "_fb26gvMWjnM7US4_wpTNm_LqIAx5LJk9c0Rj7dUR4eobSmnTl1qNsiczzmIpgio08-67uw8sneSwGLPwkN5Vw=="
 	// Drive links and share invitations: 16 bytes, unpadded.
+	realCalendar  = "--yuqsbxWQkwTxhVOdr927icUY6boGtn45eeWaAFuStZP7hrQSX2O0sFcnirdNd7xkdhXPIFQK7Wu3hQm1WAJQ=="
 	realDriveLink = "-Qt-s7R_oGCru5u3Kv6Y8Q"
 	// A session UID: 32 lowercase alphanumerics, so it can never lead with a
 	// dash and never needs protecting from the flag parser.
@@ -207,6 +208,12 @@ func TestUnambiguousAcceptsWhatOnlyAReferenceCanBe(t *testing.T) {
 		"a dash-leading Drive link":    realDriveLink,
 		"a dash-leading compound full": realVault + "/" + realItem,
 		"an occurrence":                realVault + "/" + realItem + "@2026-04-22T09:00",
+		"a calendar behind two dashes": realCalendar,
+		"an event behind two dashes":   realCalendar + "/" + realItem,
+		"a calendar behind three":      "---" + strings.TrimPrefix(realCalendar, "--y"),
+		"a Drive link behind two":      "--t-s7R_oGCru5u3Kv6Y8Q",
+		"a Drive link behind three":    "---ts7R_oGCru5u3Kv6Y8Q",
+		"a Drive link behind five":     "-----7R_oGCru5u3Kv6Y8Q",
 	} {
 		if !Unambiguous(s) {
 			t.Errorf("%s should be unmistakable: %q", name, s)
@@ -220,6 +227,7 @@ func TestUnambiguousRejectsAnythingAFlagCouldBe(t *testing.T) {
 		// A flag's name is spelt from the same alphabet an ID is, and this one runs
 		// to twenty-two characters of it - the length of a Drive link.
 		"a long flag as long as a Drive link": "--second-password-file",
+		"a mistyped flag of that length":      "--second-pasword-files",
 		"the end of flags":                    "--",
 		"a shorthand":                         "-o",
 		"a shorthand cluster":                 "-abc",
@@ -235,6 +243,8 @@ func TestUnambiguousRejectsAnythingAFlagCouldBe(t *testing.T) {
 		"a word of a Drive link's neighbour":        "-nearly-an-invitation",
 		"twenty-two characters that are not base64": "-not.an.invitation.id!",
 		"a flag carrying a value that ends in ==":   "--name=A Long Title Goes Here aaaaaaaa==",
+		"a flag carrying a whole ID":                "--calendar=" + realMessage,
+		"a flag carrying a compound":                "--item=" + realVault + "/" + realItem,
 	} {
 		if Unambiguous(s) {
 			t.Errorf("%s must not be treated as a reference: %q", name, s)

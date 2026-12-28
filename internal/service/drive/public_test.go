@@ -505,12 +505,18 @@ func TestALinkOnlyGivesBackYourOwnRecentUploads(t *testing.T) {
 		at         int64
 		want       string
 	}{
-		{name: "somebody else's", uploadedBy: "stranger@proton.me", at: uploadedJustNow(),
-			want: "/photo.jpg is not yours to rename here."},
-		{name: "nobody's", uploadedBy: "", at: uploadedJustNow(),
-			want: "/photo.jpg is not yours to rename here."},
-		{name: "yours, an hour and a half ago", uploadedBy: testAddrMail, at: anHourAndAHalfAgo,
-			want: "/photo.jpg was uploaded more than an hour ago, so it is not yours to rename any more."},
+		{
+			name: "somebody else's", uploadedBy: "stranger@proton.me", at: uploadedJustNow(),
+			want: "/photo.jpg is not yours to rename here.",
+		},
+		{
+			name: "nobody's", uploadedBy: "", at: uploadedJustNow(),
+			want: "/photo.jpg is not yours to rename here.",
+		},
+		{
+			name: "yours, an hour and a half ago", uploadedBy: testAddrMail, at: anHourAndAHalfAgo,
+			want: "/photo.jpg was uploaded more than an hour ago, so it is not yours to rename any more.",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tree := newPublicTree(t, testURLPassword, "Project", protonFolder)

@@ -294,11 +294,15 @@ func TestAccessTokenActivityOpensEachNoteAndMarksOneThatWillNot(t *testing.T) {
 	d := &tokenDoer{
 		shareKey: shareKey, tokenKey: base64.StdEncoding.EncodeToString(sealed.Bytes()),
 		records: []map[string]any{
-			{"PatMonitorRecordID": "r1", "VaultID": "vault", "ObjectID": "item", "Action": 31,
-				"Payload": base64.StdEncoding.EncodeToString(wrapped), "ActionTime": 10},
+			{
+				"PatMonitorRecordID": "r1", "VaultID": "vault", "ObjectID": "item", "Action": 31,
+				"Payload": base64.StdEncoding.EncodeToString(wrapped), "ActionTime": 10,
+			},
 			{"PatMonitorRecordID": "r2", "VaultID": "vault", "Action": 160, "ActionTime": 20},
-			{"PatMonitorRecordID": "r3", "VaultID": "vault", "Action": 999,
-				"Payload": base64.StdEncoding.EncodeToString(shut), "ActionTime": 30},
+			{
+				"PatMonitorRecordID": "r3", "VaultID": "vault", "Action": 999,
+				"Payload": base64.StdEncoding.EncodeToString(shut), "ActionTime": 30,
+			},
 		},
 	}
 	s := New(d, testKeys(u))

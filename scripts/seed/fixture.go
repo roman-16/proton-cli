@@ -39,8 +39,10 @@ func (r *report) mail(profile, address, work string) {
 // deliver sends one message unless the inbox already holds it.
 func (r *report) deliver(profile, address, work string, m fixture.Mail) {
 	what := "mail: " + m.Subject
-	found, err := fixture.Rows(seedRunner, profile, append([]string{"mail", "messages", "list",
-		"--subject", m.Subject, "--limit", "1"}, inbox()...)...)
+	found, err := fixture.Rows(seedRunner, profile, append([]string{
+		"mail", "messages", "list",
+		"--subject", m.Subject, "--limit", "1",
+	}, inbox()...)...)
 	if err != nil {
 		r.fail(what, err)
 		return
@@ -107,8 +109,10 @@ func (r *report) calendar(profile string) {
 		r.fail("calendar: "+calendarName, fmt.Errorf("the account has no calendar to name"))
 		return
 	}
-	r.remake(profile, "calendar: "+calendarName, []string{"calendar", "settings", "calendars",
-		"update", fixture.Str(kept[0]["id"]), "--name", calendarName})
+	r.remake(profile, "calendar: "+calendarName, []string{
+		"calendar", "settings", "calendars",
+		"update", fixture.Str(kept[0]["id"]), "--name", calendarName,
+	})
 }
 
 // photoCount is how many photos the library has to hold.
@@ -198,8 +202,10 @@ func (r *report) await(profile string) {
 	deadline := time.Now().Add(2 * time.Minute)
 	for _, m := range fixture.Panel() {
 		for {
-			found, err := fixture.Rows(seedRunner, profile, append([]string{"mail", "messages", "list",
-				"--subject", m.Subject, "--limit", "1"}, inbox()...)...)
+			found, err := fixture.Rows(seedRunner, profile, append([]string{
+				"mail", "messages", "list",
+				"--subject", m.Subject, "--limit", "1",
+			}, inbox()...)...)
 			if err == nil && len(found) > 0 {
 				break
 			}

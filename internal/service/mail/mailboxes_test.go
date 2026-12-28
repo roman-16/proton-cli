@@ -121,8 +121,10 @@ func mailboxNames(t *testing.T, categoryView string) []string {
 }
 
 func TestMailboxesComeInTheSidebarsOrder(t *testing.T) {
-	sidebar := []string{"drafts", "scheduled", "snoozed", "sent", "starred", "archive", "spam", "trash", "all",
-		"Projects", "Clients", "Receipts", "Work"}
+	sidebar := []string{
+		"drafts", "scheduled", "snoozed", "sent", "starred", "archive", "spam", "trash", "all",
+		"Projects", "Clients", "Receipts", "Work",
+	}
 	if got, want := mailboxNames(t, "false"), append([]string{"inbox"}, sidebar...); !reflect.DeepEqual(got, want) {
 		t.Errorf("categories off: %q, want %q", got, want)
 	}

@@ -7,26 +7,18 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
+	"slices"
 
 	"github.com/telesma-app/ctap/authenticator"
 	"github.com/telesma-app/ctap/backend"
+	"github.com/telesma-app/ctap/credential"
 	"github.com/telesma-app/ctap/protocol"
 	"github.com/telesma-app/ctap/transport"
 )
 
-// What both ceremonies do before and around the one command they send: find a
-// key, satisfy it that somebody is there, and turn what it says into what this
-// package promises.
-//
-// Everything here talks CTAP2 over USB, which is the transport every roaming
-// security key answers on. A key reached over Bluetooth or lying in a phone is
-// not one of these; nothing on this side of the wire can reach those.
-
-// selected opens the key the person chose, announcing the wait first.
-//
-// The announcement comes before the search, not after: choosing between two
-// connected keys is itself done by touching one, so the first thing that can
-// block on a person is already behind this line.
+// Choosing between two connected keys is itself done by touching one, so the
+// touch is announced before the search.
 func selected(
 	ctx context.Context, enumerate backend.Enumerator, instruction string, p Prompts,
 ) (*authenticator.Device, error) {
@@ -38,14 +30,9 @@ func selected(
 	return device, nil
 }
 
-// attempt runs one command against the key, asking for its PIN if the key turns
-// out to insist on one.
-//
-// A key may hold its own opinion about being verified - one configured to always
-// ask says so when the command arrives rather than in its capabilities, and the
-// only answer is its PIN. Registering is where this is the rule rather than the
-// exception: a key with a PIN set demands it for a new credential whatever the
-// relying party asked for.
+// A key may demand its PIN only once the command arrives, whatever its
+// capabilities and the relying party said. One with a PIN set does so for every
+// new credential.
 func attempt[T any](
 	ctx context.Context, device *authenticator.Device, t terms,
 	permission protocol.Permission, p Prompts, ask func(token []byte) (T, error),
@@ -65,14 +52,8 @@ func attempt[T any](
 	return out, err
 }
 
-// errNeedsPIN is the key saying it will not act until the person is verified.
-// It never reaches a caller: it is what turns into asking for the PIN.
 var errNeedsPIN = errors.New("security key requires verification")
 
-// verification obtains what the key needs to be satisfied the person is there,
-// before anything is asked of it - but only when the relying party or the key
-// itself insists. Asking for a PIN that nothing wanted spends the person's
-// attention and, on a key that counts attempts, some of its patience.
 func verification(
 	ctx context.Context, device *authenticator.Device, t terms,
 	permission protocol.Permission, p Prompts,
@@ -84,8 +65,6 @@ func verification(
 	if !t.needsVerification() && !info.Options[protocol.OptionAlwaysUv] {
 		return nil, nil
 	}
-	// A key with no PIN set verifies by fingerprint or not at all, and either way
-	// there is nothing to ask for.
 	if set, supported := info.Options[protocol.OptionClientPIN]; !supported || !set {
 		return nil, nil
 	}
@@ -100,8 +79,6 @@ func pinToken(
 	if err != nil {
 		return nil, err
 	}
-	// The token is asked for with the one permission it is about to be used with,
-	// so a key that supports scoped tokens hands over nothing wider.
 	token, err := device.GetPinUvAuthTokenUsingPIN(ctx, pin, permission, t.rpID)
 	if err != nil {
 		return nil, answered(err)
@@ -109,8 +86,58 @@ func pinToken(
 	return token, nil
 }
 
-// found says why no key answered. A key that is present but unopenable is the
-// common Linux case and a different sentence from no key at all.
+// accepted is as many of the account's credentials as the key takes in one
+// command. CTAP has a longer list offered in parts first, with user presence
+// off, and the part the key recognises is then the only one worth naming.
+func accepted(
+	ctx context.Context, device *authenticator.Device, token []byte, rpID string, ids [][]byte,
+) ([][]byte, error) {
+	info, err := device.GetInfo(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading the security key: %w", err)
+	}
+	limit := int(info.MaxCredentialCountInList)
+	if limit == 0 || len(ids) <= limit {
+		return ids, nil
+	}
+	slog.DebugContext(ctx, "offering the credentials in parts, as many at once as the security key takes",
+		"count", len(ids), "limit", limit)
+	for part := range slices.Chunk(ids, limit) {
+		recognised, err := recognises(ctx, device, token, rpID, part)
+		if err != nil {
+			return nil, err
+		}
+		if recognised {
+			return part, nil
+		}
+	}
+	return nil, nil
+}
+
+func recognises(
+	ctx context.Context, device *authenticator.Device, token []byte, rpID string, ids [][]byte,
+) (bool, error) {
+	withoutTouch := map[protocol.Option]bool{protocol.OptionUserPresence: false}
+	for _, err := range device.GetAssertion(ctx, token, rpID, nil, descriptors(ids), nil, withoutTouch) {
+		if err = answered(err); errors.Is(err, ErrNoCredential) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	return false, nil
+}
+
+func descriptors(ids [][]byte) []credential.PublicKeyCredentialDescriptor {
+	out := make([]credential.PublicKeyCredentialDescriptor, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, credential.PublicKeyCredentialDescriptor{
+			Type: credential.PublicKeyCredentialTypePublicKey,
+			ID:   id,
+		})
+	}
+	return out
+}
+
 func found(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -121,13 +148,9 @@ func found(ctx context.Context, err error) error {
 	return ErrNoDevice
 }
 
-// answered turns what a key said into what this package promises. A status this
-// does not name is passed through: an unrecognised refusal is better read in the
-// key's own words than flattened into somebody else's.
 func answered(err error) error {
-	// The stack refuses some commands on the key's behalf, from what the key said
-	// about itself when it was opened, so a demand for verification arrives either
-	// as a status or as this.
+	// The library refuses some commands on the key's behalf, so a demand for
+	// verification arrives either as a status or as this.
 	if errors.Is(err, authenticator.ErrPinUvAuthTokenRequired) {
 		return errNeedsPIN
 	}

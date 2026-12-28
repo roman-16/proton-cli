@@ -33,6 +33,8 @@ import (
 // collide, resolution reports the ambiguity rather than guessing.
 const ShortLen = 8
 
+const padding = "=="
+
 // The two separators a reference may contain. Neither can occur inside an ID,
 // which is what lets a compound reference stay a single pasteable token.
 const (
@@ -91,8 +93,8 @@ func Matches(full, short string) bool {
 // unpadded forms have no ending to match and are matched by length.
 func Full(s string) bool {
 	switch {
-	case len(s) >= 60 && strings.HasSuffix(s, "=="):
-		return isBase64URL(s)
+	case len(s) >= 60 && strings.HasSuffix(s, padding):
+		return isBase64URL(strings.TrimSuffix(s, padding))
 	case len(s) == 22:
 		return isBase64URL(s)
 	case len(s) == 32:
@@ -112,7 +114,7 @@ func Full(s string) bool {
 // writes one.
 func Short(s string) bool {
 	return len(s) >= ShortLen && s[0] != '-' && !Full(s) && len(s) < 60 &&
-		!strings.HasSuffix(s, "==") && isBase64URL(s)
+		isBase64URL(s)
 }
 
 // Split takes a reference apart into the IDs it joins and the occurrence it
@@ -139,21 +141,19 @@ func Join(parts ...string) string { return strings.Join(parts, Compound) }
 // command it was passed to, so that argv can mark it as data before the flag
 // parser reaches it.
 //
-// Shape settles it, on two rules. A token opening with two dashes is a long
-// flag, because that is what two dashes mean - and a flag's name is spelt from
-// the same alphabet an ID is, so "--second-password-file" is twenty-two legal
-// characters and would otherwise read as a Drive link. Below that, no single
-// shorthand and no run of them is 22, 32 or 88 characters of base64, and nothing
-// shorter has to be asked about at all, because a short ID never begins with a
-// dash.
-//
-// An ID that opens with two dashes is therefore the user's to mark, with the
-// "--" every shell already has for it.
+// Shape settles it, however many dashes there are. No shorthand and no run of
+// them is 22, 32 or 88 characters of base64, and a short ID never begins with a
+// dash. A long flag can be as long as an ID - "--second-password-file" has the
+// twenty-two characters of a Drive link - and is lowercase words joined by
+// dashes, which about one Drive link in a billion is too.
 func Unambiguous(s string) bool {
-	if len(s) < 2 || s[0] != '-' || s[1] == '-' {
+	if !strings.HasPrefix(s, "-") {
 		return false
 	}
 	parts, _ := Split(s)
+	if longFlag.MatchString(parts[0]) {
+		return false
+	}
 	for _, p := range parts {
 		if !Full(p) {
 			return false
@@ -161,6 +161,8 @@ func Unambiguous(s string) bool {
 	}
 	return true
 }
+
+var longFlag = regexp.MustCompile(`^--[a-z][a-z0-9-]*$`)
 
 // body is the ID with the leading dashes skipped: everything that identifies it,
 // and nothing a shell would read as the start of a flag.
@@ -181,7 +183,7 @@ func isBase64URL(s string) bool {
 		case c >= 'A' && c <= 'Z':
 		case c >= 'a' && c <= 'z':
 		case c >= '0' && c <= '9':
-		case c == '-' || c == '_' || c == '=':
+		case c == '-' || c == '_':
 		default:
 			return false
 		}

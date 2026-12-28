@@ -861,10 +861,14 @@ type logCall struct {
 func logCalls(t *testing.T, dirs []string) []logCall {
 	t.Helper()
 	var out []logCall
-	levels := map[string]bool{"Debug": true, "Info": true, "Warn": true, "Error": true,
-		"DebugContext": true, "InfoContext": true, "WarnContext": true, "ErrorContext": true}
-	attrs := map[string]bool{"Any": true, "Bool": true, "Duration": true, "Float64": true,
-		"Group": true, "Int": true, "Int64": true, "String": true, "Time": true, "Uint64": true}
+	levels := map[string]bool{
+		"Debug": true, "Info": true, "Warn": true, "Error": true,
+		"DebugContext": true, "InfoContext": true, "WarnContext": true, "ErrorContext": true,
+	}
+	attrs := map[string]bool{
+		"Any": true, "Bool": true, "Duration": true, "Float64": true,
+		"Group": true, "Int": true, "Int64": true, "String": true, "Time": true, "Uint64": true,
+	}
 	fset := token.NewFileSet()
 	for _, dir := range dirs {
 		err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
@@ -888,8 +892,10 @@ func logCalls(t *testing.T, dirs []string) []logCall {
 					if len(call.Args) > 0 {
 						if lit, isString := call.Args[0].(*ast.BasicLit); isString && lit.Kind == token.STRING {
 							if name, uerr := strconv.Unquote(lit.Value); uerr == nil {
-								out = append(out, logCall{file: filepath.ToSlash(p),
-									line: fset.Position(call.Pos()).Line, names: []string{name}})
+								out = append(out, logCall{
+									file: filepath.ToSlash(p),
+									line: fset.Position(call.Pos()).Line, names: []string{name},
+								})
 							}
 						}
 					}

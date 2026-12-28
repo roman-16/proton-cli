@@ -393,7 +393,8 @@ func fitsKind(c *kit.Invocation, cal calsvc.Calendar) error {
 }
 
 func defaultsPatch(c *kit.Invocation, duration string, reminders, allDay []string,
-	noRemind bool, busy string) (calsvc.DefaultsPatch, error) {
+	noRemind bool, busy string,
+) (calsvc.DefaultsPatch, error) {
 	var p calsvc.DefaultsPatch
 	if c.Changed("default-duration") {
 		d, err := units.ParseDuration(duration)

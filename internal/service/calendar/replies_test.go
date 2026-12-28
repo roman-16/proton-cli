@@ -21,8 +21,10 @@ func organized(sequence int, updated *int64) stored {
 }
 
 func janesReply(partstat string, sequence int, stamp time.Time) ical.VEvent {
-	return ical.VEvent{UID: replyUID, Sequence: sequence, DTStamp: stamp,
-		Attendees: []ical.Attendee{{Email: "Jane@Example.com", PartStat: partstat}}}
+	return ical.VEvent{
+		UID: replyUID, Sequence: sequence, DTStamp: stamp,
+		Attendees: []ical.Attendee{{Email: "Jane@Example.com", PartStat: partstat}},
+	}
 }
 
 var canonicalJane = map[string]canonicalAddr{"jane@example.com": "jane@example.com", "Jane@Example.com": "jane@example.com"}

@@ -232,7 +232,8 @@ func convUnlabelCmd() *cobra.Command {
 }
 
 func convLabelVerb(use, short string, action ui.Action,
-	apply func(*kit.Invocation, []string, string) ([]mailsvc.Refused, error)) *cobra.Command {
+	apply func(*kit.Invocation, []string, string) ([]mailsvc.Refused, error),
+) *cobra.Command {
 	var f filters
 	var label string
 	c := &cobra.Command{
@@ -303,7 +304,8 @@ func convMarkCmd() *cobra.Command {
 }
 
 func convSimpleVerb(use, short string, action ui.Action, detail string,
-	apply func(*kit.Invocation, []string, string) ([]mailsvc.Refused, error)) *cobra.Command {
+	apply func(*kit.Invocation, []string, string) ([]mailsvc.Refused, error),
+) *cobra.Command {
 	var f filters
 	c := &cobra.Command{
 		Use:   use + " [REF...]",

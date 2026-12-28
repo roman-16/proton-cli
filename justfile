@@ -35,10 +35,9 @@ golden:
 
 [doc("Fix and format everything fixable, then lint with no findings allowed")]
 lint:
-    gofmt -w .
     go mod tidy
-    nixfmt flake.nix
     just docs
+    dprint fmt
     just web
     actionlint
     goreleaser check
@@ -238,6 +237,7 @@ update:
     (cd scripts && bun update)
     (cd web && bun update)
     devbox update
+    dprint config update --yes
     just lint
     just test-fast
     nix build --no-link --print-build-logs

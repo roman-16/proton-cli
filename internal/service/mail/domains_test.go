@@ -78,8 +78,10 @@ func TestADomainCarriesEveryEntryItNeeds(t *testing.T) {
 		t.Errorf("SPF entry = %+v", got)
 	}
 	if got := entries["dkim"]; len(got) != 3 ||
-		got[2] != (dns.Record{Type: "CNAME", Host: "protonmail3._domainkey",
-			Value: "protonmail3.domainkey.k1.domains.proton.ch."}) {
+		got[2] != (dns.Record{
+			Type: "CNAME", Host: "protonmail3._domainkey",
+			Value: "protonmail3.domainkey.k1.domains.proton.ch.",
+		}) {
 		t.Errorf("DKIM entries = %+v", got)
 	}
 	if got := entries["dmarc"]; len(got) != 1 ||

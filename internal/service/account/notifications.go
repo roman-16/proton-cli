@@ -27,40 +27,70 @@ const (
 )
 
 var notifications = []Notification{
-	{Name: "announcements", field: "Announcements", bit: 1 << 0,
-		Description: "Proton important announcements", Detail: "2-4 emails per year"},
-	{Name: "business", field: "Business", bit: 1 << 4,
-		Description: "Proton for Business communications", Detail: "1-2 emails per month"},
-	{Name: "newsletter", field: "Newsletter", bit: 1 << 2,
+	{
+		Name: "announcements", field: "Announcements", bit: 1 << 0,
+		Description: "Proton important announcements", Detail: "2-4 emails per year",
+	},
+	{
+		Name: "business", field: "Business", bit: 1 << 4,
+		Description: "Proton for Business communications", Detail: "1-2 emails per month",
+	},
+	{
+		Name: "newsletter", field: "Newsletter", bit: 1 << 2,
 		Description: "Proton newsletter",
-		Detail:      "1 email per month. Get the latest privacy news and what is going on in the Proton universe."},
-	{Name: "offers", field: "Offers", bit: 1 << 5,
-		Description: "Proton offers and promotions", Detail: "1 email per quarter"},
-	{Name: "welcome", field: "Onboarding", bit: 1 << 7,
-		Description: "Proton welcome emails", Detail: "During your first month of using a Proton product"},
-	{Name: "surveys", field: "UserSurveys", bit: 1 << 8,
-		Description: "Proton user survey", Detail: "Participate in surveys to improve Proton services"},
-	{Name: "mail", field: "InboxNews", bit: newsInbox,
-		Description: "Proton Mail and Calendar product updates", Detail: "1 email per month"},
-	{Name: "drive", field: "DriveNews", bit: newsDrive,
-		Description: "Proton Drive product updates", Detail: "4-6 emails per year"},
-	{Name: "pass", field: "PassNews", bit: newsPass,
-		Description: "Proton Pass product updates", Detail: "4-6 emails per year"},
-	{Name: "wallet", field: "WalletNews", bit: 1 << 13,
-		Description: "Proton Wallet product updates", Detail: "4-6 emails per year"},
-	{Name: "vpn", field: "VpnNews", bit: newsVPN,
-		Description: "Proton VPN product updates", Detail: "4-6 emails per year"},
-	{Name: "lumo", field: "LumoNews", bit: 1 << 15,
-		Description: "Lumo product updates", Detail: "4-6 emails per year"},
-	{Name: "meet", field: "MeetNews", bit: 1 << 16,
-		Description: "Proton Meet product updates", Detail: "4-6 emails per year"},
-	{Name: "recovery-checklist", field: "AccountRecovery", bit: 1 << 17,
+		Detail:      "1 email per month. Get the latest privacy news and what is going on in the Proton universe.",
+	},
+	{
+		Name: "offers", field: "Offers", bit: 1 << 5,
+		Description: "Proton offers and promotions", Detail: "1 email per quarter",
+	},
+	{
+		Name: "welcome", field: "Onboarding", bit: 1 << 7,
+		Description: "Proton welcome emails", Detail: "During your first month of using a Proton product",
+	},
+	{
+		Name: "surveys", field: "UserSurveys", bit: 1 << 8,
+		Description: "Proton user survey", Detail: "Participate in surveys to improve Proton services",
+	},
+	{
+		Name: "mail", field: "InboxNews", bit: newsInbox,
+		Description: "Proton Mail and Calendar product updates", Detail: "1 email per month",
+	},
+	{
+		Name: "drive", field: "DriveNews", bit: newsDrive,
+		Description: "Proton Drive product updates", Detail: "4-6 emails per year",
+	},
+	{
+		Name: "pass", field: "PassNews", bit: newsPass,
+		Description: "Proton Pass product updates", Detail: "4-6 emails per year",
+	},
+	{
+		Name: "wallet", field: "WalletNews", bit: 1 << 13,
+		Description: "Proton Wallet product updates", Detail: "4-6 emails per year",
+	},
+	{
+		Name: "vpn", field: "VpnNews", bit: newsVPN,
+		Description: "Proton VPN product updates", Detail: "4-6 emails per year",
+	},
+	{
+		Name: "lumo", field: "LumoNews", bit: 1 << 15,
+		Description: "Lumo product updates", Detail: "4-6 emails per year",
+	},
+	{
+		Name: "meet", field: "MeetNews", bit: 1 << 16,
+		Description: "Proton Meet product updates", Detail: "4-6 emails per year",
+	},
+	{
+		Name: "recovery-checklist", field: "AccountRecovery", bit: 1 << 17,
 		Description: "Recovery checklist",
-		Detail:      "1-4 emails per year. Reminders to keep your recovery methods up to date."},
-	{Name: "in-app", field: "InAppNotifications", bit: 1 << 14,
+		Detail:      "1-4 emails per year. Reminders to keep your recovery methods up to date.",
+	},
+	{
+		Name: "in-app", field: "InAppNotifications", bit: 1 << 14,
 		Description: "In-app notifications",
 		Detail: "Disabling this means you won't get in-app notifications about promotions, " +
-			"new features, new Proton services, and reminders. Critical account notifications are still delivered."},
+			"new features, new Proton services, and reminders. Critical account notifications are still delivered.",
+	},
 }
 
 type News struct {

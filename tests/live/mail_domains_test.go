@@ -147,7 +147,6 @@ func TestMailSettingsDomainsCatchAll(t *testing.T) {
 	if !strings.Contains(stderr, "not an address on that domain") {
 		t.Errorf("the refusal does not say the address is on another domain: %s", truncateOutput(stderr))
 	}
-
 }
 
 // An account with no plan cannot have a custom domain, and Proton answers the

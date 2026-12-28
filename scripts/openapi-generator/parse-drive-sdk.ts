@@ -1,7 +1,9 @@
-import { Node, Project, type JSDoc, type Type } from "ts-morph";
 import * as path from "path";
-import type { Endpoint } from "./types.js";
+
+import { Node, Project, type JSDoc, type Type } from "ts-morph";
+
 import { typeToProperties } from "./extract-params.js";
+import type { Endpoint } from "./types.js";
 
 /**
  * Drive's web app calls `@protontech/drive-sdk` rather than the shared API
@@ -36,7 +38,7 @@ export function parseDriveSdk(repoDir: string): Endpoint[] {
       if (!key) continue;
 
       endpoints.push(
-        endpoint(url, method, key, declared.getType(), declared, declared.getJsDocs()[0])
+        endpoint(url, method, key, declared.getType(), declared, declared.getJsDocs()[0]),
       );
     }
   }
@@ -49,7 +51,7 @@ function endpoint(
   key: string,
   operation: Type,
   at: Node,
-  jsDoc: JSDoc | undefined
+  jsDoc: JSDoc | undefined,
 ): Endpoint {
   const query = member(member(operation, "parameters", at), "query", at);
   const body = content(member(operation, "requestBody", at), at);
@@ -100,10 +102,7 @@ function successResponse(responses: Type | undefined, at: Node): Type | undefine
   return undefined;
 }
 
-function content(
-  carrier: Type | undefined,
-  at: Node
-): { type: Type; input: string } | undefined {
+function content(carrier: Type | undefined, at: Node): { type: Type; input: string } | undefined {
   const carried = member(carrier, "content", at);
   if (!carried) return undefined;
 
@@ -135,9 +134,7 @@ function operationId(key: string): string {
   const words = route
     .split("-")
     .filter((word) => word)
-    .map((word) =>
-      word.startsWith("{") ? "By" + capitalize(unbrace(word)) : capitalize(word)
-    );
+    .map((word) => (word.startsWith("{") ? "By" + capitalize(unbrace(word)) : capitalize(word)));
   return method + words.join("");
 }
 

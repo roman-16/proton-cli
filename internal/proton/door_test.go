@@ -30,8 +30,10 @@ func TestARequestGoesThroughTheDoorItNames(t *testing.T) {
 		{base: "https://calendar.proton.me/api", door: MeetDoor, want: "https://meet.proton.me/api"},
 		{base: "http://localhost:8080", door: AccountDoor, want: "http://localhost:8080"},
 		{base: "https://192.0.2.10/api", door: MeetDoor, want: "https://192.0.2.10/api"},
-		{base: "https://ec2-1-2-3-4.compute.amazonaws.com/api", door: AccountDoor,
-			want: "https://ec2-1-2-3-4.compute.amazonaws.com/api"},
+		{
+			base: "https://ec2-1-2-3-4.compute.amazonaws.com/api", door: AccountDoor,
+			want: "https://ec2-1-2-3-4.compute.amazonaws.com/api",
+		},
 	} {
 		c := New(Options{BaseURL: tc.base, Logger: slog.New(slog.DiscardHandler)})
 		if got := c.doorFor(Request{Door: tc.door}); got != tc.want {

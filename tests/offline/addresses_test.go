@@ -13,14 +13,22 @@ func TestAnAddressIsJudgedBeforeTheNetwork(t *testing.T) {
 		args  []string
 		hints string
 	}{
-		{[]string{"calendar", "busy-times", "list", "jane"},
-			"proton calendar busy-times list jane.roe@example.com"},
-		{[]string{"calendar", "busy-times", "list", "jane.roe@example.com", "Jane <jane@example.com>"},
-			"proton calendar busy-times list jane.roe@example.com"},
-		{[]string{"calendar", "settings", "calendars", "share", "add", "Work", "jane"},
-			"proton calendar settings calendars share add Work jane@proton.me"},
-		{[]string{"account", "settings", "recovery-contacts", "add", "jane"},
-			"proton account settings recovery-contacts add alex.roe@proton.me"},
+		{
+			[]string{"calendar", "busy-times", "list", "jane"},
+			"proton calendar busy-times list jane.roe@example.com",
+		},
+		{
+			[]string{"calendar", "busy-times", "list", "jane.roe@example.com", "Jane <jane@example.com>"},
+			"proton calendar busy-times list jane.roe@example.com",
+		},
+		{
+			[]string{"calendar", "settings", "calendars", "share", "add", "Work", "jane"},
+			"proton calendar settings calendars share add Work jane@proton.me",
+		},
+		{
+			[]string{"account", "settings", "recovery-contacts", "add", "jane"},
+			"proton account settings recovery-contacts add alex.roe@proton.me",
+		},
 	} {
 		refuses(t, 1, tc.args, "is not an email address.", tc.hints)
 	}

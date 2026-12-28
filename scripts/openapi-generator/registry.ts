@@ -1,4 +1,5 @@
 import { type SourceFile } from "ts-morph";
+
 import type { EnumInfo } from "./types.js";
 
 export const ENUM_MAP = new Map<string, EnumInfo>();

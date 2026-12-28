@@ -75,8 +75,10 @@ func TestUpdatingADomainWithNothingToChangeIsRefused(t *testing.T) {
 func TestADomainsDisplayNameIsSetOrClearedButNotBoth(t *testing.T) {
 	refuses(t, 1, []string{"pass", "settings", "domains", "update", "example.com", "--display-name", ""},
 		"--display-name needs a name", "--clear-display-name")
-	refuses(t, 1, []string{"pass", "settings", "domains", "update", "example.com",
-		"--display-name", "Jane", "--clear-display-name"}, "contradict")
+	refuses(t, 1, []string{
+		"pass", "settings", "domains", "update", "example.com",
+		"--display-name", "Jane", "--clear-display-name",
+	}, "contradict")
 }
 
 func TestAnAccessTokenIsDescribedWholeBeforeItIsMade(t *testing.T) {
@@ -125,20 +127,34 @@ func TestFlagsThatContradictAreRefusedInOneSentence(t *testing.T) {
 	}{
 		{[]string{"mail", "messages", "list", "--read", "--unread"}, "--read and --unread"},
 		{[]string{"mail", "conversations", "trash", "--unread", "--read"}, "--read and --unread"},
-		{[]string{"drive", "items", "list", "--computer", "Laptop", "--shared", "Photos"},
-			"--computer and --shared"},
-		{[]string{"mail", "settings", "filters", "create", "--name", "Receipts",
-			"--if", "subject contains receipt", "--sieve", "-"}, "--if and --sieve"},
-		{[]string{"mail", "settings", "addresses", "update", "me@proton.me",
-			"--signature", "Best, Jane", "--clear-signature"}, "--signature and --clear-signature"},
-		{[]string{"calendar", "events", "update", "some-event", "--remind", "15m", "--no-remind"},
-			"--remind and --no-remind"},
-		{[]string{"calendar", "events", "update", "--meet", "--no-meet", "some-event"},
-			"--meet and --no-meet"},
-		{[]string{"calendar", "settings", "calendars", "update", "Work", "--remind", "15m", "--no-remind"},
-			"--remind and --no-remind"},
-		{[]string{"calendar", "settings", "calendars", "update", "Work", "--remind-all-day", "1d", "--no-remind"},
-			"--remind-all-day and --no-remind"},
+		{
+			[]string{"drive", "items", "list", "--computer", "Laptop", "--shared", "Photos"},
+			"--computer and --shared",
+		},
+		{[]string{
+			"mail", "settings", "filters", "create", "--name", "Receipts",
+			"--if", "subject contains receipt", "--sieve", "-",
+		}, "--if and --sieve"},
+		{[]string{
+			"mail", "settings", "addresses", "update", "me@proton.me",
+			"--signature", "Best, Jane", "--clear-signature",
+		}, "--signature and --clear-signature"},
+		{
+			[]string{"calendar", "events", "update", "some-event", "--remind", "15m", "--no-remind"},
+			"--remind and --no-remind",
+		},
+		{
+			[]string{"calendar", "events", "update", "--meet", "--no-meet", "some-event"},
+			"--meet and --no-meet",
+		},
+		{
+			[]string{"calendar", "settings", "calendars", "update", "Work", "--remind", "15m", "--no-remind"},
+			"--remind and --no-remind",
+		},
+		{
+			[]string{"calendar", "settings", "calendars", "update", "Work", "--remind-all-day", "1d", "--no-remind"},
+			"--remind-all-day and --no-remind",
+		},
 	} {
 		refuses(t, 1, tt.args, tt.phrase+" contradict each other.")
 	}
@@ -188,10 +204,14 @@ func TestAnAutoReplyScheduleThatContradictsItselfIsRefused(t *testing.T) {
 	}{
 		{[]string{"--repeat", "permanent", "--start", "09:00", "--body", "x"}, []string{"takes no --start"}},
 		{[]string{"--repeat", "daily", "--start", "09:00", "--end", "17:00", "--body", "x"}, []string{"needs --days"}},
-		{[]string{"--repeat", "weekly", "--start", "mon:09:00", "--end", "fri:17:00", "--days", "mon", "--body", "x"},
-			[]string{"--days applies to --repeat daily"}},
-		{[]string{"--repeat", "hourly", "--body", "x"},
-			[]string{"--repeat accepts: fixed, daily, weekly, monthly, permanent"}},
+		{
+			[]string{"--repeat", "weekly", "--start", "mon:09:00", "--end", "fri:17:00", "--days", "mon", "--body", "x"},
+			[]string{"--days applies to --repeat daily"},
+		},
+		{
+			[]string{"--repeat", "hourly", "--body", "x"},
+			[]string{"--repeat accepts: fixed, daily, weekly, monthly, permanent"},
+		},
 		{[]string{"--repeat", "permanent"}, []string{"A message is required"}},
 	} {
 		refuses(t, 1, append([]string{"mail", "settings", "autoreply", "set"}, tt.args...), tt.phrases...)
@@ -237,8 +257,10 @@ func TestALinkThatIsNotADriveLinkIsRefused(t *testing.T) {
 }
 
 func TestOpeningALinkIsNotRefusedForWantOfAnAccount(t *testing.T) {
-	args := []string{"drive", "items", "list", "/",
-		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL"}
+	args := []string{
+		"drive", "items", "list", "/",
+		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL",
+	}
 	stderr, exited := runBriefly(t, args...)
 	if strings.Contains(stderr, "not signed in") {
 		t.Errorf("opening a public link asked for an account\nstderr: %s", truncate(stderr))
@@ -253,8 +275,10 @@ func TestUploadingIntoALinkIsNotRefusedForWantOfAnAccount(t *testing.T) {
 	if err := os.WriteFile(src, []byte("the bytes"), 0o600); err != nil {
 		t.Fatalf("write the file to upload: %v", err)
 	}
-	args := []string{"drive", "items", "upload", src, "/",
-		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL"}
+	args := []string{
+		"drive", "items", "upload", src, "/",
+		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL",
+	}
 	stderr, exited := runBriefly(t, args...)
 	if strings.Contains(stderr, "not signed in") {
 		t.Errorf("uploading into a public link asked for an account\nstderr: %s", truncate(stderr))
@@ -269,20 +293,26 @@ func TestANewRevisionInALinkIsRefused(t *testing.T) {
 	if err := os.WriteFile(src, []byte("the bytes"), 0o600); err != nil {
 		t.Fatalf("write the file to upload: %v", err)
 	}
-	refuses(t, 1, []string{"drive", "items", "upload", src, "/", "--if-exists", "replace",
-		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL"},
+	refuses(t, 1, []string{
+		"drive", "items", "upload", src, "/", "--if-exists", "replace",
+		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL",
+	},
 		"cannot take a new revision", "--if-exists rename")
 }
 
 func TestNamingTwoDriveTreesAtOnceIsRefused(t *testing.T) {
-	refuses(t, 1, []string{"drive", "items", "list", "/", "--shared", "Project",
-		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL"},
+	refuses(t, 1, []string{
+		"drive", "items", "list", "/", "--shared", "Project",
+		"--link", "https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL",
+	},
 		"--shared and --link contradict each other.")
 }
 
 func TestALinkPasswordIsNotAFlagValue(t *testing.T) {
-	refuses(t, 1, []string{"drive", "items", "list", "/", "--link",
-		"https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL", "--link-password", "hunter2"},
+	refuses(t, 1, []string{
+		"drive", "items", "list", "/", "--link",
+		"https://drive.proton.me/urls/7X2K9M3N1P#kQ81mDx4T9wL", "--link-password", "hunter2",
+	},
 		"Unknown flag: --link-password")
 }
 

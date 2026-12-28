@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.11.0] - 2026-12-28
+
+### Fixed
+
+- Signing in with a security key, or registering another, failed on Linux and macOS when the key accepts fewer credentials at once than the account has keys.
+- IDs that begin with `--` were read as flags.
+
 ## [5.10.1] - 2026-12-20
 
 ### Fixed

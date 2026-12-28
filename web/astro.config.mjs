@@ -55,7 +55,8 @@ export default defineConfig({
         { attrs: { content: "630", property: "og:image:height" }, tag: "meta" },
         {
           attrs: {
-            content: "proton-cli, your CLI for Proton Mail, Drive, Calendar, Pass, Meet and Contacts",
+            content:
+              "proton-cli, your CLI for Proton Mail, Drive, Calendar, Pass, Meet and Contacts",
             property: "og:image:alt",
           },
           tag: "meta",

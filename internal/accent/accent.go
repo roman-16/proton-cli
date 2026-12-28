@@ -24,13 +24,26 @@ type Color struct {
 // Palette is Proton's fixed accent palette, in the order its own clients offer
 // it, mirroring ACCENT_COLORS in WebClients (packages/shared/lib/colors.ts).
 var Palette = []Color{
-	{"purple", "#8080FF"}, {"pink", "#DB60D6"}, {"strawberry", "#EC3E7C"},
-	{"carrot", "#F78400"}, {"sahara", "#936D58"}, {"enzian", "#5252CC"},
-	{"plum", "#A839A4"}, {"cerise", "#BA1E55"}, {"copper", "#C44800"},
-	{"soil", "#54473F"}, {"slateblue", "#415DF0"}, {"pacific", "#179FD9"},
-	{"reef", "#1DA583"}, {"fern", "#3CBB3A"}, {"olive", "#B4A40E"},
-	{"cobalt", "#273EB2"}, {"ocean", "#0A77A6"}, {"pine", "#0F735A"},
-	{"forest", "#258723"}, {"pickle", "#807304"},
+	{"purple", "#8080FF"},
+	{"pink", "#DB60D6"},
+	{"strawberry", "#EC3E7C"},
+	{"carrot", "#F78400"},
+	{"sahara", "#936D58"},
+	{"enzian", "#5252CC"},
+	{"plum", "#A839A4"},
+	{"cerise", "#BA1E55"},
+	{"copper", "#C44800"},
+	{"soil", "#54473F"},
+	{"slateblue", "#415DF0"},
+	{"pacific", "#179FD9"},
+	{"reef", "#1DA583"},
+	{"fern", "#3CBB3A"},
+	{"olive", "#B4A40E"},
+	{"cobalt", "#273EB2"},
+	{"ocean", "#0A77A6"},
+	{"pine", "#0F735A"},
+	{"forest", "#258723"},
+	{"pickle", "#807304"},
 }
 
 // Default is the purple Proton offers first, used wherever a colour is optional.

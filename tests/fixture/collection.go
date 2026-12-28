@@ -77,8 +77,10 @@ func Free(work string) []Collection {
 		Pins: []Pin{{
 			ID:     "Archive newsletters",
 			Fields: map[string]string{"status": "0"},
-			Create: []string{"mail", "settings", "filters", "create", "--name", "Archive newsletters", "--disabled",
-				"--sieve", `require ["fileinto"]; if header :contains "Subject" "newsletter" { fileinto "Archive"; }`},
+			Create: []string{
+				"mail", "settings", "filters", "create", "--name", "Archive newsletters", "--disabled",
+				"--sieve", `require ["fileinto"]; if header :contains "Subject" "newsletter" { fileinto "Archive"; }`,
+			},
 		}},
 	}, {
 		What:   "contact",
@@ -89,8 +91,10 @@ func Free(work string) []Collection {
 		Pins: []Pin{{
 			ID:     "Anna Berger",
 			Fields: map[string]string{"email": "anna@example.org"},
-			Create: []string{"contacts", "create", "--name", "Anna Berger", "--email", "anna@example.org",
-				"--phone", "+43 1 234567", "--organization", "Berger & Co"},
+			Create: []string{
+				"contacts", "create", "--name", "Anna Berger", "--email", "anna@example.org",
+				"--phone", "+43 1 234567", "--organization", "Berger & Co",
+			},
 		}},
 	}, {
 		What:   "vault",
@@ -111,25 +115,33 @@ func Free(work string) []Collection {
 		Pins: []Pin{{
 			ID:     "GitHub",
 			Fields: map[string]string{"type": "login"},
-			Create: []string{"pass", "items", "create", "--vault", "Personal", "--name", "GitHub",
-				"--username", "roman", "--url", "github.com"},
+			Create: []string{
+				"pass", "items", "create", "--vault", "Personal", "--name", "GitHub",
+				"--username", "roman", "--url", "github.com",
+			},
 			Secrets: map[string]string{"password": "correct-horse-battery"},
 		}, {
 			ID:     "Home Wi-Fi",
 			Fields: map[string]string{"type": "wifi"},
-			Create: []string{"pass", "items", "create", "--vault", "Personal", "--type", "wifi",
-				"--name", "Home Wi-Fi", "--ssid", "Fritzbox", "--security", "WPA2"},
+			Create: []string{
+				"pass", "items", "create", "--vault", "Personal", "--type", "wifi",
+				"--name", "Home Wi-Fi", "--ssid", "Fritzbox", "--security", "WPA2",
+			},
 			Secrets: map[string]string{"password": "hunter2hunter2"},
 		}, {
 			ID:     "Door codes",
 			Fields: map[string]string{"type": "note"},
-			Create: []string{"pass", "items", "create", "--vault", "Personal", "--type", "note",
-				"--name", "Door codes", "--note", "Front door: 1234"},
+			Create: []string{
+				"pass", "items", "create", "--vault", "Personal", "--type", "note",
+				"--name", "Door codes", "--note", "Front door: 1234",
+			},
 		}, {
 			ID:     "Travel card",
 			Fields: map[string]string{"type": "credit-card"},
-			Create: []string{"pass", "items", "create", "--vault", "Personal", "--type", "credit-card",
-				"--name", "Travel card", "--holder", "Anna Berger", "--expiry", "2030-12"},
+			Create: []string{
+				"pass", "items", "create", "--vault", "Personal", "--type", "credit-card",
+				"--name", "Travel card", "--holder", "Anna Berger", "--expiry", "2030-12",
+			},
 			Secrets: map[string]string{"cvv": "123", "number": "4111111111111111"},
 		}, {
 			// An alias, because making one is what Proton meters hardest here -
@@ -138,8 +150,10 @@ func Free(work string) []Collection {
 			// Its address is Proton's to choose, so the name is what finds it.
 			ID:     AliasName,
 			Fields: map[string]string{"type": "alias"},
-			Create: []string{"pass", "aliases", "create", "--vault", "Personal",
-				"--name", AliasName, "--prefix", "newsletters"},
+			Create: []string{
+				"pass", "aliases", "create", "--vault", "Personal",
+				"--name", AliasName, "--prefix", "newsletters",
+			},
 		}},
 	}, {
 		What:   "drive",
@@ -194,14 +208,18 @@ func Free(work string) []Collection {
 		EndKey: "end",
 		Pins: []Pin{{
 			ID: "Dentist",
-			Create: []string{"calendar", "events", "create", "--title", "Dentist",
+			Create: []string{
+				"calendar", "events", "create", "--title", "Dentist",
 				"--start", InDays(3) + "T10:00", "--duration", "1h",
-				"--location", "Vienna", "--description", "Six-month check-up"},
+				"--location", "Vienna", "--description", "Six-month check-up",
+			},
 		}, {
 			ID: "Standup",
-			Create: []string{"calendar", "events", "create", "--title", "Standup",
+			Create: []string{
+				"calendar", "events", "create", "--title", "Standup",
 				"--start", InDays(3) + "T09:00", "--duration", "15m",
-				"--rrule", "FREQ=WEEKLY;COUNT=5", "--remind", "15m"},
+				"--rrule", "FREQ=WEEKLY;COUNT=5", "--remind", "15m",
+			},
 		}},
 	}}
 }
@@ -247,8 +265,10 @@ func Paid(home string) []Collection {
 			// An address with no key of its own carries no mail, so one that is
 			// there and unfinished is reported rather than forwarded from.
 			Fields: map[string]string{"has_keys": "true"},
-			Create: []string{"mail", "settings", "addresses", "create",
-				ForwarderAddress(home), "--display-name", PaidForwarder},
+			Create: []string{
+				"mail", "settings", "addresses", "create",
+				ForwarderAddress(home), "--display-name", PaidForwarder,
+			},
 		}},
 	}}
 }

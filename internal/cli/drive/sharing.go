@@ -34,18 +34,24 @@ type shared struct {
 }
 
 func filesShared() shared {
-	return shared{noun: "a file or folder", arg: "PATH", label: "Path",
-		address: func() addressing { return &inTree{} }}
+	return shared{
+		noun: "a file or folder", arg: "PATH", label: "Path",
+		address: func() addressing { return &inTree{} },
+	}
 }
 
 func albumsShared() shared {
-	return shared{noun: "an album", arg: "REF", label: "Name",
-		address: func() addressing { return anAlbum{} }}
+	return shared{
+		noun: "an album", arg: "REF", label: "Name",
+		address: func() addressing { return anAlbum{} },
+	}
 }
 
 func photosShared() shared {
-	return shared{noun: "a photo", arg: "REF", label: "ID",
-		address: func() addressing { return aPhoto{notAPhoto: "%q is an album, not a photo."} }}
+	return shared{
+		noun: "a photo", arg: "REF", label: "ID",
+		address: func() addressing { return aPhoto{notAPhoto: "%q is an album, not a photo."} },
+	}
 }
 
 func shareCmd(s shared) *cobra.Command {
