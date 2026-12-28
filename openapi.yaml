@@ -162,7 +162,7 @@ components:
   # FlagAction: 0=MARK_OBSOLETE, 1=MARK_NOT_OBSOLETE, 2=MARK_COMPROMISED, 3=MARK_NOT_COMPROMISED, 4=DISABLE_ENCRYPTION, 5=ENABLE_ENCRYPTION, 6=DISABLE_EXPECT_SIGNED, 7=ENABLE_EXPECT_SIGNED
   # FOLDER_COLOR: 0=DISABLED, 1=ENABLED
   # FONT_SIZES: 7.5pt='10px', 9pt='12px', 10.5pt='14px', 12pt='16px', 13.5pt='18px', 15pt='20px', 16.5pt='22px', 18pt='24px', 19.5pt='26px'
-  # ForkSearchParameters: app=App, state=State, sk=Base64Key, v=Version, u=LocalID, t=ForkType, p=Persistent, tr=Trusted, prompt=Prompt, independent=Independent, pt=PayloadType, source=Source, selector=Selector, pv=PayloadVersion, promptType=PromptType, promptBypass=PromptBypass, plan=Plan, partnerId=PartnerId, uru=UnauthenticatedReturnUrl, token=Token, forkChallenge=ForkChallenge, clientId=ChildClientID
+  # ForkSearchParameters: app=App, state=State, sk=Base64Key, v=Version, u=LocalID, t=ForkType, p=Persistent, tr=Trusted, prompt=Prompt, independent=Independent, pt=PayloadType, source=Source, selector=Selector, pv=PayloadVersion, promptType=PromptType, promptBypass=PromptBypass, plan=Plan, cycle=Cycle, partnerId=PartnerId, uru=UnauthenticatedReturnUrl, token=Token, forkChallenge=ForkChallenge, clientId=ChildClientID
   # ForkType: 1=SWITCH, 2=SIGNUP, 3=LOGIN
   # ForwardingState: 0=Pending, 1=Active, 2=Outdated, 3=Paused, 4=Rejected
   # ForwardingType: 0=InternalUnencrypted, 1=InternalEncrypted, 2=ExternalUnencrypted, 3=ExternalEncrypted
@@ -393,7 +393,7 @@ components:
   # TelemetryMailListEvents: clicks_mail_actions=clicksMailListActions
   # TelemetryMailLumoEvents: assistant_opened=assistant_opened, prompt_sent=prompt_sent, chain_end=chain_end, tool_end=tool_end, confirm_answered=confirm_answered, debug_report_opened=debug_report_opened, assistant_disabled=assistant_disabled
   # TelemetryMailNewsletterSubscriptions: newsletters_view_visit=newsletters_view_visit, newsletter_action=newsletter_action, newsletter_messages_action=newsletter_messages_action, newsletters_list_sorting=newsletters_list_sorting, newsletters_list_pagination=newsletters_list_pagination
-  # TelemetryMailOnboardingEvents: step_load=stepLoad, step_completed=stepCompleted, step_interacted=stepInteracted, step_failed=stepFailed, flow_finished=flowFinished, flow_dismissed=flowDismissed
+  # TelemetryMailOnboardingEvents: flow_shown=flowShown, step_load=stepLoad, step_completed=stepCompleted, step_interacted=stepInteracted, step_failed=stepFailed, flow_finished=flowFinished, flow_dismissed=flowDismissed
   # TelemetryMailOneTimeCodeEvents: code_found=code_found, code_not_found=code_not_found, code_copied=code_copied, setting_toggled=setting_toggled
   # TelemetryMailPagingControlsEvents: move_to_previous_page=move_to_previous_page, move_to_next_page=move_to_next_page, clicked_load_more_search_results=clicked_load_more_search_results, move_to_custom_page=move_to_custom_page
   # TelemetryMailPostSignupZeroNinetyNineEvents: automatic_modal_open=automaticModalOpen, click_top_navbar=clickTopNavbar, click_upsell_button=clickUpsellButton, close_offer=closeOffer, click_hide_offer=clickHideOffer, user_subscribed=userSubscribed
@@ -20090,6 +20090,19 @@ paths:
           required: true
           schema:
             type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /importer/v1/mail/trial/eligibility:
+    get:
+      tags: [Importer]
+      summary: Get Mail Import Trial Eligibility
+      operationId: getMailImportTrialEligibility
+      description: Whether to offer the mail import trial before the user connects a mailbox (free user, no past trial...).
       responses:
         "200":
           description: Success
