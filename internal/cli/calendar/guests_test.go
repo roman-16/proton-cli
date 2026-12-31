@@ -52,7 +52,10 @@ const everything = 1 << 10
 
 func newAccount(t *testing.T) *account {
 	t.Helper()
+	vienna, err := time.LoadLocation("Europe/Vienna")
+	fatal(t, err)
 	saved := time.Local
+	time.Local = vienna
 	t.Cleanup(func() { time.Local = saved })
 	key, err := pgphelper.GenerateKey("me", "me@proton.me")
 	fatal(t, err)
