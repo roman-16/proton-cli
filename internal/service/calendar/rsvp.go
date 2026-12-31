@@ -97,17 +97,22 @@ func findSelfAttendee(tokenToEmail map[string]string, attendees []rawAttendee) (
 	return "", "", false
 }
 
-type Reply struct {
-	ICS        string
-	Recipients []string
-	Subject    string
-	Body       string
-}
-
 type RespondResult struct {
 	Title  string
 	Status string
-	Reply  *Reply
+	Reply  *Mail
+}
+
+func (s *Service) Organizer(ctx context.Context, calendarID, eventID string) (email string, outside bool, err error) {
+	ck, err := s.unlockCalendar(ctx, calendarID)
+	if err != nil {
+		return "", false, err
+	}
+	e, err := s.storedEvent(ctx, ck, calendarID, eventID)
+	if err != nil || e.readErr != nil || e.raw.IsOrganizer == 1 {
+		return "", false, err
+	}
+	return e.model.Organizer, e.model.Organizer != "" && e.raw.IsProtonProtonInvite != 1, nil
 }
 
 func (s *Service) EventRespond(ctx context.Context, calendarID, eventID, reply string) (*RespondResult, error) {
@@ -162,11 +167,13 @@ func (s *Service) EventRespond(ctx context.Context, calendarID, eventID, reply s
 	}
 	res.Title = e.model.Summary
 	if organizer := e.model.Organizer; organizer != "" && !strings.EqualFold(organizer, selfEmail) {
-		res.Reply = &Reply{
+		res.Reply = &Mail{
+			From:       selfEmail,
 			ICS:        e.model.ReplyDocument(selfEmail, a.partstat, ev.IsProtonProtonInvite == 1),
 			Recipients: []string{organizer},
 			Subject:    replySubject(e.model.Start),
 			Body:       replyBody(selfEmail, a, e.model.Summary),
+			Method:     "REPLY",
 		}
 	}
 	return res, nil

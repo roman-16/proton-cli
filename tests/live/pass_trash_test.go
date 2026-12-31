@@ -42,3 +42,22 @@ func TestPassTrashOfAHiddenVault(t *testing.T) {
 		t.Error("what was restored is not back in its vault")
 	}
 }
+
+func TestPassTrashRestoreFindsAnItemByItsName(t *testing.T) {
+	lane(t)
+	name := testID() + "-restored-by-name"
+	active := createItem(t, "--type", "note", "--name", name)
+	cleanupRun(t, "Delete item: proton pass items delete -- "+active, "pass", "items", "delete", "--", active)
+
+	_, stderr, code := run(t, "pass", "trash", "restore", "--", name)
+	if code != 3 {
+		t.Errorf("restoring what is not in the trash exited %d, want 3", code)
+	}
+	assertContains(t, stderr, "No item in the trash matching")
+
+	runOK(t, "pass", "items", "trash", "--", active)
+	runOK(t, "pass", "trash", "restore", "--", name)
+	if !itemListed(t, name, "pass", "items", "list", "--limit", "0") {
+		t.Error("what was restored by its name is not among the items")
+	}
+}

@@ -210,11 +210,12 @@ func TestPassItemsListByRisk(t *testing.T) {
 	if err := os.WriteFile(shared, []byte("proton-cli-test-Shared-8!"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	made := map[string]bool{}
 	for _, name := range []string{testID() + "-risk-a", testID() + "-risk-b"} {
-		runOK(t, "pass", "items", "create", "--type", "login", "--name", name,
-			"--secret-file", "password="+shared, "--url", "https://github.com")
-		cleanupRun(t, "Delete: proton pass items delete "+name,
-			"pass", "items", "delete", name)
+		ref := assertBarePairRef(t, runOK(t, "pass", "items", "create", "--type", "login", "--name", name,
+			"--secret-file", "password="+shared, "--url", "https://github.com"), "pass items create")
+		cleanupRun(t, "Delete: proton pass items delete -- "+ref, "pass", "items", "delete", "--", ref)
+		made[ref] = true
 	}
 
 	for _, risk := range []string{"compromised", "missing-2fa", "reused", "weak"} {
@@ -237,7 +238,7 @@ func TestPassItemsListByRisk(t *testing.T) {
 		var found int
 		for _, row := range runJSONArray(t, "pass", "items", "list", "--risk", risk) {
 			m, _ := row.(map[string]interface{})
-			if name, _ := m["name"].(string); strings.Contains(name, "-risk-") {
+			if ref, _ := m["id"].(string); made[ref] {
 				found++
 			}
 		}
@@ -249,7 +250,7 @@ func TestPassItemsListByRisk(t *testing.T) {
 	groups := map[float64]int{}
 	for _, row := range runJSONArray(t, "pass", "items", "list", "--risk", "reused") {
 		m, _ := row.(map[string]interface{})
-		if name, _ := m["name"].(string); strings.Contains(name, "-risk-") {
+		if ref, _ := m["id"].(string); made[ref] {
 			n, _ := m["reuse_group"].(float64)
 			groups[n]++
 		}
@@ -540,9 +541,6 @@ func TestPassItemsShowWhenTheyWereLastUsed(t *testing.T) {
 	}
 }
 
-// Pass stores the secret, not the code, so the code is worked out here. The
-// arithmetic is checked against RFC 6238's own vectors in internal/otp; this
-// checks it reaches a stored item.
 func TestPassItemTOTPCode(t *testing.T) {
 	lane(t)
 	name := testID() + "-totp"
@@ -646,14 +644,6 @@ func TestPassItemFieldsCarryTheirSection(t *testing.T) {
 	}
 }
 
-// A backup is only a backup if it can be read back, so the archive this writes
-// is the one it reads. The format is Proton Pass's own, which is what lets the
-// app open it too.
-//
-// An export holds the whole account and reading it back adds all of it, so this
-// test creates a copy of every item there is. What it cleans up is therefore
-// everything that was not there before it ran, not just the item it made: taking
-// only its own would leave the account doubled, and doubled again next run.
 func TestPassExportAndImportRoundTrip(t *testing.T) {
 	alone(t)
 	name := testID() + "-backup"
@@ -880,7 +870,6 @@ func exportedItem(t *testing.T, body []byte, vault, name string) map[string]inte
 	return nil
 }
 
-// The spreadsheet is Proton Pass's own columns, so what this writes it reads.
 func TestPassExportCSVRoundTrip(t *testing.T) {
 	inLane(t, passVaultsLane)
 	name := testID() + "-csv"
@@ -994,7 +983,6 @@ func TestPassImportFromBitwarden(t *testing.T) {
 	}
 }
 
-// A browser's export has no folders in it, and --vault says where it goes.
 func TestPassImportChromeIntoVault(t *testing.T) {
 	inLane(t, passVaultsLane)
 	name := testID() + "-chrome"
@@ -1013,8 +1001,6 @@ func TestPassImportChromeIntoVault(t *testing.T) {
 		t.Errorf("the login came back as %v", row)
 	}
 
-	// Without --manager the file is not one Proton Pass wrote, and the refusal
-	// names the flag that would read it.
 	_, stderr, code := run(t, "pass", "import", export)
 	if code == 0 {
 		t.Error("a Chrome export was read as a Proton Pass one")
@@ -1031,11 +1017,7 @@ func importVault(t *testing.T) string {
 	return name
 }
 
-// itemInVault is one item of a vault, by name, once Pass is listing it.
-//
-// An import returns when Proton has taken the items, which is a moment before a
-// listing of that vault has them - so reading one back is a race that waiting
-// settles and retrying the whole test would not.
+// An import returns a moment before a listing of its vault has the items.
 func itemInVault(t *testing.T, vault, name string) map[string]interface{} {
 	t.Helper()
 	var found map[string]interface{}
@@ -1054,14 +1036,7 @@ func itemInVault(t *testing.T, vault, name string) map[string]interface{} {
 	return found
 }
 
-// createItem makes an item and does not return until Proton will answer about
-// it.
-//
-// Pass takes a write before every reader of it agrees the thing is there, so a
-// test that creates an item and immediately updates, moves or reads it is racing
-// a propagation it has no part in - and loses with a 422 saying the item does
-// not exist. Waiting here rather than in each test is what keeps that race out
-// of all of them.
+// Pass takes a write before every reader of it agrees the thing is there.
 func createItem(t *testing.T, args ...string) string {
 	t.Helper()
 	ref, _ := createItemReported(t, args...)

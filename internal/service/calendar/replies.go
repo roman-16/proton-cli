@@ -28,18 +28,18 @@ type ReplyVerdict struct {
 	Note  string
 }
 
-func (s *Service) ReadReply(ctx context.Context, doc, sender string, sent time.Time) (ReplyVerdict, error) {
+func EmailedReply(doc string) (*ical.VEvent, error) {
 	if ical.Method(doc) != "REPLY" {
-		return ReplyVerdict{}, nil
+		return nil, nil
 	}
 	events, err := ical.ParseCalendar(doc)
-	if err != nil || len(events) == 0 {
-		return ReplyVerdict{}, err
+	if err != nil || len(events) == 0 || events[0].ProtonReply() {
+		return nil, err
 	}
-	reply := events[0]
-	if reply.ProtonReply() {
-		return ReplyVerdict{}, nil
-	}
+	return &events[0], nil
+}
+
+func (s *Service) JudgeReply(ctx context.Context, reply ical.VEvent, sender string, sent time.Time) (ReplyVerdict, error) {
 	if reply.IsOverride() {
 		return ReplyVerdict{Note: fmt.Sprintf("%s answered one occurrence of an event; an answer to one occurrence is not recorded.", sender)}, nil
 	}

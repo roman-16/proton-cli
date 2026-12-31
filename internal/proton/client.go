@@ -27,7 +27,9 @@ const (
 	DefaultAppVersion = "Other"
 	DefaultUserAgent  = "proton-cli/dev"
 
-	maxRetryAfter = 30 * time.Second
+	maxRetryAfter     = 30 * time.Second
+	longestAsked      = 7 * 24 * time.Hour
+	rateLimitPatience = 2 * time.Minute
 
 	sessionRenewals = 3
 
@@ -381,6 +383,21 @@ func (r *Response) retryAfter() string {
 	return r.Header.Get("Retry-After")
 }
 
+func (r *Response) asksFor(now time.Time) (time.Duration, bool) {
+	if r == nil || r.Status != http.StatusTooManyRequests {
+		return 0, false
+	}
+	return RetryAfter(r.retryAfter(), now, longestAsked)
+}
+
+func (r *Response) refusal() (*HumanVerificationError, *APIError) {
+	hvErr, apiErr := classifyErrorBody(r.Status, r.Body)
+	if apiErr != nil {
+		apiErr.Wait, _ = r.asksFor(time.Now())
+	}
+	return hvErr, apiErr
+}
+
 func (c *Client) Do(ctx context.Context, req Request) (*Response, error) {
 	resp, err := c.do(ctx, req)
 	return resp, unconfirmed(req, err)
@@ -409,7 +426,7 @@ func (c *Client) do(ctx context.Context, req Request) (*Response, error) {
 		return c.elevateAndRetry(ctx, req, resp)
 	}
 
-	hvErr, apiErr := classifyErrorBody(resp.Status, resp.Body)
+	hvErr, apiErr := resp.refusal()
 	if hvErr != nil {
 		if req.HVToken != "" {
 			hvErr.Refused = true
@@ -509,16 +526,27 @@ func (c *Client) attempt(ctx context.Context, req Request) (*Response, error) {
 
 func (c *Client) retrying(ctx context.Context, req Request, once func() (*Response, error)) (*Response, error) {
 	started := time.Now()
+	waited := time.Duration(0)
 	for attempt := 1; ; attempt++ {
 		resp, err := once()
 		if resp == nil && err == nil {
 			return nil, nil
 		}
 		pause, again := worthWaiting(req, resp, err)
-		if !again || pause.over(attempt, time.Since(started)) {
+		asked, told := resp.asksFor(c.Now())
+		if !again || (!told && pause.over(attempt, time.Since(started))) {
 			return resp, err
 		}
 		delay := retryDelay(resp.retryAfter(), c.Now(), attempt)
+		if told {
+			delay = max(asked, retryDelay("", c.Now(), attempt))
+			if !withinPatience(waited, delay) {
+				c.log.Debug("api rate limit outlasts the run", "method", req.Method, "path", req.Path,
+					"status", resp.Status, "code", errorCode(resp.Body), "wait_ms", asked.Milliseconds(), "attempt", attempt)
+				return resp, err
+			}
+		}
+		waited += delay
 		switch {
 		case err != nil:
 			c.log.Warn(waiting(pause.reason, delay), "method", req.Method, "path", req.Path,
@@ -538,6 +566,8 @@ func (c *Client) retrying(ctx context.Context, req Request, once func() (*Respon
 		}
 	}
 }
+
+func withinPatience(waited, next time.Duration) bool { return waited+next <= rateLimitPatience }
 
 type pause struct {
 	reason string
@@ -575,7 +605,14 @@ func worthWaiting(req Request, resp *Response, err error) (pause, bool) {
 }
 
 func waiting(reason string, d time.Duration) string {
-	return fmt.Sprintf("%s; trying again in %s.", reason, units.Duration(max(d.Round(time.Second), time.Second)))
+	return fmt.Sprintf("%s; trying again in %s.", reason, spoken(max(d.Round(time.Second), time.Second)))
+}
+
+func spoken(d time.Duration) string {
+	if d > time.Minute {
+		d = (d + time.Minute - 1).Truncate(time.Minute)
+	}
+	return units.Duration(d)
 }
 
 func repeatable(req Request) bool {

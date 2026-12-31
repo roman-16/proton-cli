@@ -3,6 +3,7 @@ package ical
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/roman-16/proton-cli/internal/contentline"
 )
@@ -105,6 +106,22 @@ func (v VEvent) ReplyDocument(attendeeEmail, partstat string, protonReply bool) 
 		return doc
 	}
 	return insertBefore(doc, "ATTENDEE;", protonReplyName+";TYPE=boolean:true")
+}
+
+func (v VEvent) Cancelled() VEvent {
+	v.Status = "CANCELLED"
+	v.Sequence++
+	v.DTStamp = time.Time{}
+	return v
+}
+
+func (v VEvent) CancelDocument() string {
+	cancelled := v.Cancelled().Unanswered()
+	cancelled.Description = ""
+	cancelled.Conference = nil
+	cancelled.Rest = nil
+	cancelled.Alarms = nil
+	return cancelled.Document("CANCEL")
 }
 
 const protonReplyName = "X-PM-PROTON-REPLY"

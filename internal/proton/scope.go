@@ -190,7 +190,7 @@ func Scopes(ctx context.Context, c Doer) ([]string, error) {
 func (c *Client) elevateAndRetry(ctx context.Context, req Request, resp *Response) (*Response, error) {
 	resolver := c.getScopeResolver()
 	if resolver == nil || req.elevated {
-		_, apiErr := classifyErrorBody(resp.Status, resp.Body)
+		_, apiErr := resp.refusal()
 		return resp, apiErr
 	}
 

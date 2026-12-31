@@ -96,6 +96,7 @@ type rawEvent struct {
 	UID                  string
 	IsOrganizer          int
 	IsProtonProtonInvite int
+	IsPersonalSingleEdit bool
 	AddressID            string
 	Color                *string
 	Notifications        []rawNotification
@@ -685,28 +686,44 @@ func (s *Service) Series(ctx context.Context, calendarID, eventID, from string, 
 	return reach, nil
 }
 
-func (r *Reach) Dropped(p EventPatch) []Exception {
+func (r *Reach) Title() string { return r.master.Summary }
+
+func (r *Reach) Recurring() bool { return r.master.Recurring() }
+
+func (r *Reach) Undivided(hints ...string) error { return undivided(r.master, hints...) }
+
+func (r *Reach) RuleBefore() (rule string, ok bool) {
+	truncated, ok := r.master.TruncateBefore(*r.at, r.ordinal)
+	return truncated.RRule, ok
+}
+
+func (r *Reach) Meets() bool {
+	call, ok := r.master.Call()
+	return ok && call.Provider == ical.ProviderMeet
+}
+
+func (r *Reach) Dropped(p EventPatch) ([]Exception, error) {
 	if !r.master.Recurring() {
-		return nil
+		return nil, nil
 	}
 	var out []Exception
-	edited := func(from *ical.DateTime) {
-		for _, o := range r.chain.overrides {
-			if from == nil || !o.model.RecurrenceID.Time.Before(from.Time) {
-				out = append(out, Exception{Occurrence: o.model.RecurrenceID.String(), Change: "edited"})
-			}
-		}
-	}
 	if r.at == nil {
-		if !p.breaks() {
-			return nil
+		dates, err := r.chain.exceptions(p.apply(r.master))
+		if err != nil {
+			return nil, err
 		}
-		edited(nil)
-		for _, ex := range r.master.ExDates {
+		for _, o := range dates.gone {
+			out = append(out, Exception{Occurrence: o.model.RecurrenceID.String(), Change: "edited"})
+		}
+		for _, ex := range dates.restored {
 			out = append(out, Exception{Occurrence: ex.String(), Change: "cancelled"})
 		}
 	} else {
-		edited(r.at)
+		for _, o := range r.chain.overrides {
+			if !o.model.RecurrenceID.Time.Before(r.at.Time) {
+				out = append(out, Exception{Occurrence: o.model.RecurrenceID.String(), Change: "edited"})
+			}
+		}
 		base := occurrenceTarget{chain: series{master: stored{model: r.master}}, at: *r.at}
 		instance, _, _ := r.master.OccurrenceAt(*r.at)
 		base.instance = instance
@@ -716,7 +733,7 @@ func (r *Reach) Dropped(p EventPatch) []Exception {
 		}
 	}
 	slices.SortFunc(out, func(a, b Exception) int { return strings.Compare(a.Occurrence, b.Occurrence) })
-	return out
+	return out, nil
 }
 
 func (s *Service) rawEvent(ctx context.Context, calendarID, eventID string) (rawEvent, error) {
@@ -757,7 +774,8 @@ type EventInput struct {
 type EventResult struct {
 	ID            string
 	Ref           string
-	Mail          *Mail
+	Mails         []*Mail
+	Left          []string
 	Call          *ical.Call
 	MeetUnchanged bool
 }
@@ -768,14 +786,6 @@ func gaveCall(v ical.VEvent, made *meet.Meeting) *ical.Call {
 	}
 	call, _ := v.Call()
 	return &call
-}
-
-type Mail struct {
-	ICS        string
-	Recipients []string
-	Subject    string
-	Body       string
-	Method     string
 }
 
 func (s *Service) EventCreate(ctx context.Context, calendarID string, in EventInput) (res *EventResult, err error) {
@@ -833,7 +843,7 @@ func (s *Service) EventCreate(ctx context.Context, calendarID string, in EventIn
 		res.ID = created[0]
 	}
 	if len(external) > 0 {
-		res.Mail = inviteMail(body.model, external)
+		res.Mails = []*Mail{inviteMail(body.model, external)}
 	}
 	return res, nil
 }
@@ -850,28 +860,6 @@ func (s *Service) attachAttendees(ctx context.Context, body *eventBody, emails [
 	body.attendeeList = clear
 	body.attendeeKeys = keys
 	return external, nil
-}
-
-func inviteMail(v ical.VEvent, recipients []string) *Mail {
-	return &Mail{
-		ICS:        v.Unanswered().Document("REQUEST"),
-		Recipients: recipients,
-		Subject:    "Invitation: " + v.Summary,
-		Body: fmt.Sprintf("You have been invited to %q.\n\nThe calendar invitation is attached.",
-			v.Summary),
-		Method: "REQUEST",
-	}
-}
-
-func updateMail(v ical.VEvent, recipients []string) *Mail {
-	return &Mail{
-		ICS:        v.Unanswered().Document("REQUEST"),
-		Recipients: recipients,
-		Subject:    "Updated invitation: " + v.Summary,
-		Body: fmt.Sprintf("%q has been updated.\n\nThe updated calendar invitation is attached.",
-			v.Summary),
-		Method: "REQUEST",
-	}
 }
 
 func (s *Service) resolveAttendees(ctx context.Context, uid string, emails []string) (atts []ical.Attendee, clear []map[string]any, keys []protonAttendee, external []string, err error) {

@@ -969,6 +969,7 @@ var examples = map[string][]string{
 	"proton mail drafts send": {
 		"proton mail drafts send 5bH2mQxK",
 		"proton mail drafts send 5bH2mQxK --send-at 2026-04-16T09:00",
+		"proton mail drafts send 5bH2mQxK --if-version 3f9a1c7e5b2d8046",
 	},
 	"proton mail drafts delete": {"proton mail drafts delete 5bH2mQxK"},
 

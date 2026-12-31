@@ -425,7 +425,7 @@ func rowsOf(stdout string) ([]interface{}, bool) {
 // so the code is what is matched here: the sentence carrying it is Proton's to
 // reword, 2028 is not.
 const (
-	rateLimited = "Proton is rate limiting this run"
+	rateLimited = "Proton is rate limiting this"
 	jailed      = "] 2028: "
 )
 

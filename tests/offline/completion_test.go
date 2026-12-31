@@ -271,3 +271,25 @@ func TestAVaultCompletesWherePassPutsAnItem(t *testing.T) {
 		t.Error("pass items move --into does not offer the vault a listing showed")
 	}
 }
+
+func TestNothingRememberedIsOfferedWithTheIDCacheOff(t *testing.T) {
+	seen(t, "cache-off", entry("mail messages", invoice, "Invoice #2291 is ready"))
+	config := withPolicy(t, "no-id-cache: true\n")
+	for name, request := range map[string]func() (string, string, int){
+		"the variable": func() (string, string, int) {
+			return runWithEnv(t, map[string]string{"PROTON_NO_ID_CACHE": ""},
+				"__complete", "--profile", "cache-off", "mail", "messages", "get", "")
+		},
+		"the flag": func() (string, string, int) {
+			return run(t, "__complete", "--profile", "cache-off", "--no-id-cache", "mail", "messages", "get", "")
+		},
+		"the file": func() (string, string, int) {
+			return run(t, "__complete", "--profile", "cache-off", "--config", config, "mail", "messages", "get", "")
+		},
+	} {
+		stdout, stderr, code := request()
+		if code != 0 || strings.Contains(stdout, "Invoice") || strings.Contains(stdout, "5bH2") || strings.Contains(stdout, "Nothing seen yet") {
+			t.Errorf("%s: exit %d, offered %q\nstderr: %s", name, code, truncate(stdout), truncate(stderr))
+		}
+	}
+}

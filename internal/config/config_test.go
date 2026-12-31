@@ -36,7 +36,7 @@ func clean(t *testing.T) {
 	t.Helper()
 	for _, key := range []string{
 		PathVar, ConfirmVar, "PROTON_PROFILE", "PROTON_LOG_LEVEL",
-		"FORCE_COLOR", "NO_COLOR", "PROTON_NO_INPUT", "PROTON_NO_UPDATE_CHECK",
+		"FORCE_COLOR", "NO_COLOR", NoIDCacheVar, "PROTON_NO_INPUT", "PROTON_NO_UPDATE_CHECK",
 	} {
 		prev, had := os.LookupEnv(key)
 		if err := os.Unsetenv(key); err != nil {
@@ -386,5 +386,34 @@ func TestNoConfigurationLeavesTheDefaults(t *testing.T) {
 	}
 	if got.Quiet || got.FullIDs || got.Color != ui.ColorAuto || got.NoInput || got.NoUpdateCheck || len(got.Confirm) != 0 {
 		t.Errorf("nothing should be switched on: %+v", got)
+	}
+}
+
+func TestTheIDCacheIsTurnedOffWhereverANearerSourceSaysSo(t *testing.T) {
+	clean(t)
+	f := load(t, "no-id-cache: true\nper-profile:\n  shared:\n    no-id-cache: false\n")
+	off, on := true, false
+	for _, tc := range []struct {
+		name  string
+		file  *File
+		flags Flags
+		env   bool
+		want  bool
+	}{
+		{"nothing said", nil, Flags{}, false, false},
+		{"the file", f, Flags{}, false, true},
+		{"a section of the file", f, Flags{Profile: "shared"}, false, false},
+		{"the variable", f, Flags{Profile: "shared"}, true, true},
+		{"the flag", nil, Flags{NoIDCache: &off}, false, true},
+		{"the flag turned off", f, Flags{NoIDCache: &on}, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.env {
+				t.Setenv(NoIDCacheVar, "")
+			}
+			if got := resolve(t, tc.file, tc.flags).NoIDCache; got != tc.want {
+				t.Errorf("NoIDCache = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

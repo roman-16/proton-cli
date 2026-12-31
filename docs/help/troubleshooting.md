@@ -264,7 +264,15 @@ To confirm a change, run `get` on the ID the command printed rather than searchi
 
 An account has rate limits. The sending quota on free accounts is the one most people meet.
 
-A run that suddenly fails with exit `5` after working fine is almost always a rate limit, not a bug. Wait it out. A loop that acts on many things should sleep between iterations.
+A run that suddenly fails with exit `5` after working fine is almost always a rate limit, not a bug:
+
+```console
+$ proton mail messages list
+Error: Proton is rate limiting this account: Too many recent API requests.
+Try:   again in 10m
+```
+
+`proton` waits by itself when Proton asks for 2 minutes or less, and stops at once when it asks for more. Only the contents of a Drive file wait longer, up to an hour at a time. Wait as long as the message says. A loop that acts on many things should sleep between iterations.
 
 A dropped connection or a server error is retried automatically for anything that only reads, and for signing in. Nothing that changes something is ever sent twice.
 
@@ -285,7 +293,7 @@ A message lives in exactly one folder and carries any number of labels. `move` c
 
 ## A short ID does not resolve
 
-Short IDs are remembered per machine, in `~/.config/proton-cli/idcache/<profile>.json`. One copied from another machine's output means nothing here.
+Short IDs are remembered per machine, in [the ID cache](../using/settings.md#the-id-cache). One copied from another machine's output means nothing here, and neither does any while the cache is turned off.
 
 Run the matching `list` first, or use the full ID. ([More](../using/naming.md#short-ids).)
 

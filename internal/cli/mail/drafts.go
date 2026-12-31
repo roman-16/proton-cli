@@ -148,24 +148,34 @@ func matchDraftAttachment(draft *mailsvc.Draft, spec string) (string, error) {
 
 func draftsSendCmd() *cobra.Command {
 	var d deliveryFlags
+	var version string
 	c := &cobra.Command{
 		Use:   "send REF",
 		Short: "Send a draft as it stands",
 		Long: "Send a draft as it stands.\n\n" +
 			"No signature is appended: the draft already holds whatever signature it was\n" +
-			"created with.",
-		RunE: kit.Run([]kit.Step{d.supply, kit.StepExpand}, func(c *kit.Invocation) error {
+			"created with.\n\n" +
+			"--if-version sends only the version that was read or approved. A draft whose\n" +
+			"sender, recipients, subject, text, attachments or receipt request changed\n" +
+			"since is refused with exit 4. So is a message that was already sent.",
+		RunE: kit.Run([]kit.Step{wellFormedVersion(&version), d.supply, kit.StepExpand}, func(c *kit.Invocation) error {
 			del, at, err := d.delivery()
 			if err != nil {
 				return err
 			}
-			id, err := c.App.Mail.ResolveDraft(c.Ctx, c.Args[0])
+			id, err := c.App.Mail.ResolveUnsent(c.Ctx, c.Args[0])
 			if err != nil {
 				return err
 			}
 			draft, err := c.App.Mail.DraftLoad(c.Ctx, id)
 			if err != nil {
 				return err
+			}
+			if version != "" {
+				if err := draft.MustBe(version); err != nil {
+					return unsent(err)
+				}
+				del.Version = version
 			}
 			if !draft.Content.HasRecipients() {
 				return kit.Fail("That draft has no recipients.").
@@ -176,20 +186,42 @@ func draftsSendCmd() *cobra.Command {
 				action = ui.Scheduled
 				detail = "for " + at.Format("2006-01-02 15:04 -07:00")
 			}
-			return kit.Mutate(c, envelope(ui.ResultSpec{
+			spec := envelope(ui.ResultSpec{
 				Action: action, Kind: "messages", Count: 1,
 				Name: draft.Content.Subject, Detail: detail,
 				IDs: []string{id}, EmitIDs: true,
-			}, draft.Content), func() error {
+			}, draft.Content)
+			if c.App.DryRun {
+				spec.Extra["version"] = draft.Version
+			}
+			if err := kit.Mutate(c, spec, func() error {
 				if err := withContactSettings(c, &del, draft.Content); err != nil {
 					return err
 				}
 				return unsent(c.App.Mail.SendDraft(c.Ctx, draft, del))
-			})
+			}); err != nil {
+				return err
+			}
+			if c.App.DryRun {
+				c.UI().Hint("To send only this version, add --if-version " + draft.Version + ".")
+			}
+			return nil
 		}),
 	}
 	d.register(c)
+	c.Flags().StringVar(&version, "if-version", "",
+		"Send only while the draft is still at this version, as mail messages get shows it")
 	return c
+}
+
+func wellFormedVersion(version *string) kit.Step {
+	return func(c *kit.Invocation) error {
+		if !c.Changed("if-version") || mailsvc.IsVersion(*version) {
+			return nil
+		}
+		return kit.Fail("%q is not a draft version.", *version).
+			Hint(kit.Program + " mail messages get " + c.Args[0] + " shows it as Version")
+	}
 }
 
 func draftsDeleteCmd() *cobra.Command {

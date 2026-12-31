@@ -115,7 +115,7 @@ func New(opts Options) (*App, error) {
 		Quiet:    opts.Quiet,
 		Color:    opts.Color,
 		NoInput:  opts.NoInput,
-		FullIDs:  opts.FullIDs,
+		FullIDs:  opts.FullIDs || opts.NoIDCache,
 		Log:      logFile,
 		Run:      runID,
 		Salt:     salt,
@@ -151,17 +151,19 @@ func New(opts Options) (*App, error) {
 		API:           c,
 		UI:            u,
 		DryRun:        opts.DryRun,
-		FullIDs:       opts.FullIDs,
+		FullIDs:       opts.FullIDs || opts.NoIDCache,
 		Yes:           opts.Yes,
 		Confirm:       opts.Confirm,
 		NoUpdateCheck: opts.NoUpdateCheck,
 		Settings:      opts.Source,
 		Verified:      verified,
-		IDCache:       Seen(profileName),
 		userID:        userID,
 		email:         email,
 		sessionErr:    sessionErr,
 		foreign:       foreign,
+	}
+	if !opts.NoIDCache {
+		a.IDCache = Seen(profileName)
 	}
 	a.zone.name = opts.Zone
 	adoptZone(opts.Zone)

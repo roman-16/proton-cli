@@ -26,7 +26,7 @@ proton mail messages list --folder all --sort size --limit 10
 
 A `Signature:` line reports the verdict of the signature check against the sender's key.
 
-Reading somebody's answer to an invitation you sent records it on your event; see [Attendees](../calendar/README.md#attendees).
+Reading somebody's answer to an invitation you sent records it on your event; see [Attendees](../calendar/README.md#attendees). [Turning Calendar off](../using/confirmations.md#turn-things-off) leaves the event alone.
 
 ## Count unread mail
 
@@ -215,6 +215,39 @@ proton mail drafts send REF
 `update` replaces only what you pass. `--to`, `--cc` and `--bcc` replace the whole list; `--attach` adds a file and `--detach` removes one.
 
 `REF` resolves within Drafts only, so editing "Report" can never reach a message you already sent. Sending a draft delivers it exactly as stored.
+
+### Send only what was approved
+
+A draft can change between reading it and sending it. `messages get` shows its version, and `--if-version` sends the draft only while that is still its version:
+
+```bash
+version=$(proton mail messages get REF --output json | jq --raw-output .version)
+proton mail drafts send REF --if-version "$version"
+```
+
+```console
+$ proton mail drafts send 5bH2mQxK --if-version 3f9a1c7e5b2d8046
+Error: The draft "Quarterly numbers" has changed since that version. Nothing was sent.
+Try:   proton mail messages get 5bH2mQxK
+```
+
+It exits `4`. The version changes with the sender, the recipients, the subject, the text, the attachments and the receipt request, and not when the same draft is saved again. An edit in the instant of sending can still slip through.
+
+### Find out whether a send went out
+
+Create the draft first, so you hold its ID whatever happens to the send:
+
+```bash
+id=$(proton mail drafts create --to alice@proton.me --subject Report --body "Draft one.")
+proton mail drafts send "$id"
+```
+
+If the send was cut off, or exited `9`, run it again with that ID. The message goes out if it had not, and is refused with exit `4` if it had. A subject can match another draft by then.
+
+```console
+$ proton mail drafts send "$id"
+Error: That message was already sent, on 2026-04-16 09:12.
+```
 
 ## Organize
 

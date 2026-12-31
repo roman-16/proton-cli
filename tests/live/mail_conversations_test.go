@@ -55,6 +55,16 @@ func TestMailConversationsListJSONShape(t *testing.T) {
 	}
 }
 
+func TestMailConversationsListWholeCollection(t *testing.T) {
+	lane(t)
+	data := runJSON(t, "mail", "conversations", "list", "--folder", "all", "--limit", "0")
+	convs := data["conversations"].([]interface{})
+	if total, ok := data["total"].(float64); !ok || int(total) != len(convs) {
+		t.Errorf("total = %v with %d conversations shown", data["total"], len(convs))
+	}
+	assertEachOnce(t, convs)
+}
+
 // findConversationFor is the thread a message belongs to.
 //
 // A message always has one, so a miss is a failure rather than a reason to skip:

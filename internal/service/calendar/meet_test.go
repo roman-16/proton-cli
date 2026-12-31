@@ -52,6 +52,8 @@ type syncDoer struct {
 	settings map[string]any
 	synced   []map[string]any
 	refuse   error
+	guests   map[string]string
+	edited   []rawEvent
 }
 
 func (d *syncDoer) Do(context.Context, proton.Request) (*proton.Response, error) {
@@ -69,6 +71,19 @@ func (d *syncDoer) Decode(_ context.Context, r proton.Request, out any) error {
 	switch {
 	case r.Method == "GET" && r.Path == "/calendar/v1/cal1/events/ev1":
 		return answer(map[string]any{"Event": d.stored})
+	case r.Method == "GET" && r.Path == "/core/v4/keys/all" && d.guests != nil:
+		if d.guests[r.Query.Get("Email")] == goneFromProton {
+			return &proton.APIError{HTTPStatus: 422, Code: 33102, Message: "This address does not exist"}
+		}
+		return json.Unmarshal([]byte(d.guests[r.Query.Get("Email")]), out)
+	case r.Method == "GET" && r.Path == "/core/v4/addresses/canonical":
+		var responses []map[string]any
+		for _, email := range r.Query["Emails[]"] {
+			responses = append(responses, map[string]any{"Email": email, "Response": map[string]any{"CanonicalEmail": email}})
+		}
+		return answer(map[string]any{"Responses": responses})
+	case r.Method == "GET" && r.Path == "/calendar/v1/events":
+		return answer(map[string]any{"Events": append([]rawEvent{d.stored}, d.edited...)})
 	case r.Method == "GET" && r.Path == "/calendar/v1/user-settings":
 		return answer(map[string]any{"CalendarUserSettings": d.settings})
 	case r.Method == "PUT" && r.Path == "/calendar/v1/cal1/events/sync":
@@ -267,18 +282,17 @@ func TestAutoAddFollowsTheSettingAndTheOrganization(t *testing.T) {
 	}
 }
 
-func TestAWholeSeriesCarriesItsCallToEditedOccurrences(t *testing.T) {
-	series := meetEvent()
-	occurrence := series.WithoutCall()
-	carried, changed := carryCall(occurrence, series)
-	if !changed || carried.Conference == nil || carried.Conference.URL != meetURL {
-		t.Errorf("carried = %+v", carried)
+func TestARenameLeavesTheMeetingAloneWhenItIsKept(t *testing.T) {
+	d := &syncDoer{t: t}
+	s, ck := meetService(t, d, unreachableMeetings{})
+	d.stored = storedAs(t, ck, meetEvent())
+	title := "Design sync"
+	if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Title: &title, KeepsMeetingTitle: true}); err != nil {
+		t.Fatal(err)
 	}
-	if _, changed := carryCall(series, series); changed {
-		t.Error("an occurrence that already has the call was rewritten")
-	}
-	removed, changed := carryCall(series, series.WithoutCall())
-	if !changed || removed.Conference != nil {
-		t.Errorf("removed = %+v", removed)
+	if after := written(t, s, ck, d.stored, d.synced[0]); after.Summary != title {
+		t.Errorf("title = %q, want the event renamed", after.Summary)
 	}
 }
+
+type unreachableMeetings struct{ Meetings }

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"time"
 
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/profile"
@@ -70,9 +72,20 @@ type APIError struct {
 	Code       int
 	Message    string
 	RawBody    []byte
+	Wait       time.Duration
+}
+
+func (e *APIError) Hints() []string {
+	if e.Wait <= 0 {
+		return nil
+	}
+	return []string{"again in " + spoken(e.Wait)}
 }
 
 func (e *APIError) Error() string {
+	if e.HTTPStatus == http.StatusTooManyRequests {
+		return fmt.Sprintf("Proton is rate limiting this account: %s", e.Message)
+	}
 	if e.Code != 0 {
 		return fmt.Sprintf("[HTTP %d] %d: %s", e.HTTPStatus, e.Code, e.Message)
 	}
@@ -134,19 +147,21 @@ const (
 const (
 	alreadyExistsCode        = 2500
 	tooManyActiveFiltersCode = 50016
+	invalidAddressCode       = 33101
+	missingAddressCode       = 33102
 	noSuchAddressCode        = 33103
 )
 
-// NoSuchAddress reports whether err is Proton saying it holds no address by that
-// name, which is how an address outside Proton answers a key lookup made with
+// NoSuchAddress is how an address outside Proton answers a key lookup made with
 // InternalOnly.
-//
-// It is not a failure everywhere it happens: to somebody asking whether a
-// message can be encrypted it is the answer, and only the caller knows whether
-// having no key is a refusal or an ordinary outcome.
 func NoSuchAddress(err error) bool {
 	var apiErr *APIError
 	return errors.As(err, &apiErr) && apiErr.Code == noSuchAddressCode
+}
+
+func NothingReaches(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && (apiErr.Code == invalidAddressCode || apiErr.Code == missingAddressCode)
 }
 
 func RequestFailed(ctx context.Context, err error) bool {
@@ -290,7 +305,7 @@ func responseError(resp *Response) error {
 			return nil
 		}
 	}
-	hvErr, apiErr := classifyErrorBody(resp.Status, resp.Body)
+	hvErr, apiErr := resp.refusal()
 	if hvErr != nil {
 		return hvErr
 	}

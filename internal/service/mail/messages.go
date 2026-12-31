@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
+	"slices"
 	"strconv"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
@@ -52,9 +54,8 @@ func (s *Service) List(ctx context.Context, opts ListOptions) ([]Message, int, e
 		return starredOnly(ctx, opts, s.List, func(m Message) []string { return m.Labels })
 	}
 	q := listQuery(opts, false)
-	return proton.Window(ctx, opts.Page, opts.PageSize, pageMax, func(ctx context.Context, page, size int) ([]Message, int, error) {
-		q.Set("Page", fmt.Sprintf("%d", page))
-		q.Set("PageSize", fmt.Sprintf("%d", size))
+	return proton.Window(ctx, opts.Page, opts.PageSize, pageMax, func(ctx context.Context, p proton.Page[Message]) ([]Message, int, error) {
+		q := paged(q, p, func(m Message) row { return row{id: m.ID, size: m.Size, time: m.Time} })
 		var r struct {
 			Total    int
 			Messages []rawListMessage
@@ -124,6 +125,29 @@ func listQuery(opts ListOptions, recipients bool) url.Values {
 	if !opts.Before.IsZero() {
 		q.Set("End", strconv.FormatInt(last, 10))
 	}
+	return q
+}
+
+type row struct {
+	id         string
+	size, time int64
+}
+
+func paged[T any](predicates url.Values, p proton.Page[T], read func(T) row) url.Values {
+	q := maps.Clone(predicates)
+	if p.After == nil {
+		q.Set("Page", strconv.Itoa(p.Number))
+		q.Set("PageSize", strconv.Itoa(p.Size))
+		return q
+	}
+	last := read(*p.After)
+	anchor := last.time
+	if q.Get("Sort") == sortField(SortBySize) {
+		anchor = last.size
+	}
+	q.Set("Anchor", strconv.FormatInt(anchor, 10))
+	q.Set("AnchorID", last.id)
+	q.Set("Limit", strconv.Itoa(p.Size))
 	return q
 }
 
@@ -296,8 +320,13 @@ func asFull(m rawMessage, body string, sig pgphelper.VerifyResult) Full {
 	}
 	v := verdicts(m.Flags)
 	r := receiptOf(m)
+	version := ""
+	if slices.Contains(m.LabelIDs, labelDrafts) {
+		version = versionOf(m, body)
+	}
 	return Full{
-		ID: m.ID, ConversationID: m.ConversationID, Subject: m.Subject, Sender: m.Sender,
+		Version: version,
+		ID:      m.ID, ConversationID: m.ConversationID, Subject: m.Subject, Sender: m.Sender,
 		ToList: m.ToList, CCList: m.CCList, BCCList: m.BCCList,
 		Time: m.Time, Expires: m.ExpirationTime, ExpiryByRetention: m.Flags&flagExpiryByRetention != 0,
 		Body: body, MIMEType: m.MIMEType, AddressID: m.AddressID, Attachments: atts, Signature: sig,

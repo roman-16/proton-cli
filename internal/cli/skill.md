@@ -79,7 +79,11 @@ Every command that changes something takes `--dry-run`: references are resolved 
 
 Exit `6` is a confirmation policy refusing the command outright. `--yes` does not answer a policy, and no other spelling of the command gets past it.
 
-Nothing that changes something is ever retried. A send, an upload or a create that ends in exit `9` may or may not have happened: check with the `list` beside it before running it again.
+Nothing that changes something is ever retried. A send, an upload or a create that ends in exit `9` may or may not have happened: check with the `list` beside it before running it again. `{{.Program}} mail drafts send` with the draft's full ID is safe to run again: exit `4` then says the message already went out. A subject is not, since it can match another draft by then.
+
+When the user approves a mail before it goes, save it as a draft, show them what `{{.Program}} mail messages get REF --output json` returns, and send it with `{{.Program}} mail drafts send REF --if-version VERSION`, the `version` in that answer. Exit `4` means the draft changed since: show it to them again rather than sending the new version.
+
+`{{.Program}} calendar events update` and `delete` email the event's guests outside Proton. Their `--dry-run --output json` lists them under `emailed`: when it names anyone, tell the user who before you run it. Each `update` sends an email of its own, so put every change to one event into one command.
 
 A bulk verb acts on at most `--limit` things, 150 by default; `--limit 0` lifts the cap. When a selection fills the cap, the answer says so.
 
@@ -105,7 +109,7 @@ Secrets go in the same way they come out. `pass items create` and `pass items up
 | `1` | The command line was wrong | Read that command's `--help` |
 | `2` | Nobody is signed in, or Proton refused | Sign in with `{{.Program}} account login` |
 | `3` | No such thing | |
-| `4` | The reference matched several things | Use the ID a listing printed |
+| `4` | The reference matched several things, or the thing changed since | Use the ID a listing printed, or read it again |
 | `5` | Proton or the network is having trouble | Wait and retry |
 | `6` | A confirmation policy refuses it | Nothing makes that command go ahead |
 | `7` | A bug in {{.Program}} | `{{.Program}} report` collects what an issue needs |

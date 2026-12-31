@@ -88,13 +88,52 @@ func TestMailDraftsAttachAndDetach(t *testing.T) {
 	assertNotContains(t, runOK(t, "mail", "messages", "attachments", "list", id), "note.txt")
 }
 
+func TestMailDraftsSendOnlyTheVersionThatWasRead(t *testing.T) {
+	lane(t)
+	subject := testID() + "-draft-version"
+	id := strings.TrimSpace(runOK(t, "mail", "drafts", "create",
+		"--to", selfEmail(), "--subject", subject, "--body", "at ten", "--no-signature"))
+	cleanupRun(t, "Delete draft: proton mail messages delete "+id, "mail", "messages", "delete", "--", id)
+	version := func() string {
+		v, _ := runJSON(t, "mail", "messages", "get", "--", id)["version"].(string)
+		if v == "" {
+			t.Fatal("reading a draft shows no version")
+		}
+		return v
+	}
+	read := version()
+	runOK(t, "mail", "drafts", "update", "--body", "at ten", "--", id)
+	if again := version(); again != read {
+		t.Errorf("saving the same draft again moved its version from %s to %s", read, again)
+	}
+
+	runOK(t, "mail", "drafts", "update", "--body", "at twelve", "--", id)
+	_, stderr, code := run(t, "mail", "drafts", "send", "--if-version", read, "--", id)
+	if code != 4 {
+		t.Fatalf("sending a version that is gone exited %d, want 4\nstderr: %s", code, truncateOutput(stderr))
+	}
+	assertContains(t, stderr, "has changed since that version")
+
+	runOK(t, "mail", "drafts", "send", "--if-version", version(), "--", id)
+	if inboxID := findMessage(t, "inbox", subject); inboxID == "" {
+		t.Error("the approved version never arrived")
+	}
+	_, stderr, code = run(t, "mail", "drafts", "send", "--", id)
+	if code != 4 {
+		t.Errorf("sending it a second time exited %d, want 4\nstderr: %s", code, truncateOutput(stderr))
+	}
+	assertContains(t, stderr, "already sent")
+	if _, has := runJSON(t, "mail", "messages", "get", "--", id)["version"]; has {
+		t.Error("a sent message still carries a draft's version")
+	}
+}
+
 func TestMailDraftsEditRejectsASentMessage(t *testing.T) {
 	lane(t)
 	msgID, _, subject := plainMail(t)
 	for _, args := range [][]string{
 		{"mail", "drafts", "update", "--body", "nope", "--", subject},
 		{"mail", "drafts", "update", "--body", "nope", "--", msgID},
-		{"--dry-run", "mail", "drafts", "send", "--", msgID},
 		{"--dry-run", "mail", "drafts", "delete", "--", msgID},
 	} {
 		_, stderr, code := run(t, args...)

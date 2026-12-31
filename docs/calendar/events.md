@@ -55,7 +55,9 @@ proton calendar events create --title 'Coffee' --start 2026-11-03T15:00 --attend
 
 Delete events.
 
-A reference that names one occurrence of a recurring event deletes only that occurrence. Add --onwards to delete it and every later one, or drop the @ part of the reference to delete the whole series.
+A reference that names one occurrence of a recurring event deletes only that occurrence. Add --onwards to delete it and every later one, or drop the @ part of the reference to delete the whole series. A series with guests takes no --onwards: `events update --rrule` ends it earlier.
+
+Guests outside Proton are emailed a cancellation first. When it cannot be sent, the event stays.
 
 ```
 proton calendar events delete REF...
@@ -194,9 +196,13 @@ Anything you do not mention is left alone, including the reminders and the recur
 
 --start takes a day, which moves the event and leaves its time of day alone, or a day and a time, which gives an all-day event a time of day and makes it last what the calendar says a new event lasts. --all-day takes the time of day away again; --all-day=false is the other direction and needs a --start saying which time.
 
-A reference that names one occurrence of a recurring event changes only that occurrence. Add --onwards to change it and every later one, or drop the @ part of the reference to change the whole series, which --dry-run will show you before you do. With --onwards, the new series' reference is printed.
+A reference that names one occurrence of a recurring event changes only that occurrence. Add --onwards to change it and every later one, or drop the @ part of the reference to change the whole series, which --dry-run will show you before you do. With --onwards, the new series' reference is printed. A series with guests takes no --onwards.
 
-Moving a whole series, or changing its --rrule, drops the changes made to single occurrences, and --onwards drops those from that occurrence on. Either asks first, or takes --yes. Cancelled occurrences stay cancelled across --onwards. --rrule changes a series, so it needs the whole series or --onwards.
+Guests outside Proton are emailed about a change to anything but the color and the reminders.
+
+A change to a whole series also reaches the occurrences changed on their own, except where one has a value of its own.
+
+Moving a whole series, or giving it another pattern with --rrule, drops the changes made to single occurrences, and --onwards drops those from that occurrence on. Either asks first, or takes --yes. A rule that only ends the series earlier or later keeps them. Cancelled occurrences stay cancelled across --onwards. --rrule changes a series, so it needs the whole series or --onwards.
 
 --meet gives the event a Proton Meet link, printed below the confirmation. --no-meet takes it off and deletes its meeting, except on one occurrence or with --onwards, where the series keeps the meeting.
 

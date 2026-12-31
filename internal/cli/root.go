@@ -51,6 +51,7 @@ type globalFlags struct {
 	forceColor bool
 	fullIDs    bool
 	noColor    bool
+	noIDCache  bool
 	noInput    bool
 	noLog      bool
 	verified   string
@@ -80,6 +81,7 @@ func (g *globalFlags) settings(pf *pflag.FlagSet) config.Flags {
 		ForceColor:    said("force-color", g.forceColor),
 		NoColor:       said("no-color", g.noColor),
 		NoInput:       said("no-input", g.noInput),
+		NoIDCache:     said("no-id-cache", g.noIDCache),
 		NoLog:         said("no-log", g.noLog),
 	}
 }
@@ -112,6 +114,8 @@ func newRoot() *cobra.Command {
 	pf.BoolVar(&g.forceColor, "force-color", false, "Force colored output, even when piped (env: FORCE_COLOR)")
 	pf.BoolVar(&g.fullIDs, "full-ids", false, "Show full IDs in interactive output (default: shortened to 8 chars on TTY)")
 	pf.BoolVar(&g.noColor, "no-color", false, "Disable colored output (env: NO_COLOR)")
+	pf.BoolVar(&g.noIDCache, "no-id-cache", false,
+		"Keep no record of the IDs and names shown, and print IDs in full (env: "+config.NoIDCacheVar+")")
 	pf.BoolVar(&g.noInput, "no-input", false, "Never prompt; a missing credential becomes an error (env: PROTON_NO_INPUT)")
 	pf.BoolVar(&g.noLog, "no-log", false,
 		"Write no diagnostic log for this run (env: "+config.NoLogVar+")")

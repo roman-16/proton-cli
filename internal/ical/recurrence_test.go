@@ -16,7 +16,6 @@ func vienna(t *testing.T) *time.Location {
 	return loc
 }
 
-// readingIn fixes the zone a test reads references in.
 func readingIn(t *testing.T, loc *time.Location) {
 	t.Helper()
 	saved := time.Local
@@ -24,12 +23,6 @@ func readingIn(t *testing.T, loc *time.Location) {
 	t.Cleanup(func() { time.Local = saved })
 }
 
-// weekly builds a zone-anchored series at 09:00 lasting 15 minutes, read from
-// that same zone.
-//
-// The reading matters as much as the series. A reference is the local reading of
-// an instant, so a test that writes one as a literal is writing it as read from
-// somewhere; left to the machine, that somewhere is whoever runs the test.
 func weekly(t *testing.T, rule string, day int) VEvent {
 	t.Helper()
 	loc := vienna(t)
@@ -44,9 +37,6 @@ func weekly(t *testing.T, rule string, day int) VEvent {
 	}
 }
 
-// A series anchored to a zone keeps its wall-clock time across a daylight-saving
-// change. Stored as a UTC instant it would slide by an hour, which is the whole
-// reason an event carries a zone rather than only a moment.
 func TestOccurrencesKeepTheWallClockAcrossADaylightSavingChange(t *testing.T) {
 	loc := vienna(t)
 	v := weekly(t, "FREQ=WEEKLY;COUNT=4", 12)
@@ -68,8 +58,6 @@ func TestOccurrencesKeepTheWallClockAcrossADaylightSavingChange(t *testing.T) {
 			t.Errorf("occurrence %d lasts %v", i+1, o.End.Time.Sub(o.Start.Time))
 		}
 	}
-	// The clocks go back on 25 October 2026, so the fourth occurrence is an hour
-	// further from the first in absolute terms than three weeks.
 	if _, offsetFirst := occs[0].Start.Time.Zone(); true {
 		_, offsetLast := occs[3].Start.Time.Zone()
 		if offsetFirst == offsetLast {
@@ -86,7 +74,6 @@ func TestOccurrencesIncludeAnEventThatReachesIntoTheWindow(t *testing.T) {
 		Start: Timed(start, "Europe/Vienna"),
 		End:   Timed(start.Add(72*time.Hour), "Europe/Vienna"),
 	}
-	// The window opens after it started and closes before it ends.
 	occs, err := v.Occurrences(Days(date(loc, 2026, time.April, 17), date(loc, 2026, time.April, 17)))
 	if err != nil {
 		t.Fatal(err)
@@ -154,10 +141,6 @@ func TestOccurrencesOfAnAllDaySeries(t *testing.T) {
 	}
 }
 
-// A day asked for is a day answered, even where the next occurrence begins at the
-// instant the day ends. Only an all-day occurrence can fall exactly on that
-// boundary, and it carries no time of day to give itself away, so a range that
-// included it would quietly report two days of events for a one-day question.
 func TestOccurrencesOfAnAllDaySeriesStopAtTheLastDay(t *testing.T) {
 	loc := vienna(t)
 	start := time.Date(2026, 8, 14, 0, 0, 0, 0, time.UTC)
@@ -173,8 +156,6 @@ func TestOccurrencesOfAnAllDaySeriesStopAtTheLastDay(t *testing.T) {
 	if got := occ[0].Start.String(); got != "2026-08-14" {
 		t.Errorf("the occurrence reported is %s, want the day asked for", got)
 	}
-	// An all-day event's end is the midnight after its last day, whether or not the
-	// series was written with one.
 	if got := occ[0].End.String(); got != "2026-08-15" {
 		t.Errorf("the occurrence ends %s, want the midnight after its day", got)
 	}
@@ -211,13 +192,6 @@ func TestOccurrenceAtFindsAnInstanceAndItsNumber(t *testing.T) {
 	}
 }
 
-// A reference is printed in the frame it is read in, so it is parsed in that
-// frame too, and the anchor it comes back carrying is the series'. Matching is by
-// instant, so the same reference names the same occurrence wherever it is typed.
-//
-// This is what the web client does: it draws every event in the viewer's own
-// zone, links to one occurrence by an absolute timestamp, and applies the
-// series' zone only when it writes the RECURRENCE-ID that names the instance.
 func TestParseOccurrenceReadsTheReferenceInTheFrameItWasPrintedIn(t *testing.T) {
 	loc := vienna(t)
 	v := weekly(t, "FREQ=WEEKLY", 12)
@@ -277,8 +251,6 @@ func TestTruncateBeforeShortensACountedRule(t *testing.T) {
 }
 
 func TestTruncateBeforeRefusesTheFirstOccurrence(t *testing.T) {
-	// Nothing would be left, so the caller has to remove the event instead of
-	// storing an empty series.
 	v := weekly(t, "FREQ=WEEKLY;COUNT=8", 12)
 	at, _ := v.ParseOccurrence("2026-10-12T09:00")
 	if _, ok := v.TruncateBefore(at, 1); ok {
@@ -293,8 +265,6 @@ func TestTruncateBeforeReplacesAnExistingUntil(t *testing.T) {
 	if !ok {
 		t.Fatal("TruncateBefore refused")
 	}
-	// The last second of the day before, in the series' own zone, expressed as the
-	// UTC instant the RFC requires.
 	if out.RRule != "FREQ=WEEKLY;UNTIL=20261025T225959Z" {
 		t.Errorf("rule = %q", out.RRule)
 	}
@@ -381,16 +351,74 @@ func TestNextSequenceRisesOnlyForABreakingChange(t *testing.T) {
 		t.Errorf("moving the event left the sequence at %d", got)
 	}
 
+	rezoned := old
+	rezoned.Start = Timed(old.Start.Time, "America/New_York")
+	if got := NextSequence(old, rezoned); got != 5 {
+		t.Errorf("a series read in another zone left the sequence at %d", got)
+	}
+
 	shortened := old
 	shortened.RRule = "FREQ=WEEKLY;COUNT=3"
 	if got := NextSequence(old, shortened); got != 4 {
 		t.Errorf("shortening the tail bumped the sequence to %d", got)
 	}
 
+	for rule, want := range map[string]int{
+		"FREQ=WEEKLY;COUNT=9":                5,
+		"FREQ=WEEKLY":                        5,
+		"FREQ=WEEKLY;UNTIL=20260501T000000Z": 4,
+		"FREQ=WEEKLY;UNTIL=20271231T000000Z": 5,
+		"COUNT=8;FREQ=WEEKLY":                4,
+	} {
+		ended := old
+		ended.RRule = rule
+		if got := NextSequence(old, ended); got != want {
+			t.Errorf("%s in place of %s gives sequence %d, want %d", rule, old.RRule, got, want)
+		}
+	}
+	endless := old
+	endless.RRule = "FREQ=WEEKLY"
+	if got := NextSequence(endless, old); got != 4 {
+		t.Errorf("giving an endless series an end bumped the sequence to %d", got)
+	}
+
 	repatterned := old
 	repatterned.RRule = "FREQ=DAILY;COUNT=8"
 	if got := NextSequence(old, repatterned); got != 5 {
 		t.Errorf("changing the pattern left the sequence at %d", got)
+	}
+}
+
+func TestASeriesKeepsItsDatesUntilItsTimesOrPatternChange(t *testing.T) {
+	old := weekly(t, "FREQ=WEEKLY;BYDAY=TH;COUNT=8", 12)
+	changed := func(change func(*VEvent)) VEvent {
+		v := old
+		change(&v)
+		return v
+	}
+	for _, tc := range []struct {
+		name string
+		now  VEvent
+		want bool
+	}{
+		{"nothing", old, true},
+		{"its title", changed(func(v *VEvent) { v.Summary = "New name" }), true},
+		{"a later end", changed(func(v *VEvent) { v.RRule = "FREQ=WEEKLY;BYDAY=TH" }), true},
+		{"the order its rule is written in", changed(func(v *VEvent) { v.RRule = "BYDAY=TH;COUNT=8;FREQ=WEEKLY" }), true},
+		{"its weekday", changed(func(v *VEvent) { v.RRule = "FREQ=WEEKLY;BYDAY=FR;COUNT=8" }), false},
+		{"no rule at all", changed(func(v *VEvent) { v.RRule = "" }), false},
+		{"its length", changed(func(v *VEvent) { v.End = Timed(v.End.Time.Add(time.Hour), v.End.TZID) }), false},
+		{"its zone", changed(func(v *VEvent) { v.Start = Timed(v.Start.Time, "America/New_York") }), false},
+	} {
+		if got := KeepsItsDates(old, tc.now); got != tc.want {
+			t.Errorf("changing %s: keeps its dates %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	whole := VEvent{Start: Day(time.Date(2026, 4, 16, 0, 0, 0, 0, time.UTC))}
+	spelled := whole
+	spelled.End = Day(time.Date(2026, 4, 17, 0, 0, 0, 0, time.UTC))
+	if !KeepsItsDates(whole, spelled) {
+		t.Error("a whole day given the end it had without saying so counts as moved")
 	}
 }
 
@@ -407,9 +435,6 @@ func TestOccurrencesOfANonRecurringEventIsItself(t *testing.T) {
 	}
 }
 
-// A count is either the whole truth or not a count. A rule that ends has one; a
-// rule that does not has none, and reporting a cap in its place is how "every
-// weekday forever" came to be printed as a thousand occurrences.
 func TestCountOccurrencesCountsWhatEnds(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -436,9 +461,6 @@ func TestCountOccurrencesCountsWhatEnds(t *testing.T) {
 	}
 }
 
-// COUNT counts the instances a rule generates, cancelled ones included, so a
-// series somebody has cancelled an instance out of cannot be answered from the
-// rule text and has to be walked.
 func TestCountOccurrencesLeavesOutTheCancelledOnes(t *testing.T) {
 	v := weekly(t, "FREQ=WEEKLY;COUNT=10", 12)
 	v.ExDates = []DateTime{v.Start.At(v.Start.Wall().AddDate(0, 0, 7))}
@@ -451,8 +473,6 @@ func TestCountOccurrencesLeavesOutTheCancelledOnes(t *testing.T) {
 	}
 }
 
-// A walk that runs out of room says so. Returning as though the rule had ended
-// is what let three separate counts be printed as exact.
 func TestAWalkThatRunsOutOfRoomSaysSo(t *testing.T) {
 	v := weekly(t, "FREQ=MINUTELY", 12)
 	if err := v.Walk(func(Occurrence) bool { return true }); !errors.Is(err, ErrTooManyOccurrences) {
@@ -462,8 +482,6 @@ func TestAWalkThatRunsOutOfRoomSaysSo(t *testing.T) {
 
 func ptr(n int) *int { return &n }
 
-// A reference keeps naming the same instance after it is cancelled. Without that,
-// cancelling one twice complains that it is not there instead of doing nothing.
 func TestOccurrenceAtStillFindsACancelledInstance(t *testing.T) {
 	v := weekly(t, "FREQ=WEEKLY;COUNT=4", 12)
 	at, err := v.ParseOccurrence("2026-10-19T09:00")
@@ -482,11 +500,9 @@ func TestOccurrenceAtStillFindsACancelledInstance(t *testing.T) {
 	if occ.Number != 2 {
 		t.Errorf("the cancelled instance is numbered %d, want 2", occ.Number)
 	}
-	// Cancelling it again is a no-op rather than a second exclusion.
 	if _, changed := cancelled.ExcludeOccurrence(at); changed {
 		t.Error("cancelling the same instance twice added a second exclusion")
 	}
-	// A listing still hides it.
 	loc := vienna(t)
 	occs, err := cancelled.Occurrences(Days(date(loc, 2026, time.October, 1), date(loc, 2026, time.November, 30)))
 	if err != nil {

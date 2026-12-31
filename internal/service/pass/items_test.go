@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 
+	"github.com/roman-16/proton-cli/internal/account/keys"
 	"github.com/roman-16/proton-cli/internal/crypto/aead"
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/proton"
 	pb "github.com/roman-16/proton-cli/internal/service/pass/proto"
 )
@@ -191,5 +194,82 @@ func TestAClearedFieldIsEmptied(t *testing.T) {
 	}
 	if err := applyPatch(it, Patch{RemoveFields: []string{"Security question"}}); err == nil {
 		t.Error("removing a field the item does not have went through")
+	}
+}
+
+func TestOnlyTheTrashIsSearchedForWhatToRestore(t *testing.T) {
+	const hiddenID = "hiddenhiddenhiddenhidd"
+	vault := vaultKey()
+	stored := func(id, name, url, alias string, state int) map[string]any {
+		item, err := sealItem(vault, 1, "", &pb.Item{
+			Metadata: &pb.Metadata{Name: name},
+			Content:  &pb.Content{Content: &pb.Content_Login{Login: &pb.ItemLogin{Urls: []string{url}}}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		item["ItemID"], item["State"], item["AliasEmail"] = id, state, alias
+		return item
+	}
+	held := map[string][]map[string]any{
+		"work": {
+			stored("active", "GitHub", "", "", activeState),
+			stored("bank", "Bank", "https://bank.example", "", trashedState),
+			stored("mail-1", "Mail one", "", "one@passmail.net", trashedState),
+			stored("mail-2", "Mail two", "", "", trashedState),
+		},
+		"archive": {stored(hiddenID, "Old router", "", "", trashedState)},
+	}
+	answers := map[string]func(out any) error{}
+	serve := func(path string, body any) {
+		answers[path] = func(out any) error {
+			raw, err := json.Marshal(body)
+			if err != nil {
+				return err
+			}
+			return json.Unmarshal(raw, out)
+		}
+	}
+	for share, items := range held {
+		serve("/pass/v1/share/"+share+"/item", map[string]any{"Items": map[string]any{"RevisionsData": items}})
+		for _, item := range items {
+			serve(fmt.Sprintf("/pass/v1/share/%s/item/%s", share, item["ItemID"]), map[string]any{"Item": item})
+		}
+	}
+	s := New(&answeringDoer{shareDoer: &shareDoer{shares: archiveHiddenWorkVisible}, answers: answers}, testKeys(&keys.Unlocked{}))
+	answers["/pass/v1/share/work/item/deleted"] = func(any) error {
+		return &proton.APIError{HTTPStatus: 422, Code: 2501, Message: "Item does not exist"}
+	}
+	for share := range held {
+		_, _ = s.shareKeys.Do(share, func() (*shareKeys, error) { return &shareKeys{keys: map[int][]byte{1: vault}}, nil })
+	}
+
+	for _, tc := range []struct{ name, shareID, reference, want string }{
+		{"a name", "", "bank", "bank"},
+		{"a website", "", "bank.example", "bank"},
+		{"an alias", "", "one@passmail.net", "mail-1"},
+		{"the ID of an item in a hidden vault", "", hiddenID, hiddenID},
+		{"both halves of a reference", "work", "bank", "bank"},
+	} {
+		if got, err := s.ResolveTrashed(t.Context(), tc.shareID, tc.reference); err != nil || got.ItemID != tc.want {
+			t.Errorf("%s: %q, %v; want %q", tc.name, got.ItemID, err, tc.want)
+		}
+	}
+	for _, tc := range []struct{ name, shareID, reference string }{
+		{"a name only an active item has", "", "GitHub"},
+		{"a name in a hidden vault", "", "Old router"},
+		{"an active item, by reference", "work", "active"},
+		{"an item deleted for good, by reference", "work", "deleted"},
+	} {
+		_, err := s.ResolveTrashed(t.Context(), tc.shareID, tc.reference)
+		var missing *errs.NotFound
+		if want := fmt.Sprintf("No item in the trash matching %q.", tc.reference); !errors.As(err, &missing) || err.Error() != want {
+			t.Errorf("%s: %v, want %s", tc.name, err, want)
+		}
+	}
+	_, err := s.ResolveTrashed(t.Context(), "", "mail")
+	var ambiguous *errs.Ambiguous
+	if !errors.As(err, &ambiguous) || len(ambiguous.Candidates) != 2 {
+		t.Errorf("a name two items have: %v, want both offered", err)
 	}
 }

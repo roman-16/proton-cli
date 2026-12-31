@@ -3,11 +3,12 @@ package calendar
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/ical"
-	"github.com/roman-16/proton-cli/internal/proton"
 	"github.com/roman-16/proton-cli/internal/skip"
 )
 
@@ -23,13 +24,15 @@ type EventPatch struct {
 	Status      *string
 	Color       *string
 	Meet        *bool
+
+	KeepsMeetingTitle bool
+	Tell              []string
+	Cancel            func([]*Mail) error
 }
 
 func (p EventPatch) TouchesTimes() bool {
 	return p.Start != nil || p.Duration != nil || p.AllDay != nil
 }
-
-func (p EventPatch) breaks() bool { return p.TouchesTimes() || p.RRule != nil }
 
 func (p EventPatch) Lands(start ical.DateTime) ical.DateTime {
 	landed, _ := p.Landing(start)
@@ -108,6 +111,19 @@ func withTimes(v ical.VEvent, start ical.DateTime, dur time.Duration) ical.VEven
 	return v
 }
 
+func (p EventPatch) called(v ical.VEvent) ical.VEvent {
+	if p.Meet == nil {
+		return v
+	}
+	if !*p.Meet {
+		return v.WithoutCall()
+	}
+	if _, has := v.Call(); has {
+		return v
+	}
+	return v.WithConference(ical.Conference{Provider: ical.ProviderMeet, URL: "to be made"})
+}
+
 func (p EventPatch) reminders(raw rawEvent) ([]map[string]any, error) {
 	if p.Reminders == nil {
 		return raw.notifications(), nil
@@ -146,12 +162,92 @@ func (c series) idsFrom(at ical.DateTime) []string {
 	return out
 }
 
-func (c series) allOverrideIDs() []string {
-	out := make([]string, 0, len(c.overrides))
-	for _, o := range c.overrides {
-		out = append(out, o.raw.ID)
+type exceptions struct {
+	kept, gone          []stored
+	cancelled, restored []ical.DateTime
+}
+
+func (c series) exceptions(updated ical.VEvent) (exceptions, error) {
+	old := c.master.model
+	if !ical.KeepsItsDates(old, updated) {
+		return exceptions{gone: c.overrides, restored: old.ExDates}, nil
 	}
-	return out
+	out := exceptions{cancelled: old.ExDates}
+	if ical.SameRule(updated.RRule, old.RRule) {
+		out.kept = c.overrides
+		return out, nil
+	}
+	for _, o := range c.overrides {
+		_, happens, err := updated.OccurrenceAt(*o.model.RecurrenceID)
+		if err != nil {
+			return exceptions{}, err
+		}
+		if happens {
+			out.kept = append(out.kept, o)
+		} else {
+			out.gone = append(out.gone, o)
+		}
+	}
+	return out, nil
+}
+
+func inherit(date, was, now ical.VEvent) ical.VEvent {
+	if date.Summary == was.Summary {
+		date.Summary = now.Summary
+	}
+	if date.Location == was.Location {
+		date.Location = now.Location
+	}
+	if statusOf(date) == statusOf(was) {
+		date.Status = now.Status
+	}
+	same := date.Description == was.Description && callOf(date) == callOf(was)
+	described := now.ShownDescription() != was.ShownDescription() && date.ShownDescription() == was.ShownDescription()
+	if callOf(now) != callOf(was) && callOf(date) == callOf(was) {
+		if now.Conference == nil {
+			date = date.WithoutCall()
+		} else {
+			date = date.WithConference(*now.Conference)
+		}
+	}
+	_, calls := date.Call()
+	switch {
+	case same:
+		date.Description = now.Description
+	case described && (date.Conference != nil || !calls):
+		date = date.WithDescription(now.ShownDescription())
+	}
+	return date
+}
+
+func (ck *calKeys) inheritOp(date, was stored, now eventBody, reminded bool) (op syncOp, model ical.VEvent, err error) {
+	model = inherit(date.model, was.model, now.model)
+	recoloured := sameColor(date.raw.Color, was.raw.Color) && !sameColor(now.color, was.raw.Color)
+	reminded = reminded && date.model.Start.AllDay == was.model.Start.AllDay && sameReminders(date.raw, was.raw)
+	if !recoloured && !reminded && !looksDifferent(model, date.model) {
+		return nil, model, nil
+	}
+	model.Sequence = max(model.Sequence, now.model.Sequence)
+	body, err := date.rewrite(model)
+	if err != nil {
+		return nil, model, err
+	}
+	if recoloured {
+		body.color = now.color
+	}
+	if reminded {
+		body.notifications = now.notifications
+	}
+	op, err = ck.updateOp(date.raw.ID, body)
+	return op, model, err
+}
+
+func sameColor(a, b *string) bool {
+	return a == b || (a != nil && b != nil && *a == *b)
+}
+
+func sameReminders(a, b rawEvent) bool {
+	return (a.Notifications == nil) == (b.Notifications == nil) && slices.Equal(a.Notifications, b.Notifications)
 }
 
 func (s *Service) loadSeries(ctx context.Context, ck *calKeys, calendarID string, master stored) (series, error) {
@@ -224,6 +320,17 @@ func (t occurrenceTarget) row() Event {
 	return master.occurrenceRow(t.instance)
 }
 
+func (t occurrenceTarget) writable() error {
+	if t.override == nil {
+		return nil
+	}
+	return t.override.writable()
+}
+
+func (t occurrenceTarget) sharedEdit() bool {
+	return t.override != nil && !t.override.raw.IsPersonalSingleEdit
+}
+
 func (t occurrenceTarget) currentVEvent() ical.VEvent {
 	if t.override != nil {
 		return t.override.model
@@ -261,28 +368,16 @@ func (s *Service) EventUpdate(ctx context.Context, calendarID, eventID string, p
 		}
 	}()
 
-	var ops []syncOp
-	if old.model.Recurring() && (p.breaks() || (p.Meet != nil && !unchanged)) {
+	var dates exceptions
+	if old.model.Recurring() {
 		chain, err := s.loadSeries(ctx, ck, calendarID, old)
 		if err != nil {
 			return nil, err
 		}
-		if p.breaks() {
-			updated.ExDates = nil
-			for _, id := range chain.allOverrideIDs() {
-				ops = append(ops, deleteOp(id))
-			}
-		} else {
-			for _, o := range chain.overrides {
-				if carried, changed := carryCall(o.model, updated); changed {
-					op, err := ck.rewriteOp(o, carried)
-					if err != nil {
-						return nil, err
-					}
-					ops = append(ops, op)
-				}
-			}
+		if dates, err = chain.exceptions(updated); err != nil {
+			return nil, err
 		}
+		updated.ExDates = dates.cancelled
 	}
 	updated.Sequence = ical.NextSequence(old.model, updated)
 
@@ -296,25 +391,61 @@ func (s *Service) EventUpdate(ctx context.Context, calendarID, eventID string, p
 	}
 	body.notifications = notifs
 	body.color = p.color(old.raw)
+	var untitled untitledMeeting
 	if made == nil && p.Title != nil && *p.Title != old.model.Summary {
-		body.meetTitle = s.retitle(ctx, ck, updated)
+		body.meetTitle, untitled = s.retitle(ctx, ck, updated, p.KeepsMeetingTitle)
 	}
 	op, err := ck.updateOp(eventID, body)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.sync(ctx, calendarID, ck.memberID, append(ops, op)); err != nil {
+	ops := make([]syncOp, 0, len(dates.gone)+len(dates.kept)+1)
+	var cancellations []*Mail
+	for _, date := range dates.gone {
+		ops = append(ops, deleteOp(date.raw.ID))
+		if len(p.Tell) == 0 || date.raw.IsPersonalSingleEdit {
+			continue
+		}
+		if err := date.writable(); err != nil {
+			return nil, err
+		}
+		cancellations = append(cancellations, cancelMail(noOlderThan(old, date.model), p.Tell))
+	}
+	ops = append(ops, op)
+	var left []string
+	mails := updateMails(updated, old.model, p.Tell)
+	for _, date := range dates.kept {
+		op, model, err := ck.inheritOp(date, old, body, p.Reminders != nil)
+		if err != nil {
+			// Recorded and not counted: the date keeps what it held, and the result
+			// names it so the reader is told on the screen.
+			slog.DebugContext(ctx, "calendar: an edited date could not take over a change to its series",
+				"ref", date.raw.ID, "error", err)
+			left = append(left, date.model.RecurrenceID.String())
+			continue
+		}
+		if op == nil {
+			continue
+		}
+		ops = append(ops, op)
+		if !date.raw.IsPersonalSingleEdit && looksDifferent(model, date.model) {
+			mails = append(mails, updateMails(model, date.model, p.Tell)...)
+		}
+	}
+	if len(cancellations) > 0 && p.Cancel != nil {
+		if err := p.Cancel(cancellations); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := s.sync(ctx, calendarID, ck.memberID, ops); err != nil {
 		return nil, err
 	}
 	saved = true
+	untitled.warn(ctx)
 	if p.Meet != nil && !*p.Meet && !unchanged {
 		s.endMeeting(ctx, ck, old.model)
 	}
-	res := &EventResult{ID: eventID, Call: gaveCall(updated, made), MeetUnchanged: unchanged}
-	if res.Mail, err = s.changeMail(ctx, updated, old.model, p, nil); err != nil {
-		return nil, err
-	}
-	return res, nil
+	return &EventResult{ID: eventID, Left: left, Mails: mails, Call: gaveCall(updated, made), MeetUnchanged: unchanged}, nil
 }
 
 func (s *Service) OccurrenceUpdate(ctx context.Context, calendarID, eventID, occurrence string, p EventPatch) (*EventResult, error) {
@@ -330,6 +461,9 @@ func (s *Service) OccurrenceUpdate(ctx context.Context, calendarID, eventID, occ
 	if err != nil {
 		return nil, err
 	}
+	if err := target.writable(); err != nil {
+		return nil, err
+	}
 
 	current := target.currentVEvent()
 	updated, made, unchanged, err := s.withMeet(ctx, ck, p, p.apply(current), master.raw.IsOrganizer)
@@ -343,6 +477,12 @@ func (s *Service) OccurrenceUpdate(ctx context.Context, calendarID, eventID, occ
 		}
 	}()
 	updated = updated.AsOverride(master.model, target.at)
+	given := master.raw
+	if target.sharedEdit() {
+		given = target.override.raw
+	} else {
+		updated.Attendees = master.model.Attendees
+	}
 	// A replacement may never claim to be older than the series it belongs to, and
 	// Proton refuses a sequence that goes backwards.
 	updated.Sequence = max(ical.NextSequence(current, updated), master.model.Sequence)
@@ -356,14 +496,23 @@ func (s *Service) OccurrenceUpdate(ctx context.Context, calendarID, eventID, occ
 		notifications: notifs,
 		color:         p.color(overrideRaw(target, master)),
 		isOrganizer:   master.raw.IsOrganizer,
+		personal:      !target.sharedEdit() && !looksDifferent(updated, current),
+	}
+	if !target.sharedEdit() && !body.personal {
+		if _, err := s.attachAttendees(ctx, &body, guestsOf(updated)); err != nil {
+			return nil, err
+		}
+		if !asksAgain(updated, current) {
+			keepAnswers(body.attendeeList, given.AttendeesInfo.Attendees)
+		}
+	} else {
+		body.attendeeList = attendeeList(given, asksAgain(updated, current))
 	}
 
 	var ops []syncOp
-	var external []string
 	if target.override != nil {
 		body.keyPacket = target.override.raw.SharedKeyPacket
 		body.calendarKeyPacket = target.override.raw.CalendarKeyPacket
-		body.attendeeList = attendeeList(target.override.raw)
 		op, err := ck.updateOp(target.override.raw.ID, body)
 		if err != nil {
 			return nil, err
@@ -377,9 +526,6 @@ func (s *Service) OccurrenceUpdate(ctx context.Context, calendarID, eventID, occ
 		if err != nil {
 			return nil, err
 		}
-		if external, err = s.attachAttendees(ctx, &body, guestsOf(updated)); err != nil {
-			return nil, err
-		}
 		op, _, err := ck.createOp(body)
 		if err != nil {
 			return nil, err
@@ -391,11 +537,7 @@ func (s *Service) OccurrenceUpdate(ctx context.Context, calendarID, eventID, occ
 		return nil, err
 	}
 	saved = true
-	res := &EventResult{ID: eventID, Call: gaveCall(updated, made), MeetUnchanged: unchanged}
-	if res.Mail, err = s.changeMail(ctx, updated, current, p, external); err != nil {
-		return nil, err
-	}
-	return res, nil
+	return &EventResult{ID: eventID, Mails: updateMails(updated, current, p.Tell), Call: gaveCall(updated, made), MeetUnchanged: unchanged}, nil
 }
 
 func (s *Service) SeriesSplit(ctx context.Context, calendarID, eventID, occurrence string, p EventPatch) (*EventResult, error) {
@@ -405,6 +547,9 @@ func (s *Service) SeriesSplit(ctx context.Context, calendarID, eventID, occurren
 	}
 	master, err := s.readMaster(ctx, ck, calendarID, eventID)
 	if err != nil {
+		return nil, err
+	}
+	if err := undivided(master.model); err != nil {
 		return nil, err
 	}
 	target, err := s.resolveOccurrence(ctx, ck, calendarID, master, occurrence)
@@ -445,10 +590,6 @@ func (s *Service) SeriesSplit(ctx context.Context, calendarID, eventID, occurren
 		color:         p.color(master.raw),
 		isOrganizer:   master.raw.IsOrganizer,
 	}
-	external, err := s.attachAttendees(ctx, &tailBody, guestsOf(remainder))
-	if err != nil {
-		return nil, err
-	}
 	tail, _, err := ck.createOp(tailBody)
 	if err != nil {
 		return nil, err
@@ -466,9 +607,6 @@ func (s *Service) SeriesSplit(ctx context.Context, calendarID, eventID, occurren
 	}
 	saved = true
 	res := &EventResult{ID: eventID, Call: gaveCall(remainder, made), MeetUnchanged: unchanged}
-	if res.Mail, err = s.changeMail(ctx, remainder, current, p, external); err != nil {
-		return nil, err
-	}
 	if len(created) > 0 {
 		res.ID = created[len(created)-1]
 	}
@@ -500,7 +638,7 @@ func (s *Service) EventDelete(ctx context.Context, calendarID, eventID string) e
 	return err
 }
 
-func (s *Service) OccurrenceDelete(ctx context.Context, calendarID, eventID, occurrence string) error {
+func (s *Service) OccurrenceDelete(ctx context.Context, calendarID, eventID, occurrence string, tellProton bool) error {
 	ck, err := s.unlockCalendar(ctx, calendarID)
 	if err != nil {
 		return err
@@ -513,13 +651,24 @@ func (s *Service) OccurrenceDelete(ctx context.Context, calendarID, eventID, occ
 	if err != nil {
 		return err
 	}
+	if err := target.writable(); err != nil {
+		return err
+	}
 
 	var ops []syncOp
 	if target.override != nil {
 		ops = append(ops, deleteOp(target.override.raw.ID))
 	}
 	if excluded, changed := master.model.ExcludeOccurrence(target.at); changed {
-		op, err := ck.rewriteOp(master, excluded)
+		body, err := master.rewrite(excluded)
+		if err != nil {
+			return err
+		}
+		if tellProton && !target.sharedEdit() {
+			cancelled := target.currentVEvent().AsOverride(master.model, target.at).Cancelled()
+			body.cancelled = &cancelled
+		}
+		op, err := ck.updateOp(master.raw.ID, body)
 		if err != nil {
 			return err
 		}
@@ -536,6 +685,9 @@ func (s *Service) SeriesTruncate(ctx context.Context, calendarID, eventID, occur
 	}
 	master, err := s.readMaster(ctx, ck, calendarID, eventID)
 	if err != nil {
+		return err
+	}
+	if err := undivided(master.model); err != nil {
 		return err
 	}
 	target, err := s.resolveOccurrence(ctx, ck, calendarID, master, occurrence)
@@ -605,21 +757,34 @@ func (e stored) rewrite(model ical.VEvent) (eventBody, error) {
 		notifications:     e.raw.notifications(),
 		color:             e.raw.Color,
 		isOrganizer:       e.raw.IsOrganizer,
+		personal:          e.raw.IsPersonalSingleEdit,
 		keyPacket:         e.raw.SharedKeyPacket,
 		calendarKeyPacket: e.raw.CalendarKeyPacket,
-		attendeeList:      attendeeList(e.raw),
+		attendeeList:      attendeeList(e.raw, asksAgain(model, e.model)),
 	}, nil
 }
 
-func attendeeList(raw rawEvent) []map[string]any {
+func attendeeList(raw rawEvent, unanswered bool) []map[string]any {
 	if len(raw.AttendeesInfo.Attendees) == 0 {
 		return nil
 	}
 	out := make([]map[string]any, 0, len(raw.AttendeesInfo.Attendees))
 	for _, a := range raw.AttendeesInfo.Attendees {
-		out = append(out, map[string]any{"Token": a.Token, "Status": a.Status})
+		status := a.Status
+		if unanswered {
+			status = 0
+		}
+		out = append(out, map[string]any{"Token": a.Token, "Status": status})
 	}
 	return out
+}
+
+func keepAnswers(list []map[string]any, given []rawAttendee) {
+	for _, entry := range list {
+		if a, ok := rawAttendeeByToken(given, entry["Token"].(string)); ok {
+			entry["Status"] = a.Status
+		}
+	}
 }
 
 func futureOf(series ical.VEvent, at ical.DateTime, ordinal int, remainder ical.VEvent, p EventPatch) (ical.VEvent, []ical.DateTime) {
@@ -628,62 +793,4 @@ func futureOf(series ical.VEvent, at ical.DateTime, ordinal int, remainder ical.
 		remainder.RRule = *p.RRule
 	}
 	return remainder.AsFutureSeries(series, at, ordinal, p.RRule != nil)
-}
-
-func guestsOf(v ical.VEvent) []string {
-	out := make([]string, 0, len(v.Attendees))
-	for _, a := range v.Attendees {
-		out = append(out, a.Email+":"+RoleWord(a.Role))
-	}
-	return out
-}
-
-func emailsOf(v ical.VEvent) []string {
-	out := make([]string, 0, len(v.Attendees))
-	for _, a := range v.Attendees {
-		out = append(out, a.Email)
-	}
-	return out
-}
-
-func (s *Service) changeMail(ctx context.Context, updated, old ical.VEvent, p EventPatch, external []string) (*Mail, error) {
-	rescheduled := p.breaks() && updated.Sequence > old.Sequence
-	if len(updated.Attendees) == 0 || (!rescheduled && callOf(updated) == callOf(old)) {
-		return nil, nil
-	}
-	if external == nil {
-		var err error
-		if external, err = s.externalAttendees(ctx, emailsOf(updated)); err != nil {
-			return nil, err
-		}
-	}
-	if len(external) == 0 {
-		return nil, nil
-	}
-	return updateMail(updated, external), nil
-}
-
-func (s *Service) externalAttendees(ctx context.Context, emails []string) ([]string, error) {
-	var out []string
-	for _, email := range emails {
-		var r struct {
-			Address struct {
-				Keys []struct{ PublicKey string }
-			}
-		}
-		if err := s.C.Decode(ctx, proton.Request{
-			Method: "GET", Path: "/core/v4/keys/all", Query: proton.Query("Email", email),
-		}, &r); err != nil {
-			return nil, err
-		}
-		if len(r.Address.Keys) == 0 {
-			out = append(out, email)
-		}
-	}
-	return out, nil
-}
-
-func callOf(v ical.VEvent) ical.Call {
-	call, _ := v.Call()
-	return call
 }

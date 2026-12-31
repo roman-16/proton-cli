@@ -1,9 +1,15 @@
 package mail
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
 	"reflect"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -286,5 +292,129 @@ func TestASignatureByACompromisedKeyIsInvalid(t *testing.T) {
 				t.Errorf("opened %q as %s, want the body as %s", body, verdict, tc.want)
 			}
 		})
+	}
+}
+
+type folderDoer struct {
+	kind  string
+	rows  []rawListMessage
+	asked []url.Values
+	then  func(b *folderDoer, served string)
+}
+
+func (b *folderDoer) Do(context.Context, proton.Request) (*proton.Response, error) {
+	return nil, errors.New("folderDoer only decodes")
+}
+
+func (b *folderDoer) Decode(_ context.Context, r proton.Request, out any) error {
+	b.asked = append(b.asked, r.Query)
+	key := func(m rawListMessage) int64 {
+		if r.Query.Get("Sort") == "Size" {
+			return m.Size
+		}
+		return m.Time
+	}
+	rows := slices.Clone(b.rows)
+	slices.SortFunc(rows, func(x, y rawListMessage) int {
+		return cmp.Or(cmp.Compare(key(y), key(x)), strings.Compare(y.ID, x.ID))
+	})
+	number := func(name string) int {
+		n, _ := strconv.Atoi(r.Query.Get(name))
+		return n
+	}
+	start, size := number("Page")*number("PageSize"), number("PageSize")
+	if id := r.Query.Get("AnchorID"); id != "" {
+		anchor := int64(number("Anchor"))
+		start, size = len(rows), number("Limit")
+		for i, m := range rows {
+			if key(m) < anchor || (key(m) == anchor && m.ID < id) {
+				start = i
+				break
+			}
+		}
+	}
+	start = min(start, len(rows))
+	page := rows[start:min(start+size, len(rows))]
+	raw, err := json.Marshal(map[string]any{"Total": len(rows), b.kind: page})
+	if err != nil {
+		return err
+	}
+	if b.then != nil {
+		b.then(b, page[0].ID)
+		b.then = nil
+	}
+	return json.Unmarshal(raw, out)
+}
+
+func filled(kind string, n int) *folderDoer {
+	b := &folderDoer{kind: kind}
+	for i := range n {
+		b.rows = append(b.rows, rawListMessage{ID: fmt.Sprintf("id-%04d", i), Time: int64(1000 + i/3), Size: int64(i % 7)})
+	}
+	return b
+}
+
+func TestAListingMissesNothingWhenTheFolderChangesUnderIt(t *testing.T) {
+	const held = 400
+	removal := func(b *folderDoer, served string) {
+		b.rows = slices.DeleteFunc(b.rows, func(m rawListMessage) bool { return m.ID == served })
+	}
+	arrival := func(b *folderDoer, _ string) {
+		b.rows = append(b.rows, rawListMessage{ID: "id-9999", Time: 9000, Size: 9})
+	}
+	list := map[string]func(*folderDoer, ListOptions) ([]string, int, error){
+		"Messages": func(b *folderDoer, opts ListOptions) ([]string, int, error) {
+			rows, total, err := New(b, testKeys(nil)).List(t.Context(), opts)
+			ids := make([]string, 0, len(rows))
+			for _, m := range rows {
+				ids = append(ids, m.ID)
+			}
+			return ids, total, err
+		},
+		"Conversations": func(b *folderDoer, opts ListOptions) ([]string, int, error) {
+			rows, total, err := New(b, testKeys(nil)).ConversationsList(t.Context(), opts)
+			ids := make([]string, 0, len(rows))
+			for _, c := range rows {
+				ids = append(ids, c.ID)
+			}
+			return ids, total, err
+		},
+	}
+	for kind, read := range list {
+		for change, then := range map[string]func(*folderDoer, string){"nothing": nil, "a removal": removal, "an arrival": arrival} {
+			for _, sort := range SortKeys() {
+				b := filled(kind, held)
+				b.then = then
+				ids, total, err := read(b, ListOptions{Sort: sort})
+				if err != nil {
+					t.Fatalf("%s, %s, by %s: %v", kind, change, sort, err)
+				}
+				seen := map[string]int{}
+				for _, id := range ids {
+					seen[id]++
+				}
+				if len(ids) != held || len(seen) != held || total != held {
+					t.Errorf("%s, %s, by %s: %d rows, %d of them different, total %d; want %d of each",
+						kind, change, sort, len(ids), len(seen), total, held)
+				}
+			}
+		}
+	}
+}
+
+func TestAListingContinuesFromItsLastRow(t *testing.T) {
+	b := filled("Messages", 200)
+	if _, _, err := New(b, testKeys(nil)).List(t.Context(), ListOptions{Unread: true}); err != nil {
+		t.Fatal(err)
+	}
+	if len(b.asked) != 2 {
+		t.Fatalf("asked %d times, want 2", len(b.asked))
+	}
+	first, second := b.asked[0], b.asked[1]
+	if first.Get("Page") != "0" || first.Get("PageSize") != "150" || first.Has("AnchorID") {
+		t.Errorf("first = %v", first)
+	}
+	if second.Has("Page") || second.Get("AnchorID") != "id-0050" || second.Get("Limit") != "150" || second.Get("Unread") != "1" {
+		t.Errorf("second = %v, want the same predicates from the last row on", second)
 	}
 }

@@ -74,6 +74,8 @@ Send a draft as it stands.
 
 No signature is appended: the draft already holds whatever signature it was created with.
 
+--if-version sends only the version that was read or approved. A draft whose sender, recipients, subject, text, attachments or receipt request changed since is refused with exit 4. So is a message that was already sent.
+
 ```
 proton mail drafts send REF
 ```
@@ -81,6 +83,7 @@ proton mail drafts send REF
 ```bash
 proton mail drafts send 5bH2mQxK
 proton mail drafts send 5bH2mQxK --send-at 2026-04-16T09:00
+proton mail drafts send 5bH2mQxK --if-version 3f9a1c7e5b2d8046
 ```
 
 | Flag | Description |
@@ -88,6 +91,7 @@ proton mail drafts send 5bH2mQxK --send-at 2026-04-16T09:00
 | `--eo-password-file string` | Read the password for recipients outside Proton from a file, or - for stdin |
 | `--eo-password-hint string` | Hint shown to password-protected recipients |
 | `--expires string` | Self-destruct after DURATION (e.g. 7d, 24h), or never |
+| `--if-version string` | Send only while the draft is still at this version, as mail messages get shows it |
 | `--send-at string` | Schedule delivery (RFC 3339, or YYYY-MM-DDTHH:MM in the zone you are working in) |
 
 ## `update`

@@ -115,11 +115,6 @@ func passkeyFromProto(p *pb.Passkey) Passkey {
 	return out
 }
 
-// The item flags this CLI reads.
-//
-// skipHealthCheck is one bit with two names in Proton's own interface: it is
-// what excludes a login from the password checks, and it is also what turns dark
-// web monitoring off for an alias. One bit, so one thing here.
 const (
 	skipHealthCheck = 1 << 0
 	emailBreached   = 1 << 1
@@ -159,7 +154,11 @@ func (s *Service) ItemsList(ctx context.Context, vaultFilter string) ([]Item, er
 }
 
 func (s *Service) ItemsTrashed(ctx context.Context, vaultFilter string) ([]Item, error) {
-	full, err := s.itemsFull(ctx, vaultFilter, browsed, true)
+	return s.trashedIn(ctx, vaultFilter, browsed)
+}
+
+func (s *Service) trashedIn(ctx context.Context, vaultFilter string, r reach) ([]Item, error) {
+	full, err := s.itemsFull(ctx, vaultFilter, r, true)
 	if err != nil {
 		return nil, err
 	}
@@ -217,11 +216,6 @@ func (s *Service) SharedWithMe(ctx context.Context) ([]Item, error) {
 	return out, nil
 }
 
-// SharedByMe reads the items you have shared on their own.
-//
-// Proton counts an item's shares on the item itself, so this costs no request a
-// listing does not already make. A vault you share is not one of these: it is in
-// `vaults list`, with the members it has.
 func (s *Service) SharedByMe(ctx context.Context) ([]Item, error) {
 	items, err := s.ItemsList(ctx, "")
 	if err != nil {
@@ -247,13 +241,6 @@ func (r MoveRefusal) String() string {
 	return fmt.Sprintf("%q did not move: %s.", r.Name, r.Reason)
 }
 
-// ItemsMove puts items in a vault, or in a folder inside one, and answers with
-// the reference each moved item has afterwards.
-//
-// Each item's keys are sealed again under the key of where it goes. An item that
-// stays in its vault keeps its ID; one that goes to another vault gets a new one,
-// because in Pass an item is only unique with its vault. A batch Proton refuses
-// is named, and the rest still move.
 func (s *Service) ItemsMove(ctx context.Context, items []Item, to Place) ([]string, []MoveRefusal, error) {
 	wrap, _, err := s.keyAt(ctx, to.ShareID, to.FolderID)
 	if err != nil {
@@ -437,7 +424,6 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 	if len(args) == 2 {
 		return args[0], args[1], nil
 	}
-	needle := strings.ToLower(args[0])
 	items, err := s.ItemsList(ctx, "")
 	if err != nil {
 		return "", "", err
@@ -463,7 +449,47 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 			}
 		}
 	}
-	it, err := ref.Pick("item", args[0], items,
+	it, err := pickItem(args[0], items)
+	if err != nil {
+		return "", "", err
+	}
+	return it.ShareID, it.ItemID, nil
+}
+
+func (s *Service) ResolveTrashed(ctx context.Context, shareID, reference string) (Item, error) {
+	if shareID != "" {
+		it, err := s.ItemGet(ctx, shareID, reference)
+		if proton.DoesNotExist(err) || (err == nil && it.State != trashedState) {
+			return Item{}, notInTrash(reference)
+		}
+		if err != nil {
+			return Item{}, err
+		}
+		return it.Item, nil
+	}
+	within := browsed
+	if ref.Full(reference) {
+		within = everything
+	}
+	items, err := s.trashedIn(ctx, "", within)
+	if err != nil {
+		return Item{}, err
+	}
+	it, err := pickItem(reference, items)
+	var missing *errs.NotFound
+	if errors.As(err, &missing) {
+		return Item{}, notInTrash(reference)
+	}
+	return it, err
+}
+
+func notInTrash(reference string) *errs.NotFound {
+	return &errs.NotFound{Kind: "item", Where: "in the trash", Ref: reference}
+}
+
+func pickItem(reference string, items []Item) (Item, error) {
+	needle := strings.ToLower(reference)
+	return ref.Pick("item", reference, items,
 		func(i Item) string { return ref.Join(i.ShareID, i.ItemID) },
 		func(i Item) string { return i.Type + "  " + i.Name },
 		func(i Item) bool {
@@ -480,10 +506,6 @@ func (s *Service) ResolveItem(ctx context.Context, args []string) (string, strin
 			}
 			return false
 		})
-	if err != nil {
-		return "", "", err
-	}
-	return it.ShareID, it.ItemID, nil
 }
 
 type NewItem struct {
@@ -598,8 +620,6 @@ func (s *Service) ItemCreate(ctx context.Context, shareID string, nc NewItem) (s
 	return itemID, nil
 }
 
-// activeState is what Proton calls an item that is not in the trash, and
-// trashedState what it calls one that is.
 const (
 	activeState  = 1
 	trashedState = 2
@@ -874,8 +894,6 @@ func (s *Service) ItemDelete(ctx context.Context, shareID, itemID string) error 
 	}, nil)
 }
 
-// itemHead is what Proton says about an item beside its content: the revision
-// a write has to name, whether it is in the trash, and the folder it is in.
 type itemHead struct {
 	Revision int
 	State    int
@@ -1138,13 +1156,6 @@ func (s *Service) RevisionGet(ctx context.Context, shareID, itemID string, revis
 	return nil, &errs.NotFound{Kind: "revision", Ref: strconv.Itoa(revision)}
 }
 
-// RevisionRestore makes an earlier version of an item the current one.
-//
-// It is written as a new revision rather than by discarding the ones since, so
-// the history keeps everything, this restore included. The item's files are left
-// as they are: Proton numbers a file being attached as a revision of its own and
-// lists none of them here, so there is no version of an item that a person could
-// have read the files of before asking for it back.
 func (s *Service) RevisionRestore(ctx context.Context, shareID, itemID string, revision int) error {
 	history, err := s.itemHistory(ctx, shareID, itemID)
 	if err != nil {
@@ -1272,9 +1283,6 @@ func (s *Service) itemHistory(ctx context.Context, shareID, itemID string) ([]fu
 	if err != nil {
 		return nil, err
 	}
-	// Newest first, which is the order somebody looking for "what did it used to
-	// be" reads in. Sorted rather than reversed, so the answer does not depend on
-	// which way round Proton happened to send the page.
 	slices.SortFunc(out, func(a, b fullRevision) int { return b.Revision - a.Revision })
 	return out, nil
 }

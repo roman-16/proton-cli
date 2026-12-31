@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -286,16 +287,6 @@ func Unlock(ctx context.Context, c *proton.Client, ask KeyPassword) (*Unlocked, 
 	return u, nil
 }
 
-// open unlocks the hierarchy with a passphrase: the user keys, then the address
-// keys they hold the tokens for.
-//
-// Every address is tried and every failure is written to the log, because "none
-// of them opened" is four different problems wearing one sentence - keys Proton
-// has retired, tokens this user key cannot decrypt, armour that will not parse, a
-// passphrase that is simply wrong - and they have four different answers. The
-// shape of the account is written down beside them, since a hierarchy in trouble
-// is a thing you diagnose by counting.
-//
 // Recorded and not counted. An address that will not open hides nothing by
 // itself: a listing of messages, contacts or vaults is not one address shorter
 // for it. What it hides is whatever was sealed to it, and that is counted where
@@ -351,10 +342,6 @@ func open(ctx context.Context, now func() time.Time, user *User, addrs []Address
 	return u, nil
 }
 
-// noteLocked remembers the PGP key IDs a locked key holds. The public half of a
-// locked key reads without its passphrase, which is all that naming its IDs
-// takes.
-//
 // Recorded and not counted: a locked key that will not even parse cannot be
 // matched against a message, so a failure sealed to it reads as this build's
 // rather than the reset's - which is the worse of the two mistakes, and the
@@ -423,13 +410,9 @@ func wrongSecret(twoPassword bool) error {
 	return errs.Problemf("Your password did not unlock your keys.")
 }
 
-// sealedKeyPass recovers the key password the session carries, if it carries one
-// that still opens.
-//
 // The blob is wrapped with a key that lives server-side, so a revoked session, a
 // sign-in over the top of another and a rotated client key all leave one that
-// cannot be opened. None of those is a reason to fail: the blob is a cache of
-// something derivable, and a cache that cannot be read is a miss.
+// cannot be opened.
 func sealedKeyPass(ctx context.Context, c *proton.Client) string {
 	blob := c.EncKeyBlob()
 	if blob == "" {
@@ -453,12 +436,6 @@ type derived struct {
 	twoPassword bool
 }
 
-// derive stretches the account's own secret into the passphrase its keys are
-// locked with.
-//
-// What that secret is depends on the account, and Proton's settings are what say
-// so - the salt and the mode are asked for together, because the answer to
-// neither is needed to ask the other.
 func derive(ctx context.Context, c *proton.Client, user *User, ask KeyPassword) (derived, error) {
 	var (
 		salts       []salt
@@ -598,13 +575,6 @@ func getKeySalts(ctx context.Context, c proton.Doer) ([]salt, error) {
 // (packages/shared/lib/constants.ts).
 const PasswordModeTwo = 2
 
-// twoPasswordMode reports whether the account keeps the password that proves who
-// it is apart from the one that opens its keys.
-//
-// Proton calls it two-password mode and reports it with the account's settings,
-// which is where its own clients read it from as well - the sign-in response
-// carries the same fact, but a first unlock does not always follow a sign-in, and
-// one fact wants one source.
 func twoPasswordMode(ctx context.Context, c *proton.Client) (bool, error) {
 	var r struct {
 		UserSettings struct {
@@ -640,8 +610,6 @@ var (
 	errKeyLocked          = errors.New("key did not unlock with the passphrase")
 )
 
-// unlockKeyRing opens every key of one owner that will open.
-//
 // Recorded and not counted. A key that stays shut is the ordinary shape of an
 // account that has changed its password or retired a key, and the ring still
 // opens on the others; whatever was sealed to the shut key alone is counted at
@@ -754,6 +722,11 @@ func published(ctx context.Context, c proton.Doer, email string) ([]publicKey, e
 		return nil, err
 	}
 	return r.Address.Keys, nil
+}
+
+func AtProton(ctx context.Context, c proton.Doer, email string) (bool, error) {
+	keys, err := published(ctx, c, email)
+	return slices.ContainsFunc(keys, func(k publicKey) bool { return k.Primary == 1 }), err
 }
 
 func Published(ctx context.Context, c proton.Doer, email string) (*pgp.KeyRing, error) {

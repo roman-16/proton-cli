@@ -1,9 +1,3 @@
-// Package pass is the `proton pass` tree: vaults, the items in them, aliases,
-// and the trash.
-//
-// An item lives inside a share, so it takes two IDs to address. They are written
-// as one slash-separated token, keeping every command to a single REF - and a name
-// or URL still works, which is how anyone actually reaches an item.
 package pass
 
 import (
@@ -14,6 +8,7 @@ import (
 	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/ref"
 	"github.com/roman-16/proton-cli/internal/secret"
+	passsvc "github.com/roman-16/proton-cli/internal/service/pass"
 	"github.com/roman-16/proton-cli/internal/ui"
 	"github.com/spf13/cobra"
 )
@@ -29,19 +24,28 @@ func New() *cobra.Command {
 	return c
 }
 
-// resolveItem turns a reference into the share and item IDs the service needs.
-//
-// A name is looked for in the vaults that are not hidden, so a name that finds
-// nothing says so when there are hidden ones it did not look in.
 func resolveItem(c *kit.Invocation, reference string) (shareID, itemID string, err error) {
 	first, second, err := kit.ExpandPair(c.App, reference)
 	if err != nil || first != "" {
 		return first, second, err
 	}
 	shareID, itemID, err = c.App.Pass.ResolveItem(c.Ctx, []string{second})
+	return shareID, itemID, pastHiddenVaults(c, second, err)
+}
+
+func resolveTrashed(c *kit.Invocation, reference string) (passsvc.Item, error) {
+	shareID, itemID, err := kit.ExpandPair(c.App, reference)
+	if err != nil {
+		return passsvc.Item{}, err
+	}
+	it, err := c.App.Pass.ResolveTrashed(c.Ctx, shareID, itemID)
+	return it, pastHiddenVaults(c, itemID, err)
+}
+
+func pastHiddenVaults(c *kit.Invocation, reference string, err error) error {
 	var missing *errs.NotFound
-	if !errors.As(err, &missing) || ref.Full(second) {
-		return shareID, itemID, err
+	if !errors.As(err, &missing) || ref.Full(reference) {
+		return err
 	}
 	vaults, listErr := c.App.Pass.VaultsList(c.Ctx)
 	if listErr != nil {
@@ -49,7 +53,7 @@ func resolveItem(c *kit.Invocation, reference string) (shareID, itemID string, e
 		// only costs it the hint about hidden vaults.
 		slog.DebugContext(c.Ctx, "pass: whether hidden vaults were left out of a lookup is unknown",
 			"error", listErr)
-		return "", "", err
+		return err
 	}
 	for _, v := range vaults {
 		if v.Hidden {
@@ -57,11 +61,9 @@ func resolveItem(c *kit.Invocation, reference string) (shareID, itemID string, e
 			break
 		}
 	}
-	return "", "", err
+	return err
 }
 
-// resolveVault accepts a vault name or ID, defaulting to the first vault that is
-// not hidden.
 func resolveVault(c *kit.Invocation, ref string) (string, error) {
 	expanded, err := kit.Expand(c.App, ref)
 	if err != nil {
@@ -77,11 +79,6 @@ func yesNo(b bool) string {
 	return "no"
 }
 
-// ── making a password ──
-
-// generator is how a password is shaped, wherever one is made: on its own with
-// `pass generate`, or into an item with --generate-password. One declaration, so
-// the two cannot come to mean different things.
 type generator struct {
 	o                         secret.Options
 	noDigits, noSymbols, noUp bool
@@ -117,15 +114,6 @@ func (g *generator) make() (string, error) {
 	return pw, nil
 }
 
-// Generate makes a password without storing it anywhere.
-//
-// It reaches no account and needs no session: a password is made on this machine
-// and may never leave it. That is also the point - a generator you already have
-// beats reaching for whatever is on the path.
-//
-// The wordlist and the separators are Proton's own, so a passphrase made here is
-// one Pass could have made. A password of characters is drawn from a wider set of
-// symbols than Pass draws from.
 func generateCmd() *cobra.Command {
 	var g generator
 	c := &cobra.Command{

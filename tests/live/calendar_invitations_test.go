@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -137,6 +138,84 @@ func TestCalendarEventsRespondRoundTrip(t *testing.T) {
 	}
 }
 
+func seriesWithAGuestAtProton(t *testing.T, title string) (dates []string, seen func() []map[string]interface{}) {
+	t.Helper()
+	const last = "2027-03-15"
+	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
+		"--calendar", firstCalendarID(t), "--title", title, "--start", seriesAnchor+"T09:00", "--duration", "15m",
+		"--rrule", "FREQ=WEEKLY;COUNT=3", "--attendee", secondaryEmail(), "--no-meet"))
+	cleanupRun(t, "Delete the series: proton calendar events delete "+ref, "calendar", "events", "delete", "--", ref)
+
+	seen = func() []map[string]interface{} {
+		var out []map[string]interface{}
+		for _, row := range runJSONArraySecondary(t, "calendar", "events", "list", "--after", seriesAnchor, "--before", last) {
+			m, _ := row.(map[string]interface{})
+			if got, _ := m["title"].(string); strings.HasPrefix(got, title) {
+				out = append(out, m)
+			}
+		}
+		return out
+	}
+	if !waitFor(60*time.Second, 3*time.Second, func() bool { return len(seen()) == 3 }) {
+		t.Fatalf("the guest sees %d dates of the series, want 3", len(seen()))
+	}
+	first := seen()[0]
+	copied := fmt.Sprint(first["calendar_id"], "/", first["event_id"])
+	cleanupRunSecondary(t, "Delete the guest's copy: proton --profile secondary calendar events delete "+copied,
+		"calendar", "events", "delete", "--", copied)
+
+	dates = occurrenceRefs(t, title, seriesAnchor, last)
+	if len(dates) != 3 {
+		t.Fatalf("the series listed %d occurrences, want 3", len(dates))
+	}
+	return dates, seen
+}
+
+func TestCalendarADeletedDateReachesAGuestAtProton(t *testing.T) {
+	lane(t)
+	dates, seen := seriesWithAGuestAtProton(t, testID()+"-deleted-date")
+	if told := emailedBy(runJSON(t, "calendar", "events", "delete", "--", dates[1])); len(told) != 0 {
+		t.Errorf("a guest at Proton was emailed: %v", told)
+	}
+	var statuses []string
+	cancelled := func() bool {
+		statuses = nil
+		for _, date := range seen() {
+			statuses = append(statuses, fmt.Sprint(date["occurrence"], " ", date["status"]))
+		}
+		return slices.Equal(statuses, []string{"2027-03-01T09:00 confirmed", "2027-03-08T09:00 cancelled", "2027-03-15T09:00 confirmed"})
+	}
+	if !waitFor(60*time.Second, 3*time.Second, cancelled) {
+		t.Errorf("the guest sees %v, want 2027-03-08 cancelled", statuses)
+	}
+}
+
+func TestCalendarAnEditOfYourOwnStaysOutOfAGuestsCalendar(t *testing.T) {
+	lane(t)
+	title := testID() + "-own-edit"
+	dates, seen := seriesWithAGuestAtProton(t, title)
+	named := func(i int, want string) bool {
+		return waitFor(60*time.Second, 3*time.Second, func() bool {
+			rows := seen()
+			return len(rows) == 3 && rows[i]["title"] == want
+		})
+	}
+
+	runOK(t, "calendar", "events", "update", "--color", "strawberry", "--", dates[1])
+	runOK(t, "calendar", "events", "update", "--title", title+"-last", "--", dates[2])
+	if !named(2, title+"-last") {
+		t.Fatalf("the guest never saw the renamed date: %v", seen())
+	}
+	if rows := seen(); len(rows) != 3 || rows[1]["stored_id"] != nil {
+		t.Errorf("the recoloured date reached the guest as a change of its own: %v", rows)
+	}
+
+	runOK(t, "calendar", "events", "update", "--title", title+"-middle", "--", dates[1])
+	if !named(1, title+"-middle") {
+		t.Errorf("the guest never saw the recoloured date renamed: %v", seen())
+	}
+}
+
 func TestCalendarRespondRefusesAnOccurrenceReference(t *testing.T) {
 	lane(t)
 	title := testID() + "-rsvpocc"
@@ -234,6 +313,12 @@ func TestCalendarAnEmailedAnswerIsRecordedWhenRead(t *testing.T) {
 		t.Errorf("a dry run recorded %q", got)
 	}
 
+	_, stderr = runOKStderr(t, "--confirm", "calendar:all=deny", "mail", "messages", "get", inboxID)
+	assertContains(t, stderr, "keeps the answer off the event")
+	if got := answerOf(runJSON(t, "calendar", "events", "get", eventID), secondaryEmail()); got != "pending" {
+		t.Errorf("a blocked calendar recorded %q", got)
+	}
+
 	_, stderr = runOKStderr(t, "mail", "messages", "get", inboxID)
 	assertContains(t, stderr, "tentative")
 	if got := answerOf(runJSON(t, "calendar", "events", "get", eventID), secondaryEmail()); got != "tentative" {
@@ -242,5 +327,14 @@ func TestCalendarAnEmailedAnswerIsRecordedWhenRead(t *testing.T) {
 
 	if _, stderr = runOKStderr(t, "mail", "messages", "get", inboxID); strings.Contains(stderr, "Updated") {
 		t.Errorf("reading the answer again recorded it again: %s", stderr)
+	}
+
+	runOK(t, "calendar", "events", "update", "--location", "Room 3", eventID)
+	if got := answerOf(runJSON(t, "calendar", "events", "get", eventID), secondaryEmail()); got != "tentative" {
+		t.Errorf("a new place left the answer at %q, want tentative", got)
+	}
+	runOK(t, "calendar", "events", "update", "--start", start.Add(time.Hour).Format("2006-01-02T15:04"), eventID)
+	if got := answerOf(runJSON(t, "calendar", "events", "get", eventID), secondaryEmail()); got != "pending" {
+		t.Errorf("a new time left the answer at %q, want pending", got)
 	}
 }

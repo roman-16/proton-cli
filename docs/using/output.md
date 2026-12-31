@@ -106,8 +106,8 @@ The message says what happened and what to try; the code is what a script reads.
 | `1` | Something you passed was wrong | Fix the command. Nothing was sent |
 | `2` | Authentication failed | Sign in again, or fix the password |
 | `3` | Not found | Run the matching `list` |
-| `4` | Ambiguous, or a conflict | Narrow the term, or use the ID it printed |
-| `5` | Network or server problem, including a rate limit | Wait and retry |
+| `4` | Ambiguous, or a conflict | Narrow the term, or use the ID it printed. A draft that changed or was already sent says so |
+| `5` | Network or server problem, including a rate limit | Wait and retry, as long as the message says when it names a time |
 | `6` | Refused by your [confirmation policy](confirmations.md#deny) | Change the policy; nothing about the command was wrong |
 | `7` | A bug in proton | [Report it](../help/troubleshooting.md#reporting-a-bug). Nothing you typed caused it |
 | `8` | Not supported yet | See [What it can't do](../help/limits.md) |

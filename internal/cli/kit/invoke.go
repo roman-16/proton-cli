@@ -30,6 +30,12 @@ type Invocation struct {
 	tally *skip.Tally
 
 	linkAuthorised bool
+
+	agreed bool
+
+	through []confirm.Decision
+
+	amended []func(*ui.ResultSpec)
 }
 
 func (c *Invocation) AuthorisedByALink() { c.linkAuthorised = true }
@@ -318,17 +324,30 @@ func (c *Invocation) unread(spec ui.ResultSpec) ui.ResultSpec {
 	return spec
 }
 
+func (c *Invocation) Amend(change func(*ui.ResultSpec)) { c.amended = append(c.amended, change) }
+
 func (c *Invocation) result(spec ui.ResultSpec) error {
+	for _, change := range c.amended {
+		change(&spec)
+	}
 	spec.Limited = c.limited
 	return ui.Result(c.UI(), c.unread(spec))
+}
+
+func Agree(c *Invocation, spec ui.ResultSpec) error {
+	if err := consent(c, spec); err != nil {
+		return err
+	}
+	c.agreed = true
+	return nil
 }
 
 func consent(c *Invocation, spec ui.ResultSpec) error {
 	if c.App.Yes || spec.Count == 0 {
 		return nil
 	}
-	asked := c.App.Confirm.Require(classify(c.Cmd))
-	byPolicy := asked.Outcome == confirm.Ask
+	asked := c.asked()
+	byPolicy := asked.Outcome == confirm.Ask && !c.agreed
 	if !spec.Asks(c.computed) && !byPolicy {
 		return nil
 	}

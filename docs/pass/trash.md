@@ -52,7 +52,9 @@ proton pass trash list --vault Archive
 
 Put items back where they came from.
 
-What a hidden vault holds in its trash is left out of --all unless --vault names it.
+A REF is looked for in the trash alone, by name, alias, website or ID.
+
+What a hidden vault holds in its trash is left out unless --vault names the vault, or REF is the item's ID.
 
 ```
 proton pass trash restore [REF...]

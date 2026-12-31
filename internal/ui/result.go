@@ -179,6 +179,15 @@ func Result(u *UI, spec ResultSpec) error {
 	return nil
 }
 
+func Aside(u *UI, spec ResultSpec) {
+	switch {
+	case spec.DryRun:
+		_, _ = fmt.Fprintf(u.Err, "%s\n", spec.dryRunLine())
+	case !u.Quiet && !u.Format.Machine():
+		_, _ = fmt.Fprintf(u.Err, "%s %s\n", u.errStyle.Paint(Success, GlyphSuccess), spec.message())
+	}
+}
+
 func (s ResultSpec) message() string {
 	if s.Count == 0 {
 		return "Nothing to " + s.untouched()
@@ -197,11 +206,14 @@ func (s ResultSpec) message() string {
 	default:
 		b.WriteString(Quantity(s.Count, s.Kind))
 	}
-	if s.Detail != "" {
-		b.WriteByte(' ')
-		b.WriteString(s.Detail)
+	return b.String() + s.clause() + "."
+}
+
+func (s ResultSpec) clause() string {
+	if s.Detail == "" || strings.HasPrefix(s.Detail, ",") {
+		return s.Detail
 	}
-	return b.String() + "."
+	return " " + s.Detail
 }
 
 func (s ResultSpec) dryRunLine() string {
@@ -212,11 +224,7 @@ func (s ResultSpec) dryRunLine() string {
 }
 
 func (s ResultSpec) untouched() string {
-	line := s.Action.Verb
-	if s.Detail != "" {
-		line += " " + s.Detail
-	}
-	return line + "."
+	return s.Action.Verb + s.clause() + "."
 }
 
 func (s ResultSpec) hasPreview() bool { return s.Preview != nil && s.Count > 0 }
@@ -229,10 +237,7 @@ func (s ResultSpec) wouldLine(opening string, withTable bool) string {
 			subject = inflect.Singular(s.Kind) + ` "` + s.Name + `"`
 		}
 	}
-	line := fmt.Sprintf("%s %s %s", opening, s.Action.Verb, subject)
-	if s.Detail != "" {
-		line += " " + s.Detail
-	}
+	line := fmt.Sprintf("%s %s %s", opening, s.Action.Verb, subject) + s.clause()
 	if withTable {
 		return line + ":"
 	}

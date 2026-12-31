@@ -29,7 +29,7 @@ Short IDs carry no ellipsis and never start with a dash, so they copy cleanly ou
 
 **In JSON, pass back a record's `id`.** It is exactly what the list's ID column shows, whole, even when it holds a `/` or an `@`.
 
-**A short ID copied from another machine works too**, except for a message or conversation, a Drive item, a Pass folder, and a meeting or room. For those, run the matching `list` on this machine first, or use the full ID. The short IDs this machine printed are kept in `~/.config/proton-cli/idcache/<profile>.json`.
+**A short ID copied from another machine works too**, except for a message or conversation, a Drive item, a Pass folder, and a meeting or room. For those, run the matching `list` on this machine first, or use the full ID. The short IDs this machine printed are kept in [the ID cache](settings.md#the-id-cache), which can be turned off.
 
 ## Tab completion
 

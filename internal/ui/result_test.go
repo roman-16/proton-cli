@@ -47,6 +47,10 @@ func TestConfirmWithoutAPreviewIsOneLine(t *testing.T) {
 		ResultSpec{Action: Uninstalled, Count: 1, Name: "/usr/local/bin/proton"},
 		"Would uninstall /usr/local/bin/proton. This cannot be undone. Continue? [y/N] ",
 	}, {
+		"a clause that opens with a comma stands against the name",
+		ResultSpec{Action: Deleted, Kind: "events", Count: 1, Name: "Design review", Detail: ", telling jane@example.com"},
+		`Would delete event "Design review", telling jane@example.com. This cannot be undone. Continue? [y/N] `,
+	}, {
 		"a reversible removal does not claim otherwise",
 		ResultSpec{Action: Trashed, Kind: "messages", Count: 3, Detail: "to trash"},
 		"Would move 3 messages to trash. Continue? [y/N] ",
@@ -146,6 +150,10 @@ func TestResultMessageShapes(t *testing.T) {
 		"named single where the kind adds nothing",
 		ResultSpec{Action: Uploaded, Count: 1, Name: "trail-map.txt", Detail: "to /Documents"},
 		"✓ Uploaded trail-map.txt to /Documents.",
+	}, {
+		"a clause that opens with a comma stands against the name",
+		ResultSpec{Action: Updated, Kind: "events", Count: 1, Name: "Design review", Detail: ", telling jane@example.com"},
+		`✓ Updated event "Design review", telling jane@example.com.`,
 	}, {
 		"a count, plural",
 		ResultSpec{Action: Trashed, Kind: "messages", Count: 3, Detail: "to trash"},

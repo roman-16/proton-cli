@@ -50,7 +50,9 @@ export PROTON_CONFIRM='mutations=deny'
 export PROTON_CONFIRM='mutations=deny, mail messages send:default'
 ```
 
-The full syntax is in [Writing a policy](confirmations.md#writing-a-policy).
+To leave it one app and nothing else, see [Turn things off](confirmations.md#turn-things-off). The full syntax is in [Writing a policy](confirmations.md#writing-a-policy).
+
+When you approve the mail it writes, have it send with `--if-version`, so what goes out is [what you approved](../mail/README.md#send-only-what-was-approved).
 
 Give it [a profile of its own](../account/README.md#more-than-one-account) if you want a way to cut it off:
 

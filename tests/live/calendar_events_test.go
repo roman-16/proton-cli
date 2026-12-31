@@ -205,6 +205,15 @@ func TestCalendarEventWithAttendeeOutsideProton(t *testing.T) {
 	calID := firstCalendarID(t)
 
 	title := testID() + "-external-attendee"
+	_, stderr, code := run(t, "--confirm", "mail:all=deny", "calendar", "events", "create",
+		"--calendar", calID, "--title", title+"-refused",
+		"--start", "2026-08-18T10:00", "--duration", "30m",
+		"--attendee", guest)
+	if code != 6 {
+		t.Fatalf("inviting %s with mail turned off exited %d, want 6\nstderr: %s", guest, code, truncateOutput(stderr))
+	}
+	assertContains(t, stderr, "means sending mail")
+
 	eventID := strings.TrimSpace(runOK(t, "calendar", "events", "create",
 		"--calendar", calID, "--title", title,
 		"--start", "2026-08-18T10:00", "--duration", "30m",
@@ -219,6 +228,75 @@ func TestCalendarEventWithAttendeeOutsideProton(t *testing.T) {
 	ev := runJSON(t, "calendar", "events", "get", eventID)
 	if got := answerOf(ev, guest); got != "pending" {
 		t.Errorf("the guest's answer is %q, want pending: %v", got, ev["attendees"])
+	}
+
+	_, stderr = runOKStderr(t, "calendar", "events", "update", "--location", "Room 3", eventID)
+	assertContains(t, stderr, "telling "+guest)
+	if quiet := runJSON(t, "calendar", "events", "update", "--remind", "15m", eventID); len(emailedBy(quiet)) != 0 {
+		t.Errorf("a reminder of your own was emailed to %v", emailedBy(quiet))
+	}
+
+	_, stderr, code = run(t, "--confirm", "mail:all=deny", "calendar", "events", "delete", eventID)
+	if code != 6 {
+		t.Fatalf("deleting it with mail turned off exited %d, want 6\nstderr: %s", code, truncateOutput(stderr))
+	}
+	assertContains(t, stderr, "about the cancellation means sending mail")
+	if told := emailedBy(runJSON(t, "calendar", "events", "delete", eventID)); len(told) != 1 || told[0] != guest {
+		t.Errorf("the cancellation went to %v, want %s", told, guest)
+	}
+	if _, _, code := run(t, "calendar", "events", "get", eventID); code != 3 {
+		t.Errorf("the cancelled event is still there (exit %d)", code)
+	}
+	if findMessage(t, "sent", "Cancelled: "+title) == "" {
+		t.Error("no cancellation is among the sent mail")
+	}
+}
+
+func emailedBy(result map[string]interface{}) []string {
+	told, _ := result["emailed"].([]interface{})
+	out := make([]string, 0, len(told))
+	for _, email := range told {
+		s, _ := email.(string)
+		out = append(out, s)
+	}
+	return out
+}
+
+func TestCalendarASeriesWithGuestsIsEndedByItsRule(t *testing.T) {
+	lane(t)
+	title := testID() + "-guests-onwards"
+	ref := strings.TrimSpace(runOK(t, "calendar", "events", "create",
+		"--calendar", firstCalendarID(t), "--title", title, "--start", seriesAnchor+"T09:00", "--duration", "15m",
+		"--rrule", "FREQ=WEEKLY;COUNT=4", "--attendee", selfEmail(), "--no-meet"))
+	cleanupRun(t, "Delete the series: proton calendar events delete "+ref, "calendar", "events", "delete", "--", ref)
+
+	refs := occurrenceRefs(t, title, seriesAnchor, "2027-03-29")
+	if len(refs) != 4 {
+		t.Fatalf("the series listed %d occurrences, want 4", len(refs))
+	}
+	for _, args := range [][]string{
+		{"calendar", "events", "update", "--onwards", "--title", title + "-late", "--", refs[2]},
+		{"calendar", "events", "delete", "--onwards", "--", refs[2]},
+	} {
+		_, stderr, code := run(t, args...)
+		if code != 1 {
+			t.Errorf("%v exited %d, want 1", args, code)
+		}
+		assertContains(t, stderr, "has guests, so --onwards cannot split it")
+	}
+	if after := occurrenceRefs(t, title, seriesAnchor, "2027-03-29"); len(after) != 4 {
+		t.Fatalf("a refused --onwards left %d occurrences, want 4", len(after))
+	}
+
+	_, stderr, _ := run(t, "calendar", "events", "delete", "--onwards", "--", refs[2])
+	assertContains(t, stderr, `--rrule "FREQ=WEEKLY;COUNT=2"`)
+	runOK(t, "calendar", "events", "update", "--rrule", "FREQ=WEEKLY;COUNT=2", "--", ref)
+	if after := occurrenceRefs(t, title, seriesAnchor, "2027-03-29"); len(after) != 2 {
+		t.Errorf("the rule the refusal names left %d occurrences, want 2", len(after))
+	}
+	runOK(t, "calendar", "events", "update", "--rrule", "FREQ=WEEKLY;COUNT=3", "--", ref)
+	if after := occurrenceRefs(t, title, seriesAnchor, "2027-03-29"); len(after) != 3 {
+		t.Errorf("a later end left %d occurrences, want 3", len(after))
 	}
 }
 
@@ -705,6 +783,52 @@ func TestCalendarSeriesUpdateKeepsItsExclusions(t *testing.T) {
 	}
 }
 
+func TestCalendarASeriesKeepsSingleChangesWhileItKeepsItsDates(t *testing.T) {
+	lane(t)
+	const last = "2027-03-29"
+	title := testID() + "-kept"
+	ref := createSeries(t, title, seriesAnchor+"T13:00", "FREQ=WEEKLY;COUNT=4")
+	refs := occurrenceRefs(t, title, seriesAnchor, last)
+	if len(refs) != 4 {
+		t.Fatalf("the series listed %d occurrences, want 4", len(refs))
+	}
+	runOK(t, "calendar", "events", "delete", "--", refs[0])
+	runOK(t, "calendar", "events", "update", "--color", "strawberry", "--", refs[1])
+	runOK(t, "calendar", "events", "update", "--title", title+"-own", "--", refs[2])
+
+	titles := func() []string {
+		var out []string
+		for _, row := range occurrencesOf(t, title, seriesAnchor, last) {
+			got, _ := row["title"].(string)
+			out = append(out, strings.TrimPrefix(got, title))
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		rule string
+		want []string
+	}{
+		{"FREQ=WEEKLY;COUNT=3", []string{"", "-own"}},
+		{"FREQ=WEEKLY;COUNT=5", []string{"", "-own", "", ""}},
+	} {
+		answer := runJSON(t, "calendar", "events", "update", "--rrule", tc.rule, "--", ref)
+		if answer["removed_exceptions"] != nil {
+			t.Errorf("%s dropped %v", tc.rule, answer["removed_exceptions"])
+		}
+		if got := titles(); !slices.Equal(got, tc.want) {
+			t.Errorf("%s left %q, want %q", tc.rule, got, tc.want)
+		}
+	}
+
+	runOK(t, "calendar", "events", "update", "--title", title+"-daily", "--", ref)
+	if got := titles(); !slices.Equal(got, []string{"-daily", "-own", "-daily", "-daily"}) {
+		t.Errorf("renaming the series left %q", got)
+	}
+	if got := colours(t, title, seriesAnchor, last); len(got) != 4 || got[0] != "#EC3E7C" || got[1] == got[0] {
+		t.Errorf("renaming the series left the colours %q", got)
+	}
+}
+
 func TestCalendarOnwardsEndsTheSeriesAtAnOccurrence(t *testing.T) {
 	lane(t)
 	title := testID() + "-onwards"
@@ -1181,8 +1305,6 @@ func TestCalendarEventsExportAllTakesEveryDay(t *testing.T) {
 	}
 }
 
-// What a listing prints as an event's id is what every command takes, and so is
-// the event's own ID on its own: an agent reading JSON pastes one or the other.
 func TestCalendarEventsTakeTheIDTheirListingPrints(t *testing.T) {
 	lane(t)
 	title := testID() + "-listed-id"
@@ -1212,8 +1334,6 @@ func TestCalendarEventsTakeTheIDTheirListingPrints(t *testing.T) {
 	assertContains(t, runOK(t, "calendar", "events", "get", "--", ref), "Graz")
 }
 
-// A title names the coming event first, and an event that has been when nothing
-// coming matches.
 func TestCalendarEventsFindAPastEventByItsTitle(t *testing.T) {
 	lane(t)
 	title := testID() + "-past"
@@ -1225,8 +1345,6 @@ func TestCalendarEventsFindAPastEventByItsTitle(t *testing.T) {
 	assertContains(t, runOK(t, "calendar", "events", "get", title), title)
 }
 
-// A title that matches several occurrences of one series offers the series and
-// each occurrence, and every one of them is a reference a command takes.
 func TestCalendarEventsOfferEveryOccurrenceOfARepeatingTitle(t *testing.T) {
 	lane(t)
 	title := testID() + "-weekly"
@@ -1260,7 +1378,6 @@ func TestCalendarEventsOfferEveryOccurrenceOfARepeatingTitle(t *testing.T) {
 	assertContains(t, runOK(t, "calendar", "events", "get", "--", occurrence), title)
 }
 
-// A split keeps a cancelled date cancelled on the new series.
 func TestCalendarOnwardsKeepsACancelledOccurrenceCancelled(t *testing.T) {
 	lane(t)
 	title := testID() + "-split-cancel"
@@ -1285,7 +1402,6 @@ func TestCalendarOnwardsKeepsACancelledOccurrenceCancelled(t *testing.T) {
 	}
 }
 
-// A COUNT given with --onwards counts from the occurrence the series is split at.
 func TestCalendarOnwardsCountsANewCountFromTheCut(t *testing.T) {
 	lane(t)
 	title := testID() + "-split-count"

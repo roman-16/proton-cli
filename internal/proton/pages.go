@@ -42,9 +42,15 @@ func All[T any](ctx context.Context, fetch func(ctx context.Context, page int) (
 
 func Full[T any](rows []T, size int) bool { return size > 0 && len(rows) >= size }
 
-func Window[T any](ctx context.Context, page, size, max int, fetch func(ctx context.Context, page, size int) ([]T, int, error)) ([]T, int, error) {
+type Page[T any] struct {
+	Number int
+	Size   int
+	After  *T
+}
+
+func Window[T any](ctx context.Context, page, size, max int, fetch func(ctx context.Context, p Page[T]) ([]T, int, error)) ([]T, int, error) {
 	if size > 0 && size <= max {
-		return fetch(ctx, page, size)
+		return fetch(ctx, Page[T]{Number: page, Size: size})
 	}
 
 	from := page * size
@@ -52,12 +58,18 @@ func Window[T any](ctx context.Context, page, size, max int, fetch func(ctx cont
 	var rows []T
 	total := 0
 	err := Pages(ctx, func(ctx context.Context, i int) (bool, error) {
-		got, count, err := fetch(ctx, start/max+i, max)
+		next := Page[T]{Number: start/max + i, Size: max}
+		if len(rows) > 0 {
+			next.After = &rows[len(rows)-1]
+		}
+		got, count, err := fetch(ctx, next)
 		if err != nil {
 			return false, err
 		}
+		if i == 0 {
+			total = count
+		}
 		rows = append(rows, got...)
-		total = count
 		if !Full(got, max) {
 			return false, nil
 		}

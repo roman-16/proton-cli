@@ -154,9 +154,12 @@ func loginCmd() *cobra.Command {
 					return err
 				}
 			}
+			would := signedIn(c, wouldSignInAs(c, user, qr))
 			if c.App.DryRun {
-				return kit.Mutate(c, signedIn(c, wouldSignInAs(c, user, qr)),
-					func() error { return nil })
+				return kit.Mutate(c, would, func() error { return nil })
+			}
+			if err := kit.Agree(c, would); err != nil {
+				return err
 			}
 			if err := reauth.Supply(c); err != nil {
 				return err

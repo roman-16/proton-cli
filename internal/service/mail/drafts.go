@@ -2,20 +2,27 @@ package mail
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 
 	pgp "github.com/ProtonMail/gopenpgp/v3/crypto"
 	"github.com/roman-16/proton-cli/internal/account/keys"
 	pgphelper "github.com/roman-16/proton-cli/internal/crypto/pgp"
+	"github.com/roman-16/proton-cli/internal/errs"
 	"github.com/roman-16/proton-cli/internal/mailtext"
 	"github.com/roman-16/proton-cli/internal/proton"
+	"github.com/roman-16/proton-cli/internal/ref"
 )
 
 type Draft struct {
 	ID          string
+	Version     string
 	Content     Content
 	Attachments []*draftAttachment
 }
@@ -76,6 +83,63 @@ func (s *Service) DraftsList(ctx context.Context, opts ListOptions) ([]Message, 
 
 func (s *Service) ResolveDraft(ctx context.Context, r string) (string, error) {
 	return s.resolveIn(ctx, labelDrafts, "draft", r)
+}
+
+func (s *Service) ResolveUnsent(ctx context.Context, r string) (string, error) {
+	if !ref.Full(r) {
+		return s.ResolveDraft(ctx, r)
+	}
+	raw, err := s.fetchMessageRaw(ctx, r)
+	if err != nil {
+		return "", s.crossTableProbe(ctx, r, err, "messages")
+	}
+	return raw.ID, unsent(*raw)
+}
+
+func unsent(raw rawMessage) error {
+	switch {
+	case slices.Contains(raw.LabelIDs, labelScheduled):
+		return &AlreadySent{Scheduled: true}
+	case slices.Contains(raw.LabelIDs, labelDrafts):
+		return nil
+	case raw.isSent():
+		return &AlreadySent{At: raw.Time}
+	}
+	return &errs.NotFound{Kind: "draft", Ref: raw.ID}
+}
+
+const versionLength = 16
+
+func IsVersion(s string) bool {
+	_, err := hex.DecodeString(s)
+	return err == nil && len(s) == versionLength && s == strings.ToLower(s)
+}
+
+func versionOf(raw rawMessage, body string) string {
+	type attached struct {
+		ID, Name, ContentID string
+		Size                int64
+	}
+	atts := make([]attached, 0, len(raw.Attachments))
+	for _, a := range raw.Attachments {
+		atts = append(atts, attached{ID: a.ID, Name: a.Name, ContentID: a.ContentID, Size: a.Size})
+	}
+	slices.SortFunc(atts, func(a, b attached) int { return strings.Compare(a.ID, b.ID) })
+	content, _ := json.Marshal(struct {
+		ID, AddressID, Sender, SenderName string
+		To, CC, BCC                       []Recipient
+		Subject, MIMEType, Body           string
+		Receipt                           bool
+		Attachments                       []attached
+	}{
+		ID: raw.ID, AddressID: raw.AddressID,
+		Sender: senderAddress(raw.Sender), SenderName: senderName(raw.Sender),
+		To: recipientsFromRaw(raw.ToList), CC: recipientsFromRaw(raw.CCList), BCC: recipientsFromRaw(raw.BCCList),
+		Subject: raw.Subject, MIMEType: raw.MIMEType, Body: body,
+		Receipt: raw.Flags&flagReceiptRequest != 0, Attachments: atts,
+	})
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])[:versionLength]
 }
 
 func prepareBody(c *Content) (string, error) {
@@ -180,6 +244,10 @@ func (s *Service) DraftLoad(ctx context.Context, id string) (*Draft, error) {
 	if err != nil {
 		return nil, err
 	}
+	return s.draftOf(ctx, raw, u)
+}
+
+func (s *Service) draftOf(ctx context.Context, raw *rawMessage, u *keys.Unlocked) (*Draft, error) {
 	sender, err := resolveSender(u, SenderRequest{ParentAddressID: raw.AddressID})
 	if err != nil {
 		return nil, err
@@ -193,7 +261,8 @@ func (s *Service) DraftLoad(ctx context.Context, id string) (*Draft, error) {
 		return nil, fmt.Errorf("decrypt draft: %w", err)
 	}
 	d := &Draft{
-		ID: raw.ID,
+		ID:      raw.ID,
+		Version: versionOf(*raw, body),
 		Content: Content{
 			From:    sender,
 			To:      recipientsFromRaw(raw.ToList),

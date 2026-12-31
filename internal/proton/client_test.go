@@ -1013,3 +1013,78 @@ func TestARepeatableRequestThatFailedIsNotUnconfirmed(t *testing.T) {
 		t.Fatalf("err = %v, want a server error that is not unconfirmed", err)
 	}
 }
+
+func rateLimitedBy(t *testing.T, retryAfter string, times int) (*Client, *int) {
+	t.Helper()
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		if calls <= times {
+			w.Header().Set("Retry-After", retryAfter)
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = w.Write([]byte(`{"Code":85131,"Error":"Too many recent API requests"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"Code":1000}`))
+	}))
+	t.Cleanup(srv.Close)
+	return New(Options{BaseURL: srv.URL, Logger: slog.New(slog.DiscardHandler)}), &calls
+}
+
+func TestARateLimitLongerThanARunIsReportedAtOnce(t *testing.T) {
+	c, calls := rateLimitedBy(t, "600", 1)
+	err := c.Decode(context.Background(), Request{Method: "GET", Path: "/x"}, nil)
+	var refused *APIError
+	if !errors.As(err, &refused) || refused.ExitCode() != 5 {
+		t.Fatalf("err = %v, want the rate limit", err)
+	}
+	if *calls != 1 {
+		t.Errorf("asked %d times, want no second try before Proton's ten minutes are up", *calls)
+	}
+	if got := err.Error(); got != "Proton is rate limiting this account: Too many recent API requests" {
+		t.Errorf("error = %q", got)
+	}
+	if hints := refused.Hints(); len(hints) != 1 || hints[0] != "again in 10m" {
+		t.Errorf("hints = %q, want how long Proton asked for", hints)
+	}
+}
+
+func TestARateLimitThatNamesItsWaitIsNotGivenUpOnByCount(t *testing.T) {
+	shrinkBackoff(t)
+	const refusals = transientWaits + 3
+	c, calls := rateLimitedBy(t, "0", refusals)
+	if _, err := c.Do(context.Background(), Request{Method: "GET", Path: "/x"}); err != nil {
+		t.Fatalf("given up on within a moment: %v", err)
+	}
+	if *calls != refusals+1 {
+		t.Errorf("asked %d times, want %d", *calls, refusals+1)
+	}
+}
+
+func TestARunWaitsTwoMinutesForARateLimitAndNoLonger(t *testing.T) {
+	for _, tc := range []struct {
+		waited, next time.Duration
+		want         bool
+	}{
+		{0, 90 * time.Second, true},
+		{0, 2 * time.Minute, true},
+		{0, 2*time.Minute + time.Second, false},
+		{time.Minute, time.Minute, true},
+		{time.Minute, 90 * time.Second, false},
+	} {
+		if got := withinPatience(tc.waited, tc.next); got != tc.want {
+			t.Errorf("after %s, waiting %s more: %v, want %v", tc.waited, tc.next, got, tc.want)
+		}
+	}
+}
+
+func TestASpokenWaitIsNeverShorterThanTheWait(t *testing.T) {
+	for in, want := range map[time.Duration]string{
+		45 * time.Second: "45s", time.Minute: "1m", 61 * time.Second: "2m", 90 * time.Second: "2m",
+		10 * time.Minute: "10m", 24 * time.Hour: "1d",
+	} {
+		if got := spoken(in); got != want {
+			t.Errorf("spoken(%s) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -127,8 +127,8 @@ func TestPagesFailsOnACollectionThatNeverEnds(t *testing.T) {
 	if calls != pageLimit {
 		t.Errorf("asked %d times, want %d", calls, pageLimit)
 	}
-	rows, total, err := Window(context.Background(), 0, 0, width, func(_ context.Context, _, size int) ([]int, int, error) {
-		return make([]int, size), pageLimit * width * 2, nil
+	rows, total, err := Window(context.Background(), 0, 0, width, func(_ context.Context, p Page[int]) ([]int, int, error) {
+		return make([]int, p.Size), pageLimit * width * 2, nil
 	})
 	if err == nil {
 		t.Errorf("Window returned %d of %d rows as a whole answer", len(rows), total)
@@ -152,10 +152,13 @@ type server struct {
 	asked [][2]int
 }
 
-func (s *server) fetch(_ context.Context, page, size int) ([]int, int, error) {
-	s.asked = append(s.asked, [2]int{page, size})
-	size = min(size, width)
-	start := min(page*size, s.rows)
+func (s *server) fetch(_ context.Context, p Page[int]) ([]int, int, error) {
+	s.asked = append(s.asked, [2]int{p.Number, p.Size})
+	size := min(p.Size, width)
+	start := min(p.Number*size, s.rows)
+	if p.After != nil && *p.After != start-1 {
+		return nil, 0, fmt.Errorf("page %d follows row %d, want %d", p.Number, *p.After, start-1)
+	}
 	out := make([]int, 0, min(size, s.rows-start))
 	for i := start; i < min(start+size, s.rows); i++ {
 		out = append(out, i)
@@ -218,8 +221,8 @@ func TestWindowAsksAtTheEndpointsOwnWidth(t *testing.T) {
 
 func TestWindowFailsWholeWhenAPageFails(t *testing.T) {
 	boom := errors.New("boom")
-	_, _, err := Window(context.Background(), 0, 0, width, func(_ context.Context, page, _ int) ([]int, int, error) {
-		if page == 1 {
+	_, _, err := Window(context.Background(), 0, 0, width, func(_ context.Context, p Page[int]) ([]int, int, error) {
+		if p.Number == 1 {
 			return nil, 0, boom
 		}
 		return seq(0, width), 400, nil

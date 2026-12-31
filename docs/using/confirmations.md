@@ -58,6 +58,47 @@ Error: Would delete 112 messages. This cannot be undone.
 Try:   --yes to confirm, or --dry-run to see what it would touch.
 ```
 
+## Turn things off
+
+Under `deny` in [the config file](settings.md#the-config-file), name an app, a collection or one command:
+
+```yaml
+confirm:
+  deny:
+    drive: all                # Drive, completely
+    calendar: mutations       # Calendar stays readable
+    mail messages delete: all # this one command
+```
+
+To turn everything off except one app, deny `*` and give that app `default`:
+
+```yaml
+confirm:
+  deny:
+    "*": all
+    mail: default
+```
+
+Signing in is off as well then, so run `proton account login` first. `proton api` reaches every app, and `api: all` turns it off.
+
+A command that is off exits `6`, and `--yes` does not get past it. What each word covers is under [Writing a policy](#writing-a-policy).
+
+**What is off for a command is off for what other commands do there:**
+
+| Turned off | What happens |
+| --- | --- |
+| Changing events | `mail messages get` and `mail conversations get` show a guest's answer without recording it on your event |
+| Sending mail | An event with a guest outside Proton is refused, as is deleting it, a change you would have to tell them about, and answering an invitation from outside Proton |
+| Making, renaming or deleting meetings | `--meet` is refused. An event your settings would give a link is made without one, a renamed event keeps its meeting's title, and `--no-meet` on a whole event is refused |
+| Reading an app | `account export` and `index` leave that app out and say so, or refuse when you named it |
+
+```console
+$ proton calendar events create --title "Design review" --start 2026-11-03T10:00 --attendee jane@example.com
+Error: Inviting jane@example.com means sending mail, and running proton mail messages send is turned off by your confirmation policy.
+```
+
+Sending mail looks up the recipient's trusted key even with `contacts` off.
+
 ## Making more commands ask
 
 The table above is the floor. It holds with no configuration at all. On top of it you can ask proton to stop for more, or to refuse outright. This is useful when something other than you is typing the commands.
@@ -117,6 +158,8 @@ Try:   mail
 | `default` | Nothing beyond the table above, so a narrower scope can opt out of a broader directive |
 
 `proton api` sends whatever request you type, so it counts as a deletion whichever method you give it. A policy covering `deletions` or `mutations` covers every raw request, `GET` included.
+
+`proton drive sync watch` counts as a mutation, and it is asked about once, before it starts.
 
 ### Exceptions
 

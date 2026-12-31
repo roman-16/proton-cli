@@ -491,6 +491,7 @@ These are declared on the root, so any command takes them and they mean the same
 | `--full-ids` | Show full IDs in interactive output (default: shortened to 8 chars on TTY) |
 | `--log-level string` | Logging verbosity: debug, info, warn, error (env: PROTON_LOG_LEVEL) |
 | `--no-color` | Disable colored output (env: NO_COLOR) |
+| `--no-id-cache` | Keep no record of the IDs and names shown, and print IDs in full (env: PROTON_NO_ID_CACHE) |
 | `--no-input` | Never prompt; a missing credential becomes an error (env: PROTON_NO_INPUT) |
 | `--no-log` | Write no diagnostic log for this run (env: PROTON_NO_LOG) |
 | `-o, --output string` | Output format: text, json, yaml (default "text") |

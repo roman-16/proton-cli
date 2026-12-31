@@ -2,7 +2,6 @@ package mail
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"sync"
 
@@ -57,9 +56,8 @@ func (s *Service) ConversationsList(ctx context.Context, opts ListOptions) ([]Co
 		return starredOnly(ctx, opts, s.ConversationsList, func(c Conversation) []string { return c.Labels })
 	}
 	q := listQuery(opts, true)
-	return proton.Window(ctx, opts.Page, opts.PageSize, pageMax, func(ctx context.Context, page, size int) ([]Conversation, int, error) {
-		q.Set("Page", fmt.Sprintf("%d", page))
-		q.Set("PageSize", fmt.Sprintf("%d", size))
+	return proton.Window(ctx, opts.Page, opts.PageSize, pageMax, func(ctx context.Context, p proton.Page[Conversation]) ([]Conversation, int, error) {
+		q := paged(q, p, func(c Conversation) row { return row{id: c.ID, size: c.Size, time: c.Time} })
 		var r struct {
 			Total         int
 			Conversations []rawConversation
@@ -105,9 +103,6 @@ func (s *Service) ConversationRead(ctx context.Context, id string) (*Conversatio
 			}
 			m = *full
 		}
-		// One message of a thread that will not open is no reason to refuse the
-		// other four, and every reason to say so: the count above the thread is
-		// what was shown, and the warning beside it is what was not.
 		body, sig, err := s.openBody(ctx, u, m, true)
 		if err != nil {
 			skip.Record(ctx, skip.KindMessage, m.ID, u.Shut(sealed(m.Body)), err)
@@ -126,8 +121,6 @@ func (s *Service) AssertConversationKind(ctx context.Context, id string) error {
 	return s.crossTableProbe(ctx, id, err, "conversations")
 }
 
-// ConversationMessages lists a thread's messages oldest first, which is the
-// order an exported thread reads in.
 func (s *Service) ConversationMessages(ctx context.Context, convID string) ([]Message, error) {
 	var r struct{ Messages []rawListMessage }
 	if err := s.C.Decode(ctx, proton.Request{Method: "GET", Path: "/mail/v4/conversations/" + convID}, &r); err != nil {

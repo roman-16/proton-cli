@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,7 +22,6 @@ func atVienna(t *testing.T, month, day, hour int) time.Time {
 	return time.Date(2026, time.Month(month), day, hour, 0, 0, 0, loc)
 }
 
-// readingIn fixes the zone a test reads occurrence references in.
 func readingIn(t *testing.T, loc *time.Location) {
 	t.Helper()
 	saved := time.Local
@@ -29,13 +29,6 @@ func readingIn(t *testing.T, loc *time.Location) {
 	t.Cleanup(func() { time.Local = saved })
 }
 
-// seriesStored builds the weekly series the window tests expand, read from the
-// zone it is anchored to.
-//
-// The reading matters as much as the series. An occurrence reference is the local
-// reading of an instant, so a test that writes one as a literal is writing it as
-// read from somewhere; left to the machine, that somewhere is whoever runs the
-// test.
 func seriesStored(t *testing.T, rule string) stored {
 	t.Helper()
 	start := atVienna(t, 4, 6, 9)
@@ -52,8 +45,6 @@ func seriesStored(t *testing.T, rule string) stored {
 	}
 }
 
-// allDayStored is a one-off whole-day event written the way a client that leaves out
-// the end writes it, which is one of the shapes a real calendar holds.
 func allDayStored(id string, day time.Time) stored {
 	return stored{
 		raw: rawEvent{ID: id, CalendarID: "cal1", UID: "uid-" + id, FullDay: 1},
@@ -65,8 +56,6 @@ func allDayStored(id string, day time.Time) stored {
 	}
 }
 
-// unreadableStored is an event whose content this account cannot open, leaving only
-// the times Proton keeps beside it.
 func unreadableStored(at time.Time) stored {
 	return stored{
 		raw: rawEvent{
@@ -93,14 +82,11 @@ func overrideStored(t *testing.T, at time.Time, title string) stored {
 	}
 }
 
-// daysAtVienna is the window covering the given days of 2026, read from Vienna.
 func daysAtVienna(t *testing.T, fromMonth, fromDay, toMonth, toDay int) ical.Window {
 	t.Helper()
 	return ical.Days(atVienna(t, fromMonth, fromDay, 0), atVienna(t, toMonth, toDay, 0))
 }
 
-// A series is stored once and happens many times, so a window has to report the
-// occurrences rather than the record.
 func TestExpandTurnsASeriesIntoItsOccurrences(t *testing.T) {
 	rows := expand(context.Background(), []stored{seriesStored(t, "FREQ=WEEKLY;COUNT=4")}, daysAtVienna(t, 4, 1, 4, 30))
 	if len(rows) != 4 {
@@ -120,8 +106,6 @@ func TestExpandTurnsASeriesIntoItsOccurrences(t *testing.T) {
 }
 
 func TestExpandReportsOnlyTheOccurrencesInTheWindow(t *testing.T) {
-	// The record itself is dated in April; asking about one week in May must answer
-	// with that week's occurrence and nothing else.
 	rows := expand(context.Background(), []stored{seriesStored(t, "FREQ=WEEKLY;COUNT=20")}, daysAtVienna(t, 5, 4, 5, 10))
 	if len(rows) != 1 {
 		t.Fatalf("got %d rows, want one", len(rows))
@@ -131,9 +115,6 @@ func TestExpandReportsOnlyTheOccurrencesInTheWindow(t *testing.T) {
 	}
 }
 
-// An occurrence edited on its own is stored separately. It replaces the one the
-// rule would have generated, and keeps the reference it had before it was edited,
-// so a reference does not change the first time somebody edits an occurrence.
 func TestExpandLetsAnEditedOccurrenceReplaceTheGeneratedOne(t *testing.T) {
 	at := atVienna(t, 4, 13, 9)
 	rows := expand(context.Background(), []stored{
@@ -170,23 +151,17 @@ func TestExpandLetsAnEditedOccurrenceReplaceTheGeneratedOne(t *testing.T) {
 }
 
 func TestExpandStillReportsAnEventItCannotRead(t *testing.T) {
-	// A row you cannot read is worth seeing; it just cannot be expanded or written.
 	at := atVienna(t, 4, 16, 9)
 	e := unreadableStored(at)
 	rows := expand(context.Background(), []stored{e}, daysAtVienna(t, 4, 16, 4, 16))
 	if len(rows) != 1 || rows[0].EventID != "broken" || rows[0].Title != "" {
 		t.Errorf("expand = %+v", rows)
 	}
-	// And it is placed by the times Proton keeps in the clear, so it is left out of a
-	// window it does not touch like anything else.
 	if rows := expand(context.Background(), []stored{e}, daysAtVienna(t, 4, 17, 4, 17)); len(rows) != 0 {
 		t.Errorf("an unreadable event was reported outside its window: %+v", rows)
 	}
 }
 
-// The endpoint is asked for more than the window holds, so a one-off has to be put
-// to the window like everything else. Without that, the days reported are the
-// server's idea of the range rather than the one that was asked for.
 func TestExpandReportsOnlyTheOneOffEventsInTheWindow(t *testing.T) {
 	holiday := allDayStored("holiday", time.Date(2026, 8, 15, 0, 0, 0, 0, time.UTC))
 	if rows := expand(context.Background(), []stored{holiday}, daysAtVienna(t, 8, 14, 8, 14)); len(rows) != 0 {
@@ -201,8 +176,6 @@ func TestExpandReportsOnlyTheOneOffEventsInTheWindow(t *testing.T) {
 	}
 }
 
-// An occurrence edited on its own is a record of its own, and answers the same
-// question about the window as the rest.
 func TestExpandReportsOnlyTheEditedOccurrencesInTheWindow(t *testing.T) {
 	at := atVienna(t, 4, 13, 9)
 	events := []stored{
@@ -222,8 +195,6 @@ var errRead = &readError{}
 type readError struct{}
 
 func (*readError) Error() string { return "cannot read" }
-
-// ── the patch ──
 
 func TestPatchLeavesUnmentionedFieldsAlone(t *testing.T) {
 	start := atVienna(t, 4, 6, 9)
@@ -280,9 +251,6 @@ func TestPatchTurningAnEventAllDayGivesItAWholeDay(t *testing.T) {
 	}
 }
 
-// A time of day is what an all-day event lacks, so writing one is what asks for
-// it back: the day it named is replaced by the moment, and the length comes with
-// the change, since a whole day is not a length a meeting can have.
 func TestPatchGivingAnAllDayEventATimeOfDayMakesItATimedOne(t *testing.T) {
 	v := allDayEvent(t, 4, 6, 1)
 	start := ical.Timed(atVienna(t, 4, 6, 13), "Europe/Vienna")
@@ -299,8 +267,6 @@ func TestPatchGivingAnAllDayEventATimeOfDayMakesItATimedOne(t *testing.T) {
 	}
 }
 
-// A day names which day, not which time of day. Moving a meeting to Monday moves
-// it to Monday morning, and moving a holiday to Monday keeps it a whole day.
 func TestPatchMovingByADayLeavesTheKindAndTheClockAlone(t *testing.T) {
 	day := ical.Day(atVienna(t, 4, 20, 0))
 
@@ -324,9 +290,6 @@ func TestPatchMovingByADayLeavesTheKindAndTheClockAlone(t *testing.T) {
 	}
 }
 
-// The zone an event is written against follows the time that was written: a new
-// time of day is read in the zone the person is working in, and a day carries no
-// reading to move, so the event keeps the frame it already had.
 func TestPatchAnchorsToTheZoneTheNewTimeWasWrittenIn(t *testing.T) {
 	amsterdam, err := time.LoadLocation("Europe/Amsterdam")
 	if err != nil {
@@ -344,8 +307,6 @@ func TestPatchAnchorsToTheZoneTheNewTimeWasWrittenIn(t *testing.T) {
 	}
 }
 
-// An all-day event's stored end is the midnight after its last day, and its
-// length is measured in whole days from there.
 func TestPatchGivingAnAllDayEventMoreDaysEndsItAfterTheLastOne(t *testing.T) {
 	threeDays := 3 * 24 * time.Hour
 	out := EventPatch{Duration: &threeDays}.apply(allDayEvent(t, 4, 20, 1))
@@ -354,26 +315,6 @@ func TestPatchGivingAnAllDayEventMoreDaysEndsItAfterTheLastOne(t *testing.T) {
 	}
 }
 
-func TestPatchBreaksOnlyWhenItMovesOrRepatterns(t *testing.T) {
-	title := "x"
-	if (EventPatch{Title: &title}).breaks() {
-		t.Error("a rename counts as a breaking change")
-	}
-	moved := ical.Timed(atVienna(t, 4, 6, 12), "Europe/Vienna")
-	if !(EventPatch{Start: &moved}).breaks() {
-		t.Error("moving the event does not count as a breaking change")
-	}
-	hour := time.Hour
-	if !(EventPatch{Duration: &hour}).breaks() {
-		t.Error("changing how long it lasts does not count as a breaking change")
-	}
-	rule := "FREQ=DAILY"
-	if !(EventPatch{RRule: &rule}).breaks() {
-		t.Error("changing the pattern does not count as a breaking change")
-	}
-}
-
-// timedEvent is a meeting at 09:00 Vienna on 6 April.
 func timedEvent(t *testing.T, dur time.Duration) ical.VEvent {
 	t.Helper()
 	start := atVienna(t, 4, 6, 9)
@@ -384,8 +325,6 @@ func timedEvent(t *testing.T, dur time.Duration) ical.VEvent {
 	}
 }
 
-// allDayEvent is a whole-day event of the given length, stored the way
-// iCalendar wants it: ending the midnight after its last day.
 func allDayEvent(t *testing.T, month, day, days int) ical.VEvent {
 	t.Helper()
 	first := ical.Day(atVienna(t, month, day, 0))
@@ -415,8 +354,6 @@ func TestPatchRefusesContradictoryReminderFlags(t *testing.T) {
 	}
 }
 
-// The colour lives beside the cards rather than in them, so every write sends it
-// again: one that did not mention it would take it away.
 func TestPatchCarriesAColourForwardAndWritesTheOneItIsGiven(t *testing.T) {
 	had := "#EC3E7C"
 	raw := rawEvent{Color: &had}
@@ -440,8 +377,6 @@ func TestPatchCarriesAColourForwardAndWritesTheOneItIsGiven(t *testing.T) {
 	}
 }
 
-// ── the chain ──
-
 func TestSeriesFindsAnOverrideAndTheOnesFromAnInstantOn(t *testing.T) {
 	second := atVienna(t, 4, 13, 9)
 	third := atVienna(t, 4, 20, 9)
@@ -463,9 +398,6 @@ func TestSeriesFindsAnOverrideAndTheOnesFromAnInstantOn(t *testing.T) {
 	from := chain.idsFrom(ical.Timed(third, "Europe/Vienna"))
 	if len(from) != 1 || from[0] != "override-3" {
 		t.Errorf("idsFrom = %v, want only the one at or after the instant", from)
-	}
-	if len(chain.allOverrideIDs()) != 2 {
-		t.Errorf("allOverrideIDs = %v", chain.allOverrideIDs())
 	}
 }
 
@@ -511,6 +443,253 @@ func TestMovingToADayRefusesATimeThatDoesNotExistThereOrExistsTwice(t *testing.T
 	}
 }
 
+func TestASeriesKeepsWhatWasChangedOnSingleDatesWhileItKeepsItsDates(t *testing.T) {
+	series := invitingSeries()
+	cancelled := series.Start.At(series.Start.Time.AddDate(0, 0, 14))
+	series.ExDates = []ical.DateTime{cancelled}
+	rule := func(r string) EventPatch { return EventPatch{RRule: &r} }
+	start := func(at time.Time, zone string) EventPatch {
+		moved := ical.Timed(at, zone)
+		return EventPatch{Start: &moved}
+	}
+	hour := time.Hour
+	for _, tc := range []struct {
+		name            string
+		patch           EventPatch
+		edit, cancelled bool
+		drops           []string
+	}{
+		{"shorter", rule("FREQ=WEEKLY;COUNT=3"), true, true, nil},
+		{"longer", rule("FREQ=WEEKLY;COUNT=8"), true, true, nil},
+		{"without an end", rule("FREQ=WEEKLY"), true, true, nil},
+		{"ended by a date", rule("FREQ=WEEKLY;UNTIL=20261118T225959Z"), true, true, nil},
+		{"the same rule, written another way", rule("COUNT=4;FREQ=WEEKLY"), true, true, nil},
+		{"the start it has", start(series.Start.Time, "Europe/Vienna"), true, true, nil},
+		{"ended between the two", rule("FREQ=WEEKLY;COUNT=2"), true, true, nil},
+		{"ended before both", rule("FREQ=WEEKLY;COUNT=1"), false, true, []string{"edited"}},
+		{"another weekday", rule("FREQ=WEEKLY;BYDAY=TH"), false, false, []string{"edited", "cancelled"}},
+		{"another time", start(series.Start.Time.Add(time.Hour), "Europe/Vienna"), false, false, []string{"edited", "cancelled"}},
+		{"another zone", start(series.Start.Time, "America/New_York"), false, false, []string{"edited", "cancelled"}},
+		{"another length", EventPatch{Duration: &hour}, false, false, []string{"edited", "cancelled"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, ck, d := inviting(t, series, nil)
+			readingIn(t, mustVienna(t))
+			d.edited = []rawEvent{editedDate(t, ck)}
+			reach, err := s.Series(t.Context(), "cal1", "ev1", "", 20)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var drops []string
+			dropped, err := reach.Dropped(tc.patch)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range dropped {
+				drops = append(drops, e.Change)
+			}
+			if !slices.Equal(drops, tc.drops) {
+				t.Errorf("announced as dropped: %v, want %v", drops, tc.drops)
+			}
+			if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", tc.patch); err != nil {
+				t.Fatal(err)
+			}
+			if edit := !slices.ContainsFunc(d.synced, func(op map[string]any) bool { return op["ID"] == "edited" }); edit != tc.edit {
+				t.Errorf("the edited date is kept: %v, want %v", edit, tc.edit)
+			}
+			after := written(t, s, ck, d.stored, d.synced[len(d.synced)-1])
+			if got := len(after.ExDates) == 1; got != tc.cancelled {
+				t.Errorf("the cancelled date is still left out: %v, want %v", got, tc.cancelled)
+			}
+		})
+	}
+}
+
+func TestARenameKeepsAnEditOnADateTheRuleDoesNotName(t *testing.T) {
+	s, ck, d := inviting(t, invitingSeries(), nil)
+	d.edited = []rawEvent{editedDate(t, ck, func(v *ical.VEvent) {
+		at := v.RecurrenceID.At(v.RecurrenceID.Time.AddDate(0, 0, 1))
+		v.RecurrenceID = &at
+	})}
+	title := "Daily"
+	if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range d.synced {
+		if _, writes := op["Event"]; !writes {
+			t.Errorf("%v was removed", op["ID"])
+		}
+	}
+}
+
+func TestAChangeToTheSeriesReachesADateWhereItStillHadTheSeriesValue(t *testing.T) {
+	text := func(s string) *string { return &s }
+	for _, tc := range []struct {
+		name  string
+		own   func(*ical.VEvent)
+		patch EventPatch
+		check func(ical.VEvent) bool
+		saved bool
+	}{
+		{"a title", nil, EventPatch{Title: text("Daily")}, func(v ical.VEvent) bool { return v.Summary == "Daily" }, true},
+		{"a title of its own", func(v *ical.VEvent) { v.Summary = "Long one" }, EventPatch{Title: text("Daily")}, nil, false},
+		{"a place", nil, EventPatch{Location: text("Room 3")}, func(v ical.VEvent) bool { return v.Location == "Room 3" }, true},
+		{"a place of its own", func(v *ical.VEvent) { v.Location = "Room 9" }, EventPatch{Location: text("Room 3")}, nil, false},
+		{"a description of its own", func(v *ical.VEvent) { *v = v.WithDescription("Mine") }, EventPatch{Description: text("Bring cake")}, nil, false},
+		{"a status of its own", func(v *ical.VEvent) { v.Status = "CONFIRMED" }, EventPatch{Status: text("CANCELLED")}, nil, false},
+		{"a description", nil, EventPatch{Description: text("Bring cake")}, func(v ical.VEvent) bool { return v.Description == "Bring cake" }, true},
+		{"a status", nil, EventPatch{Status: text("CANCELLED")}, func(v ical.VEvent) bool { return v.Status == "CANCELLED" }, true},
+		{
+			"a title beside a place of its own", func(v *ical.VEvent) { v.Location = "Room 9" },
+			EventPatch{Title: text("Daily"), Location: text("Room 3")},
+			func(v ical.VEvent) bool { return v.Summary == "Daily" && v.Location == "Room 9" }, true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, ck, d := inviting(t, invitingSeries(), nil)
+			edited := editedDate(t, ck, func(v *ical.VEvent) {
+				if tc.own != nil {
+					tc.own(v)
+				}
+			})
+			d.edited = []rawEvent{edited}
+			before := s.decrypt(t.Context(), ck, edited).model
+			if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", tc.patch); err != nil {
+				t.Fatal(err)
+			}
+			i := slices.IndexFunc(d.synced, func(op map[string]any) bool { return op["ID"] == "edited" })
+			if (i >= 0) != tc.saved {
+				t.Fatalf("the date was written: %v, want %v", i >= 0, tc.saved)
+			}
+			if i < 0 {
+				return
+			}
+			after := written(t, s, ck, edited, d.synced[i])
+			if !tc.check(after) || !after.Start.Equal(before.Start) || !after.RecurrenceID.Equal(*before.RecurrenceID) {
+				t.Errorf("after = %+v", after)
+			}
+		})
+	}
+}
+
+func TestAColourAndRemindersReachADateThatHadNoneOfItsOwn(t *testing.T) {
+	color, own := "#DB60D6", "#3CBB3A"
+	reminders := []string{"15m"}
+	for _, tc := range []struct {
+		name      string
+		color     *string
+		reminders []rawNotification
+		saved     bool
+	}{
+		{"neither of its own", nil, nil, true},
+		{"both of its own", &own, []rawNotification{{Type: 1, Trigger: "-PT1H"}}, false},
+	} {
+		s, ck, d := inviting(t, invitingSeries(), nil)
+		edited := editedDate(t, ck)
+		edited.Color, edited.Notifications = tc.color, tc.reminders
+		d.edited = []rawEvent{edited}
+		if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Color: &color, Reminders: &reminders}); err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(d.synced, func(op map[string]any) bool { return op["ID"] == "edited" })
+		if (i >= 0) != tc.saved {
+			t.Errorf("%s: the date was written: %v", tc.name, i >= 0)
+			continue
+		}
+		if i < 0 {
+			continue
+		}
+		event := d.synced[i]["Event"].(map[string]any)
+		if got := event["Color"].(*string); got == nil || *got != color || len(event["Notifications"].([]map[string]any)) != 1 {
+			t.Errorf("%s: %v, %v", tc.name, got, event["Notifications"])
+		}
+	}
+}
+
+func TestRemindersStayOffADateOfAnotherKindOfDay(t *testing.T) {
+	reminders := []string{"15m"}
+	s, ck, d := inviting(t, invitingSeries(), nil)
+	d.edited = []rawEvent{editedDate(t, ck, func(v *ical.VEvent) { v.Start, v.End = ical.Day(v.Start.Time), ical.DateTime{} })}
+	if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Reminders: &reminders}); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.synced) != 1 {
+		t.Errorf("saved %v, want the series alone", d.synced)
+	}
+}
+
+func TestADateThatOnlyTakesTheColourIsNotMailed(t *testing.T) {
+	title, color := "Daily", "#DB60D6"
+	s, ck, d := inviting(t, invitingSeries(), nil)
+	d.edited = []rawEvent{editedDate(t, ck, func(v *ical.VEvent) { v.Summary = "Long one" })}
+	res, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Title: &title, Color: &color, Tell: []string{"jane@example.com"}})
+	if err != nil || len(d.synced) != 2 || len(res.Mails) != 1 {
+		t.Errorf("saved %d, mailed %+v, %v; want both saved and one email", len(d.synced), res, err)
+	}
+}
+
+func TestADateWrittenWithALongerSeriesIsNoOlderThanIt(t *testing.T) {
+	title, longer := "Daily", "FREQ=WEEKLY;COUNT=8"
+	series := invitingSeries()
+	series.Sequence = 6
+	s, ck, d := inviting(t, series, nil)
+	edited := editedDate(t, ck)
+	d.edited = []rawEvent{edited}
+	if _, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Title: &title, RRule: &longer}); err != nil || len(d.synced) != 2 {
+		t.Fatalf("%v, saved %d", err, len(d.synced))
+	}
+	whole, date := written(t, s, ck, d.stored, d.synced[0]), written(t, s, ck, edited, d.synced[1])
+	if whole.Sequence != 7 || date.Sequence != 7 {
+		t.Errorf("the series is at %d and its date at %d, want both at 7", whole.Sequence, date.Sequence)
+	}
+}
+
+func TestADateThatCannotBeRewrittenIsLeftAndNamed(t *testing.T) {
+	title := "Daily"
+	s, ck, d := inviting(t, invitingSeries(), nil)
+	readingIn(t, mustVienna(t))
+	edited := editedDate(t, ck)
+	unreadableGuests(&edited)
+	d.edited = []rawEvent{edited}
+	res, err := s.EventUpdate(t.Context(), "cal1", "ev1", EventPatch{Title: &title})
+	if err != nil || len(d.synced) != 1 || !slices.Equal(res.Left, []string{"2026-11-10T11:00"}) {
+		t.Errorf("%+v, %v, saved %d; want the series saved and the date named", res, err, len(d.synced))
+	}
+}
+
+func TestADateTakesTheSeriesCallUnlessItHasOneOfItsOwn(t *testing.T) {
+	without := meetEvent().WithoutCall()
+	with := meetEvent()
+	other := without.WithConference(ical.Conference{ID: "OTHERMEET1", URL: "https://meet.proton.me/join/id-OTHERMEET1#pwd-x", Provider: ical.ProviderMeet, Host: "me@proton.me"})
+	for _, tc := range []struct {
+		name           string
+		date, was, now ical.VEvent
+		want           ical.Call
+	}{
+		{"the series is given one", without, without, with, callOf(with)},
+		{"the series loses it", with, with, without, ical.Call{}},
+		{"the series loses it, and the date has its own", other, with, without, callOf(other)},
+		{"the series is given one, and the date has its own", other, without, with, callOf(other)},
+	} {
+		if got := inherit(tc.date, tc.was, tc.now); callOf(got) != tc.want || got.ShownDescription() != "Bring the numbers" {
+			t.Errorf("%s: %+v, %q", tc.name, callOf(got), got.ShownDescription())
+		}
+	}
+}
+
+func TestALinkOnlyADatesDescriptionHoldsOutlivesANewDescription(t *testing.T) {
+	was := meetEvent().WithoutCall()
+	now := was.WithDescription("Bring cake")
+	date := meetEvent()
+	date.Conference = nil
+	if got := inherit(date, was, now); callOf(got) != callOf(date) {
+		t.Errorf("the date's own link is gone from %q", got.Description)
+	}
+	if got := inherit(was, was, now); got.Description != "Bring cake" {
+		t.Errorf("a date without a link kept %q", got.Description)
+	}
+}
+
 func TestAMovedSeriesNamesTheSingleChangesItDrops(t *testing.T) {
 	master := seriesStored(t, "FREQ=WEEKLY;COUNT=6")
 	cancelled := master.model.Start.At(atVienna(t, 4, 13, 9))
@@ -519,18 +698,18 @@ func TestAMovedSeriesNamesTheSingleChangesItDrops(t *testing.T) {
 	r := &Reach{master: master.model, chain: series{master: master, overrides: []stored{edited}}}
 	renamed := "Renamed"
 
-	if got := r.Dropped(EventPatch{Title: &renamed}); len(got) != 0 {
+	if got, _ := r.Dropped(EventPatch{Title: &renamed}); len(got) != 0 {
 		t.Errorf("a new title drops %v, want nothing", got)
 	}
 	later := master.model.Start.At(master.model.Start.Time.Add(time.Hour))
-	got := r.Dropped(EventPatch{Start: &later})
+	got, _ := r.Dropped(EventPatch{Start: &later})
 	if len(got) != 2 || got[0].Change != "cancelled" || got[1].Change != "edited" {
 		t.Errorf("a new time drops %+v, want the cancellation and the edit", got)
 	}
 
 	at := master.model.Start.At(atVienna(t, 4, 13, 9))
 	r.at, r.ordinal = &at, 2
-	if got := r.Dropped(EventPatch{}); len(got) != 1 || got[0].Change != "edited" {
+	if got, _ := r.Dropped(EventPatch{}); len(got) != 1 || got[0].Change != "edited" {
 		t.Errorf("a split keeping the time drops %+v, want only the edit after the cut", got)
 	}
 }

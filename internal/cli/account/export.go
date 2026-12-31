@@ -43,6 +43,12 @@ func exportCmd() *cobra.Command {
 			if err := refusal(dir, export.Check(dir), ""); err != nil {
 				return err
 			}
+			apps, err = kit.Within(c, apps, len(c.Args) > 0, readBy, func(app export.App) string {
+				return kit.Title(string(app)) + " is not in the copy"
+			})
+			if err != nil {
+				return err
+			}
 			if err := c.App.Authenticate(c.Ctx); err != nil {
 				return err
 			}
@@ -294,6 +300,20 @@ func named(args []string) ([]export.App, error) {
 		}
 	}
 	return out, nil
+}
+
+func readBy(app export.App) string {
+	switch app {
+	case export.AppCalendar:
+		return kit.ExportsEvents
+	case export.AppContacts:
+		return kit.ExportsContacts
+	case export.AppDrive:
+		return kit.DownloadsFiles
+	case export.AppMail:
+		return kit.ExportsMail
+	}
+	return kit.ExportsPassItems
 }
 
 func partsFor(c *kit.Invocation, apps []export.App, passphrase string) []export.Part {

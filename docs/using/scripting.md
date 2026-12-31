@@ -244,6 +244,8 @@ Restart=always
 WantedBy=default.target
 ```
 
+With a [policy that asks about mutations](confirmations.md#writing-a-policy), add `--yes`.
+
 On a server, sync on a timer instead. `proton drive sync apply` syncs every folder once, and its exit code says whether a folder is gone or the next run should try again: [sync apply](../drive/sync.md#apply).
 
 ```ini

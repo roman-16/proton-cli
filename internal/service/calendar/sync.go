@@ -25,28 +25,17 @@ type eventBody struct {
 	notifications []map[string]any
 	color         *string
 	isOrganizer   int
+	personal      bool
 
 	keyPacket         string
 	calendarKeyPacket string
-	// meetTitle is the event's title sealed for its Proton Meet meeting, which
-	// Proton renames the meeting to.
-	meetTitle    string
-	attendeeList []map[string]any
-	// attendeeKeys are the participants Proton can deliver to directly, whose copy
-	// of the event needs the session key wrapped to their own key.
-	//
-	// They are wrapped where the session key is made rather than by the caller,
-	// because a caller that has to build the cards once to obtain the key and once
-	// more to send them ends up wrapping a key the event was never encrypted with.
-	attendeeKeys []protonAttendee
+	cancelled         *ical.VEvent
+	meetTitle         string
+	attendeeList      []map[string]any
+	attendeeKeys      []protonAttendee
 }
 
-// optionalColor is a colour as the API takes it: the value, or null for an event
-// that has none of its own.
-//
-// The empty string is how the rest of this package spells "no colour", and
-// Proton refuses it as an invalid one, so the two meet here rather than at each
-// caller.
+// Proton refuses an empty colour: an event without one of its own takes null.
 func optionalColor(color string) *string {
 	if color == "" {
 		return nil
@@ -54,15 +43,11 @@ func optionalColor(color string) *string {
 	return &color
 }
 
-// protonAttendee is a participant with a Proton account, and the key their copy of
-// the event has to be readable with.
 type protonAttendee struct {
 	email string
 	kr    *pgp.KeyRing
 }
 
-// object renders the API's Event object, returning the session key so a caller
-// can wrap it for newly added Proton attendees.
 func (ck *calKeys) object(b eventBody) (map[string]any, *pgp.SessionKey, error) {
 	signedCard, encCard, keyPacket, sk, err := pgphelper.EncryptAndSignCardSplit(
 		b.model.SharedSigned(), b.model.SharedEncrypted(), ck.calKR, ck.addr.Write, b.keyPacket)
@@ -81,6 +66,16 @@ func (ck *calKeys) object(b eventBody) (map[string]any, *pgp.SessionKey, error) 
 	}
 	if err := ck.calendarCards(b, event); err != nil {
 		return nil, nil, err
+	}
+	if b.model.IsOverride() {
+		event["IsPersonalSingleEdit"] = b.personal
+	}
+	if b.cancelled != nil {
+		card, err := pgphelper.SignCard(b.cancelled.SharedSigned(), ck.addr.Write)
+		if err != nil {
+			return nil, nil, err
+		}
+		event["CancelledOccurrenceContent"] = []any{card}
 	}
 	if b.meetTitle != "" {
 		event["VideoConferencingData"] = map[string]any{"MeetEncryptedTitle": b.meetTitle}
@@ -105,9 +100,6 @@ func (ck *calKeys) object(b eventBody) (map[string]any, *pgp.SessionKey, error) 
 	return event, sk, nil
 }
 
-// calendarCards writes the cards Proton keeps for this calendar alone: the
-// event's status, exclusions and transparency signed, and a note encrypted under
-// a key of its own.
 func (ck *calKeys) calendarCards(b eventBody, event map[string]any) error {
 	var cards []any
 	if signed := b.model.CalendarSigned(); signed != "" {
@@ -154,8 +146,6 @@ func (ck *calKeys) calendarSessionKey(keyPacket string, event map[string]any) (*
 	return sk, nil
 }
 
-// wrapForAttendees encrypts the event's session key to each Proton attendee, which
-// is how their own calendar can read the copy Proton puts there.
 func wrapForAttendees(attendees []protonAttendee, sk *pgp.SessionKey) ([]map[string]any, error) {
 	if len(attendees) == 0 {
 		return nil, nil

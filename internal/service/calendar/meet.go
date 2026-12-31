@@ -32,9 +32,6 @@ func (a *autoAddLink) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// AutoAddsMeet says whether Proton's web client would give a new event with a
-// guest a Proton Meet link: the account's Auto-add Meet links setting, for an
-// account its organization lets use Meet.
 func (s *Service) AutoAddsMeet(ctx context.Context) bool {
 	settings, err := s.userSettings(ctx)
 	if err != nil {
@@ -60,8 +57,6 @@ func (s *Service) meetingFor(ctx context.Context, ck *calKeys, title string) (*m
 	return m, ical.Conference{ID: m.Name, URL: m.URL, Provider: ical.ProviderMeet, Host: ck.email}, nil
 }
 
-// withMeet gives an event a Proton Meet link or takes it away, as the patch
-// says. unchanged reports a patch that asked for what the event already is.
 func (s *Service) withMeet(ctx context.Context, ck *calKeys, p EventPatch, v ical.VEvent, isOrganizer int) (out ical.VEvent, made *meet.Meeting, unchanged bool, err error) {
 	if p.Meet == nil {
 		return v, nil, false, nil
@@ -97,29 +92,8 @@ func (s *Service) giveBack(ctx context.Context, m *meet.Meeting) {
 	}
 }
 
-// carryCall gives a separately edited occurrence the series' call, or takes
-// the series' Proton Meet call away from it, as Proton's web client does when
-// a whole series is saved. changed is false for an occurrence already so.
-func carryCall(occurrence, series ical.VEvent) (ical.VEvent, bool) {
-	before, had := occurrence.Call()
-	after, has := series.Call()
-	switch {
-	case has && (!had || before != after) && series.Conference != nil:
-		return occurrence.WithConference(*series.Conference), true
-	case !has && had && before.Provider == ical.ProviderMeet:
-		return occurrence.WithoutCall(), true
-	}
-	return occurrence, false
-}
-
-// retitle is the event's new title sealed for its Proton Meet meeting, which
-// Proton's web client sends with the event so the meeting is renamed with it.
-// It does that only for a meeting this account hosts, and a meeting that cannot
-// be opened keeps its old title rather than stopping the rename.
-// endMeeting deletes the meeting behind the call a whole event has lost, once
-// the event without it is stored. Nothing lists a meeting made for an event, so
-// nothing would find it afterwards. It runs even when the command was cancelled,
-// and a meeting it cannot delete leaves the event's change standing.
+// Nothing in Proton lists a meeting made for an event, so one left behind here
+// would never be found again.
 func (s *Service) endMeeting(ctx context.Context, ck *calKeys, before ical.VEvent) {
 	c := before.Conference
 	call, ok := before.Call()
@@ -144,23 +118,35 @@ func (s *Service) endMeeting(ctx context.Context, ck *calKeys, before ical.VEven
 		"error", err)
 }
 
-func (s *Service) retitle(ctx context.Context, ck *calKeys, v ical.VEvent) string {
+type untitledMeeting struct {
+	reason string
+	code   int
+}
+
+func (u untitledMeeting) warn(ctx context.Context) {
+	if u.reason == "" {
+		return
+	}
+	slog.WarnContext(ctx, "The event was renamed, but its Proton Meet meeting kept its old title.",
+		"reason", u.reason, "code", u.code)
+}
+
+func (s *Service) retitle(ctx context.Context, ck *calKeys, v ical.VEvent, keep bool) (sealed string, untitled untitledMeeting) {
 	c := v.Conference
 	call, ok := v.Call()
 	if !ok || call.Provider != ical.ProviderMeet || c == nil || !strings.EqualFold(c.Host, ck.email) {
-		return ""
+		return "", untitledMeeting{}
+	}
+	if keep {
+		return "", untitledMeeting{reason: "turned off"}
 	}
 	sealed, reason, err := s.sealedTitle(ctx, c.URL, v.Summary)
-	if reason != "" {
-		code := 0
-		var apiErr *proton.APIError
-		if errors.As(err, &apiErr) {
-			code = apiErr.Code
-		}
-		slog.WarnContext(ctx, "The event was renamed, but its Proton Meet meeting kept its old title.",
-			"reason", reason, "code", code)
+	var apiErr *proton.APIError
+	if errors.As(err, &apiErr) {
+		untitled.code = apiErr.Code
 	}
-	return sealed
+	untitled.reason = reason
+	return sealed, untitled
 }
 
 func (s *Service) sealedTitle(ctx context.Context, url, title string) (sealed, reason string, err error) {

@@ -246,30 +246,50 @@ func FutureUID(uid string, occ DateTime) string {
 	return recurrenceOffset.ReplaceAllString(pre, "") + offset + post
 }
 
-// NextSequence is the sequence an update writes.
-//
-// Proton refuses a sequence that goes backwards, and an override may never sit
-// below the series it belongs to, so the number only ever rises. It rises only
-// for a change attendees have to be told about - the times, whether it is all-day,
-// or a rule that is not a narrowing of the old one - because bumping it otherwise
-// re-notifies everybody about a corrected spelling.
-func NextSequence(old, updated VEvent) int {
-	breaking := !old.Start.Equal(updated.Start) ||
-		!old.End.Equal(updated.End) ||
-		old.Start.AllDay != updated.Start.AllDay ||
-		!ruleIsNarrowing(old.RRule, updated.RRule)
-	if breaking {
-		return old.Sequence + 1
-	}
-	return old.Sequence
+func KeepsItsDates(old, updated VEvent) bool {
+	start, end := updated.Span()
+	oldStart, oldEnd := old.Span()
+	return start.Equal(oldStart) && end.Equal(oldEnd) && start.AllDay == oldStart.AllDay &&
+		(!old.Recurring() || start.TZID == oldStart.TZID) &&
+		onlyEndsElsewhere(old.RRule, updated.RRule)
 }
 
-func ruleIsNarrowing(old, updated string) bool {
-	if old == updated {
-		return true
+// Proton refuses a sequence that goes backwards, and a rule with dates the old
+// one lacks under the same sequence.
+func NextSequence(old, updated VEvent) int {
+	if KeepsItsDates(old, updated) && !endsLater(old, updated) {
+		return old.Sequence
 	}
-	if old == "" || updated == "" {
+	return old.Sequence + 1
+}
+
+func endsLater(old, updated VEvent) bool {
+	if SameRule(old.RRule, updated.RRule) || old.Endless() {
 		return false
 	}
-	return RuleWithout(old, "COUNT", "UNTIL") == RuleWithout(updated, "COUNT", "UNTIL")
+	if updated.Endless() {
+		return true
+	}
+	old.ExDates, updated.ExDates = nil, nil
+	before, err := old.CountOccurrences()
+	if err != nil {
+		return true
+	}
+	after, err := updated.CountOccurrences()
+	return err != nil || *after > *before
+}
+
+func onlyEndsElsewhere(old, updated string) bool {
+	if (old == "") != (updated == "") {
+		return false
+	}
+	return SameRule(RuleWithout(old, "COUNT", "UNTIL"), RuleWithout(updated, "COUNT", "UNTIL"))
+}
+
+func SameRule(a, b string) bool { return inOrder(a) == inOrder(b) }
+
+func inOrder(rule string) string {
+	parts := strings.Split(rule, ";")
+	slices.Sort(parts)
+	return strings.Join(parts, ";")
 }

@@ -63,23 +63,14 @@ func trashRestoreCmd() *cobra.Command {
 		Use:   "restore [REF...]",
 		Short: "Put items back where they came from",
 		Long: "Put items back where they came from.\n\n" +
-			"What a hidden vault holds in its trash is left out of --all unless --vault\n" +
-			"names it.",
+			"A REF is looked for in the trash alone, by name, alias, website or ID.\n\n" +
+			"What a hidden vault holds in its trash is left out unless --vault names the\n" +
+			"vault, or REF is the item's ID.",
 		RunE: kit.Run([]kit.Step{kit.StepSelection(filtered, "--vault", trashScope), kit.StepExpand}, func(c *kit.Invocation) error {
 			selector := kit.Selector[passsvc.Item]{
 				Noun: "items", Columns: itemColumns(), IDOf: func(it passsvc.Item) string { return it.ID },
 				FilterHint: "--vault", Scope: trashScope,
-				ByRef: func(ctx stdctx.Context, reference string) (passsvc.Item, error) {
-					shareID, itemID, err := resolveItem(c, reference)
-					if err != nil {
-						return passsvc.Item{}, err
-					}
-					it, err := c.App.Pass.ItemGet(ctx, shareID, itemID)
-					if err != nil {
-						return passsvc.Item{}, err
-					}
-					return it.Item, nil
-				},
+				ByRef: func(_ stdctx.Context, reference string) (passsvc.Item, error) { return resolveTrashed(c, reference) },
 			}
 			if filtered() {
 				selector.ByFilter = func(stdctx.Context) ([]passsvc.Item, error) { return trashed(c, vault) }

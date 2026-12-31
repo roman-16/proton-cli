@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -273,7 +274,7 @@ func eventsCreateCmd() *cobra.Command {
 			"--meet gives the event a Proton Meet link, printed below the confirmation. An\n" +
 			"event with an --attendee gets one anyway while `settings set auto-add-meet-links`\n" +
 			"is on, and --no-meet leaves it out.\n\n" + colorParagraph,
-		RunE: kit.Run([]kit.Step{d.check(true), judgeAttendees(&attendees)}, func(c *kit.Invocation) error {
+		RunE: kit.Run([]kit.Step{d.check(true), d.mayLink, judgeAttendees(&attendees)}, func(c *kit.Invocation) error {
 			if d.title == "" || d.start == "" {
 				return kit.Fail("An event needs a title and a start.").
 					Hint(`--title Dentist --start 2026-04-16T14:00`)
@@ -304,9 +305,12 @@ func eventsCreateCmd() *cobra.Command {
 			if chosen {
 				when = "in " + cal.Name + " " + when
 			}
-			meet := d.meet
-			if !c.Changed("meet") && !c.Changed("no-meet") && guests(attendees) > 0 {
-				meet = c.App.Calendar.AutoAddsMeet(c.Ctx)
+			meet, unlinked, err := d.linked(c, attendees)
+			if err != nil {
+				return err
+			}
+			if err := mayInvite(c, attendees); err != nil {
+				return err
 			}
 			var res *calsvc.EventResult
 			if err := kit.Create(c, ui.ResultSpec{
@@ -327,8 +331,14 @@ func eventsCreateCmd() *cobra.Command {
 			}); err != nil {
 				return err
 			}
+			if unlinked {
+				c.Note("No Proton Meet link was added: %s.", kit.TurnedOff(kit.MakesMeetings))
+			}
 			showCall(c, res)
-			return tellAttendees(c, res)
+			if res != nil {
+				savedUntold(c, res.Mails, sendEvery(c, res.Mails))
+			}
+			return nil
 		}),
 	}
 	d.register(c, "Set")
@@ -358,16 +368,22 @@ func eventsUpdateCmd() *cobra.Command {
 			"A reference that names one occurrence of a recurring event changes only that\n" +
 			"occurrence. Add --onwards to change it and every later one, or drop the @ part\n" +
 			"of the reference to change the whole series, which --dry-run will show you\n" +
-			"before you do. With --onwards, the new series' reference is printed.\n\n" +
-			"Moving a whole series, or changing its --rrule, drops the changes made to\n" +
-			"single occurrences, and --onwards drops those from that occurrence on.\n" +
-			"Either asks first, or takes --yes. Cancelled occurrences stay cancelled\n" +
+			"before you do. With --onwards, the new series' reference is printed. A series\n" +
+			"with guests takes no --onwards.\n\n" +
+			"Guests outside Proton are emailed about a change to anything but the color\n" +
+			"and the reminders.\n\n" +
+			"A change to a whole series also reaches the occurrences changed on their\n" +
+			"own, except where one has a value of its own.\n\n" +
+			"Moving a whole series, or giving it another pattern with --rrule, drops the\n" +
+			"changes made to single occurrences, and --onwards drops those from that\n" +
+			"occurrence on. Either asks first, or takes --yes. A rule that only ends the\n" +
+			"series earlier or later keeps them. Cancelled occurrences stay cancelled\n" +
 			"across --onwards. --rrule changes a series, so it needs the whole series\n" +
 			"or --onwards.\n\n" +
 			"--meet gives the event a Proton Meet link, printed below the confirmation.\n" +
 			"--no-meet takes it off and deletes its meeting, except on one occurrence or\n" +
 			"with --onwards, where the series keeps the meeting.\n\n" + colorParagraph,
-		RunE: kit.Run([]kit.Step{d.check(false), kit.StepExpand}, func(c *kit.Invocation) error {
+		RunE: kit.Run([]kit.Step{d.check(false), d.mayLink, kit.StepExpand}, func(c *kit.Invocation) error {
 			calID, eventID, occurrence, err := resolveEvent(c, c.Args[0])
 			if err != nil {
 				return err
@@ -383,6 +399,15 @@ func eventsUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if onwards {
+				hints := []string{"drop the @" + occurrence + " to change the whole series"}
+				if !c.Changed("rrule") {
+					hints = slices.Insert(hints, 0, "leave out --onwards to change this one date")
+				}
+				if err := reached.got.Undivided(hints...); err != nil {
+					return err
+				}
+			}
 			patch, length, err := d.patch(c, calID, reached)
 			if err != nil {
 				return err
@@ -392,22 +417,42 @@ func eventsUpdateCmd() *cobra.Command {
 					return kit.Fail("--start: %v.", err)
 				}
 			}
-			dropped := reached.dropped(patch)
+			if err := mayMeet(c, occurrence == "" && reached.meets(), &patch); err != nil {
+				return err
+			}
+			dropped, err := reached.dropped(patch)
+			if err != nil {
+				return err
+			}
+			if reached.hasGuests() {
+				if patch.Tell, err = c.App.Calendar.GuestsToTell(c.Ctx, calID, eventID, occurrence, patch); err != nil {
+					return err
+				}
+				if err := mayTell(c, patch.Tell, "about the change"); err != nil {
+					return err
+				}
+			}
 			reached.losing(dropped)
 			extra := reached.extra()
+			extra["emailed"] = listed(patch.Tell)
 			if len(dropped) > 0 {
-				if extra == nil {
-					extra = map[string]any{}
-				}
 				extra["removed_exceptions"] = dropped
 			}
+			patch.Cancel = func(mails []*calsvc.Mail) error {
+				if err := sendInTurn(c, mails); err != nil {
+					return errs.Naming(reached.title, fmt.Errorf("event %q was not changed, because the email telling its guests about a date that falls away failed: %w", reached.title, err))
+				}
+				return nil
+			}
+			detail := clauses(reached.clause(occurrence, onwards), reached.moved(patch), length, meetClause(patch.Meet), droppedClause(dropped))
 			spec := ui.ResultSpec{
 				Action: ui.Updated, Kind: "events", Count: 1, Name: reached.name(d.title),
 				IDs: []string{calsvc.Reference(calID, eventID, occurrence)}, Extra: extra,
 				Preview: droppedPreview(dropped, reached.preview()), Loses: len(dropped) > 0,
-				Detail: clauses(reached.clause(occurrence, onwards), reached.moved(patch), length, meetClause(patch.Meet), droppedClause(dropped)),
+				Detail: detail + telling(patch.Tell),
 			}
 			var res *calsvc.EventResult
+			var unsent error
 			if onwards {
 				err = kit.Create(c, spec, func() (string, error) {
 					var err error
@@ -424,7 +469,13 @@ func eventsUpdateCmd() *cobra.Command {
 					} else {
 						res, err = c.App.Calendar.OccurrenceUpdate(c.Ctx, calID, eventID, occurrence, patch)
 					}
-					return err
+					if err != nil {
+						return err
+					}
+					if unsent = sendEvery(c, res.Mails); unsent != nil {
+						c.Amend(func(spec *ui.ResultSpec) { spec.Detail, spec.Extra["emailed"] = detail, listed(nil) })
+					}
+					return nil
 				})
 			}
 			if err != nil {
@@ -434,7 +485,14 @@ func eventsUpdateCmd() *cobra.Command {
 			if res != nil && res.MeetUnchanged {
 				c.Note("%s", unchangedNote(*patch.Meet))
 			}
-			return tellAttendees(c, res)
+			if res == nil {
+				return nil
+			}
+			savedUntold(c, res.Mails, unsent)
+			for _, occurrence := range res.Left {
+				c.Warn("The occurrence on %s could not be changed with the series, so it stays as it was.", occurrence)
+			}
+			return nil
 		}),
 	}
 	d.register(c, "Replace")
@@ -567,17 +625,15 @@ func reachOf(c *kit.Invocation, calID, eventID, occurrence string, onwards bool)
 	if err != nil {
 		return nil, err
 	}
-	r := &reach{rows: got.Rows, total: got.Total, start: &got.Start, got: got, allDay: got.Start.AllDay}
-	if len(got.Rows) > 0 {
-		first := got.Rows[0]
-		r.title, r.series = first.Title, first.RRule != ""
-	}
-	return r, nil
+	return &reach{
+		title: got.Title(), series: got.Recurring(), allDay: got.Start.AllDay,
+		rows: got.Rows, total: got.Total, start: &got.Start, got: got,
+	}, nil
 }
 
-func (r *reach) dropped(p calsvc.EventPatch) []calsvc.Exception {
+func (r *reach) dropped(p calsvc.EventPatch) ([]calsvc.Exception, error) {
 	if r.got == nil {
-		return nil
+		return nil, nil
 	}
 	return r.got.Dropped(p)
 }
@@ -674,10 +730,15 @@ func (r *reach) preview() func(*ui.UI) error {
 }
 
 func (r *reach) extra() map[string]any {
-	if !r.series {
-		return nil
+	extra := map[string]any{}
+	if r.series {
+		extra["occurrences"] = r.total
 	}
-	return map[string]any{"occurrences": r.total}
+	return extra
+}
+
+func (r *reach) hasGuests() bool {
+	return slices.ContainsFunc(r.rows, func(e calsvc.Event) bool { return len(e.Attendees) > 0 })
 }
 
 func firstArg(c *kit.Invocation) string {
@@ -862,6 +923,9 @@ func eventsRespondCmd() *cobra.Command {
 				return kit.Fail("An answer applies to the whole series, not to one occurrence.").
 					Hint(fmt.Sprintf("drop the @%s from the reference", occurrence))
 			}
+			if err := mayAnswer(c, calID, eventID); err != nil {
+				return err
+			}
 			var res *calsvc.RespondResult
 			if err := kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Responded, Kind: "events", Count: 1,
@@ -873,8 +937,8 @@ func eventsRespondCmd() *cobra.Command {
 			}); err != nil {
 				return err
 			}
-			if res != nil && res.Reply != nil {
-				if err := sendICS(c, res.Reply.Recipients, res.Reply.Subject, res.Reply.Body, res.Reply.ICS, "REPLY"); err != nil {
+			if res != nil && res.Reply != nil && !c.Blocks(kit.SendsMail) {
+				if err := sendMail(c, res.Reply); err != nil {
 					slog.WarnContext(c.Ctx, fmt.Sprintf("You responded, but telling the organizer by email failed: %v", err), "error", err)
 				}
 			}
@@ -894,12 +958,17 @@ func eventsDeleteCmd() *cobra.Command {
 		Long: "Delete events.\n\n" +
 			"A reference that names one occurrence of a recurring event deletes only that\n" +
 			"occurrence. Add --onwards to delete it and every later one, or drop the @ part\n" +
-			"of the reference to delete the whole series.",
+			"of the reference to delete the whole series. A series with guests takes no\n" +
+			"--onwards: `events update --rrule` ends it earlier.\n\n" +
+			"Guests outside Proton are emailed a cancellation first. When it cannot be\n" +
+			"sent, the event stays.",
 		RunE: kit.Run([]kit.Step{kit.StepExpand}, func(c *kit.Invocation) error {
 			type target struct {
-				calID, eventID, occurrence string
+				calID, eventID, occurrence, title string
+				cancellation                      calsvc.Cancellation
 			}
 			targets := make([]target, 0, len(c.Args))
+			var told []string
 			var rows []calsvc.Event
 			var reached *reach
 			counted, endless, anySeries := 0, false, false
@@ -919,6 +988,12 @@ func eventsDeleteCmd() *cobra.Command {
 				reached, err = reachOf(c, calID, eventID, occurrence, onwards)
 				if err != nil {
 					return err
+				}
+				if onwards {
+					if err := reached.got.Undivided("leave out --onwards to delete this one date",
+						endingBefore(c, reached.got, calID, eventID, occurrence)); err != nil {
+						return err
+					}
 				}
 				event, at := calsvc.Reference(calID, eventID, ""), calsvc.Reference(calID, eventID, occurrence)
 				spans := occurrence == "" || onwards
@@ -942,7 +1017,16 @@ func eventsDeleteCmd() *cobra.Command {
 					singles[event] = append(singles[event], at)
 				}
 				anySeries = anySeries || reached.series
-				targets = append(targets, target{calID: calID, eventID: eventID, occurrence: occurrence})
+				t := target{calID: calID, eventID: eventID, occurrence: occurrence, title: reached.title}
+				if reached.hasGuests() {
+					if t.cancellation, err = c.App.Calendar.Cancellation(c.Ctx, calID, eventID, occurrence); err != nil {
+						return err
+					}
+					if t.cancellation.Mail != nil {
+						told = append(told, t.cancellation.Mail.Recipients...)
+					}
+				}
+				targets = append(targets, t)
 				rows = append(rows, reached.rows...)
 				if reached.total == nil {
 					endless = true
@@ -964,21 +1048,33 @@ func eventsDeleteCmd() *cobra.Command {
 				detail = reached.clause(targets[0].occurrence, onwards)
 				name = reached.title
 			}
+			remove := func(t target) error {
+				if err := sendMail(c, t.cancellation.Mail); err != nil {
+					return errs.Naming(t.title, fmt.Errorf("event %q was not deleted, because the email telling its guests failed: %w", t.title, err))
+				}
+				switch {
+				case t.occurrence == "":
+					return c.App.Calendar.EventDelete(c.Ctx, t.calID, t.eventID)
+				case onwards:
+					return c.App.Calendar.SeriesTruncate(c.Ctx, t.calID, t.eventID, t.occurrence)
+				}
+				return c.App.Calendar.OccurrenceDelete(c.Ctx, t.calID, t.eventID, t.occurrence, t.cancellation.AtProton)
+			}
+			told = kit.Dedupe(told)
+			if err := mayTell(c, told, "about the cancellation"); err != nil {
+				return err
+			}
+			extra := whole.extra()
+			extra["emailed"] = listed(told)
 			return kit.Mutate(c, ui.ResultSpec{
 				Action: ui.Deleted, Kind: "events", Count: len(targets), IDs: refs,
-				Name: name, Detail: detail, Preview: whole.preview(), Extra: whole.extra(),
+				Name: name, Detail: detail + telling(told), Preview: whole.preview(), Extra: extra,
 			}, func() error {
-				for _, t := range targets {
-					var err error
-					switch {
-					case t.occurrence == "":
-						err = c.App.Calendar.EventDelete(c.Ctx, t.calID, t.eventID)
-					case onwards:
-						err = c.App.Calendar.SeriesTruncate(c.Ctx, t.calID, t.eventID, t.occurrence)
-					default:
-						err = c.App.Calendar.OccurrenceDelete(c.Ctx, t.calID, t.eventID, t.occurrence)
-					}
-					if err != nil {
+				for i, t := range targets {
+					if err := remove(t); err != nil {
+						if i > 0 {
+							c.Note("%s already deleted: %s.", ui.Quantity(i, "events"), mentions(c, refs[:i]))
+						}
 						return err
 					}
 				}
@@ -990,16 +1086,113 @@ func eventsDeleteCmd() *cobra.Command {
 	return c
 }
 
-func tellAttendees(c *kit.Invocation, res *calsvc.EventResult) error {
-	if res == nil || res.Mail == nil {
+func mentions(c *kit.Invocation, refs []string) string {
+	shown := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		shown = append(shown, c.Mention(ref))
+	}
+	return ui.Listing(shown)
+}
+
+func endingBefore(c *kit.Invocation, r *calsvc.Reach, calID, eventID, occurrence string) string {
+	rule, ok := r.RuleBefore()
+	if !ok {
+		return "drop the @" + occurrence + " to delete the whole series"
+	}
+	return fmt.Sprintf("end the series before it: %s calendar events update %s --rrule %q",
+		kit.Program, c.Mention(calsvc.Reference(calID, eventID, "")), rule)
+}
+
+func (d *details) mayLink(c *kit.Invocation) error {
+	if !d.meet {
 		return nil
 	}
-	m := res.Mail
-	if err := sendICS(c, m.Recipients, m.Subject, m.Body, m.ICS, m.Method); err != nil {
-		slog.WarnContext(c.Ctx, fmt.Sprintf("The change was saved, but the email to %s failed: %v",
-			ui.Quantity(len(m.Recipients), "attendees"), err), "error", err)
+	return c.Through(kit.MakesMeetings, "")
+}
+
+func (d *details) linked(c *kit.Invocation, attendees []string) (meet, unlinked bool, err error) {
+	if d.meet {
+		return true, false, nil
 	}
-	return nil
+	if c.Changed("meet") || c.Changed("no-meet") || guests(attendees) == 0 || !c.App.Calendar.AutoAddsMeet(c.Ctx) {
+		return false, false, nil
+	}
+	if c.Blocks(kit.MakesMeetings) {
+		return false, true, nil
+	}
+	return true, false, c.Through(kit.MakesMeetings, "")
+}
+
+func (r *reach) meets() bool { return r.got != nil && r.got.Meets() }
+
+func mayMeet(c *kit.Invocation, meets bool, p *calsvc.EventPatch) error {
+	if !meets {
+		return nil
+	}
+	if p.Meet != nil && !*p.Meet {
+		return c.Through(kit.DeletesMeetings, "Taking the Proton Meet link off deletes its meeting")
+	}
+	if p.Title == nil {
+		return nil
+	}
+	if p.KeepsMeetingTitle = c.Blocks(kit.RenamesMeetings); p.KeepsMeetingTitle {
+		return nil
+	}
+	return c.Through(kit.RenamesMeetings, "")
+}
+
+func mayInvite(c *kit.Invocation, attendees []string) error {
+	if len(attendees) == 0 || c.Unrestricted(kit.SendsMail) {
+		return nil
+	}
+	outside, err := c.App.Calendar.OutsideGuests(c.Ctx, attendees)
+	if err != nil || len(outside) == 0 {
+		return err
+	}
+	return c.Through(kit.SendsMail, "Inviting "+ui.Listing(outside)+" means sending mail")
+}
+
+func mayTell(c *kit.Invocation, outside []string, what string) error {
+	if len(outside) == 0 {
+		return nil
+	}
+	return c.Through(kit.SendsMail, "Telling "+ui.Listing(outside)+" "+what+" means sending mail")
+}
+
+func telling(guests []string) string {
+	if len(guests) == 0 {
+		return ""
+	}
+	return ", telling " + ui.Listing(guests)
+}
+
+func listed(guests []string) []string {
+	if guests == nil {
+		return []string{}
+	}
+	return guests
+}
+
+func mayAnswer(c *kit.Invocation, calID, eventID string) error {
+	if c.Unrestricted(kit.SendsMail) {
+		return nil
+	}
+	organizer, outside, err := c.App.Calendar.Organizer(c.Ctx, calID, eventID)
+	if err != nil || organizer == "" || (!outside && c.Blocks(kit.SendsMail)) {
+		return err
+	}
+	return c.Through(kit.SendsMail, "Answering "+organizer+" means sending mail")
+}
+
+func savedUntold(c *kit.Invocation, mails []*calsvc.Mail, err error) {
+	if err == nil {
+		return
+	}
+	var guests []string
+	for _, m := range mails {
+		guests = append(guests, m.Recipients...)
+	}
+	slog.WarnContext(c.Ctx, fmt.Sprintf("The change was saved, but telling %s failed: %v", ui.Listing(kit.Dedupe(guests)), err), "error", err)
 }
 
 func (d *details) registerMeet(c *cobra.Command, without string) {

@@ -473,3 +473,29 @@ func TestRoleWordNamesWhatParseAttendeeRead(t *testing.T) {
 		}
 	}
 }
+
+func TestTheOrganizerIsOutsideUnlessProtonHoldsBothEnds(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		organizer string
+		mine      int
+		proton    int
+		want      string
+		outside   bool
+	}{
+		{"a stranger's invitation", "alice@example.com", 0, 0, "alice@example.com", true},
+		{"a Proton user's invitation", "alice@proton.me", 0, 1, "alice@proton.me", false},
+		{"an event of one's own", "me@proton.me", 1, 0, "", false},
+	} {
+		d := &syncDoer{t: t}
+		s, ck := meetService(t, d, &fakeMeetings{})
+		v := meetEvent()
+		v.Organizer = tc.organizer
+		d.stored = storedAs(t, ck, v)
+		d.stored.IsOrganizer, d.stored.IsProtonProtonInvite = tc.mine, tc.proton
+		got, outside, err := s.Organizer(t.Context(), "cal1", "ev1")
+		if err != nil || got != tc.want || outside != tc.outside {
+			t.Errorf("%s: %q, %v, %v", tc.name, got, outside, err)
+		}
+	}
+}

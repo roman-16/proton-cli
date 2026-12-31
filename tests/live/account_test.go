@@ -153,7 +153,7 @@ func TestProfileFromEnv(t *testing.T) {
 
 func TestProfileNotSignedInIsRefusedLocally(t *testing.T) {
 	lane(t)
-	_, stderr, code := runWithEnv(t, map[string]string{"PROTON_PROFILE": "no-such-" + testID()},
+	_, stderr, code := runWithEnv(t, map[string]string{"PROTON_NO_ID_CACHE": "", "PROTON_PROFILE": "no-such-" + testID()},
 		"mail", "messages", "list")
 	if code != 2 {
 		t.Errorf("expected exit 2 for a profile with no session, got %d", code)

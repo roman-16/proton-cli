@@ -1,12 +1,8 @@
-// Package calendar is the `proton calendar` tree.
-//
-// Events live under the app; the calendars they go in live under `settings`,
-// matching where Proton puts them - "Calendars" is a page of Calendar's settings,
-// not part of the grid.
 package calendar
 
 import (
 	"github.com/roman-16/proton-cli/internal/cli/kit"
+	calsvc "github.com/roman-16/proton-cli/internal/service/calendar"
 	mailsvc "github.com/roman-16/proton-cli/internal/service/mail"
 	"github.com/spf13/cobra"
 )
@@ -20,24 +16,41 @@ func New() *cobra.Command {
 	return c
 }
 
-// sendICS mails an invitation or a reply, attaching the ICS with the iTIP method
-// that tells the recipient's client what to do with it.
-//
-// Invitations are system mail, so they carry no signature.
-func sendICS(c *kit.Invocation, to []string, subject, body, ics, method string) error {
-	sender, err := c.App.Mail.ResolveSender(c.Ctx, mailsvc.SenderRequest{})
+func sendInTurn(c *kit.Invocation, mails []*calsvc.Mail) error {
+	for _, m := range mails {
+		if err := sendMail(c, m); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func sendEvery(c *kit.Invocation, mails []*calsvc.Mail) (first error) {
+	for _, m := range mails {
+		if err := sendMail(c, m); err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
+}
+
+func sendMail(c *kit.Invocation, m *calsvc.Mail) error {
+	if m == nil {
+		return nil
+	}
+	sender, err := c.App.Mail.ResolveSender(c.Ctx, mailsvc.SenderRequest{ParentAddress: m.From})
 	if err != nil {
 		return err
 	}
 	_, err = c.App.Mail.Send(c.Ctx, mailsvc.Content{
 		From:    sender,
-		To:      mailsvc.ParseRecipients(to),
-		Subject: subject,
-		Body:    body,
+		To:      mailsvc.ParseRecipients(m.Recipients),
+		Subject: m.Subject,
+		Body:    m.Body,
 		Attach: []mailsvc.LocalAttachment{{
 			Filename: "invite.ics",
-			MIMEType: "text/calendar; method=" + method,
-			Data:     []byte(ics),
+			MIMEType: "text/calendar; method=" + m.Method,
+			Data:     []byte(m.ICS),
 		}},
 	}, mailsvc.Delivery{})
 	return err

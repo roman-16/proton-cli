@@ -203,7 +203,9 @@ func messageHeader(msg *mailsvc.Full) []ui.Field {
 	if msg.LinksCleaned > 0 {
 		fields = append(fields, ui.Field{Label: "Links", Value: strconv.Itoa(msg.LinksCleaned) + " cleaned"})
 	}
-	return append(fields, ui.Field{Label: "ID", Value: msg.ID, ID: true})
+	return append(fields,
+		ui.Field{Label: "Version", Value: msg.Version},
+		ui.Field{Label: "ID", Value: msg.ID, ID: true})
 }
 
 func verdictLine(msg *mailsvc.Full) string {

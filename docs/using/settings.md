@@ -41,6 +41,7 @@ The top level applies whichever profile you are acting as. `per-profile:` narrow
 | `download-limit` | `--download-limit` ([below](#capping-upload-and-download-speed)) |
 | `full-ids` | `--full-ids` |
 | `no-color` | `--no-color`; `NO_COLOR` |
+| `no-id-cache` | `--no-id-cache`; `PROTON_NO_ID_CACHE` ([what it is](#the-id-cache)) |
 | `no-input` | `--no-input`; `PROTON_NO_INPUT` |
 | `no-log` | `--no-log`; `PROTON_NO_LOG` |
 | `no-update-check` | `PROTON_NO_UPDATE_CHECK` |
@@ -133,6 +134,7 @@ $ proton --quiet=false mail messages list
 | `NO_COLOR` | Set to any value, even empty, to turn colour off ([no-color.org](https://no-color.org)) |
 | `FORCE_COLOR` | Set to any value, even empty, to paint even when the output is piped ([force-color.org](https://force-color.org)). Set beside `NO_COLOR`, this one wins |
 | `COLORTERM` | Set to `truecolor` or `24bit` if your terminal takes 24-bit colour and does not advertise it. Only affects how exactly a colour swatch is drawn |
+| `PROTON_NO_ID_CACHE` | Set to any value, even empty, to keep no record of what was shown ([what that is](#the-id-cache)) |
 | `PROTON_NO_INPUT` | Set to any value, even empty, to never prompt. A missing credential becomes an error |
 | `PROTON_LOG_LEVEL` | `debug`, `info`, `warn` or `error` |
 | `PROTON_NO_LOG` | Set to any value, even empty, to write no diagnostic log ([what that is](#the-diagnostic-log)) |
@@ -147,7 +149,7 @@ $ proton --quiet=false mail messages list
 | `~/.config/proton-cli/config.yaml` | Your settings and confirmation policy. You write this one |
 | `~/.config/proton-cli/sessions/<profile>.json` | Session tokens and the encrypted key password (mode `0600`) |
 | `~/.config/proton-cli/sessions/<profile>.lock` | Empty. Lets one command at a time change the session |
-| `~/.config/proton-cli/idcache/<profile>.json` | Short-ID lookup table ([what that is](naming.md#short-ids)) |
+| `~/.config/proton-cli/idcache/<profile>.json` | The IDs, subjects and names your listings showed, unencrypted (mode `0600`, [what that is](#the-id-cache)) |
 | `~/.config/proton-cli/index/<profile>/` | The encrypted copy `proton index create` builds (mode `0600`, [what it is for](../index/README.md)) |
 | `~/.config/proton-cli/sync/<profile>/` | The folders this computer syncs, and what each side held when they last agreed ([what that is](../drive/README.md#sync-a-folder-with-drive)) |
 | `~/.config/proton-cli/installation` | The name this copy of proton gives Proton when it uploads, so it can clear an upload it left unfinished |
@@ -155,6 +157,23 @@ $ proton --quiet=false mail messages list
 | `~/.config/proton-cli/logs/` | What every run did, one file per day ([below](#the-diagnostic-log)) |
 
 Those are the Linux paths. macOS uses `~/Library/Application Support/proton-cli/`, and Windows uses `%APPDATA%\proton-cli\`. Nothing else is written.
+
+## The ID cache
+
+Short IDs and Tab completion work from a file of what your listings showed: the last 10,000 IDs per profile, with the subject, name or address beside each. That includes mail subjects, contact names and the names of Pass items. No password, message body or file content is in it.
+
+The file is readable only by you and is not encrypted. To keep none:
+
+```console
+$ proton --no-id-cache mail messages list
+$ PROTON_NO_ID_CACHE=1 proton mail messages list
+```
+
+```yaml
+no-id-cache: true
+```
+
+IDs then print in full, and Tab offers commands and flags but none of your own things. A file already there is neither read nor removed; delete `~/.config/proton-cli/idcache/` to be rid of it.
 
 ## The diagnostic log
 
@@ -191,6 +210,7 @@ Every command takes these.
 | `--force-color` | Paint even when the output is piped or redirected (env: `FORCE_COLOR`) |
 | `--log-level debug\|info\|warn\|error` | Logging verbosity (env: `PROTON_LOG_LEVEL`) |
 | `--zone NAME` | IANA time zone to work in (env: `TZ`) |
+| `--no-id-cache` | Keep no record of what was shown, and print IDs in full (env: `PROTON_NO_ID_CACHE`) |
 | `--no-input` | Never prompt. A missing credential becomes an error (env: `PROTON_NO_INPUT`) |
 | `--no-log` | Write no diagnostic log for this run (env: `PROTON_NO_LOG`) |
 | `--verified TOKEN` | A human verification already solved, as the refusal printed it (env: `PROTON_VERIFIED`) |

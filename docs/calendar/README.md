@@ -32,10 +32,10 @@ Each occurrence of a recurring event is listed on its own day, with a reference 
 $ proton calendar events list --after 2026-04-20 --before 2026-04-27
 ID                         DATE        TIME     DURATION  TITLE           LOCATION
 ─────────────────────────  ──────────  ───────  ────────  ──────────────  ────────
-4f2a1b9c@2026-04-20T09:00  2026-04-20  09:00    15m       Standup         Meet
-7bd3e011                   2026-04-21  all day  1d        Public holiday
-4f2a1b9c@2026-04-22T10:30  2026-04-22  10:30    30m       Standup (long)  Meet
-4f2a1b9c@2026-04-27T09:00  2026-04-27  09:00    15m       Standup         Meet
+4f2a1b9c@2026-04-20T09:00  2026-04-20  09:00         15m  Standup         Meet
+7bd3e011                   2026-04-21  all day        1d  Public holiday
+4f2a1b9c@2026-04-22T10:30  2026-04-22  10:30         30m  Standup (long)  Meet
+4f2a1b9c@2026-04-27T09:00  2026-04-27  09:00         15m  Standup         Meet
 ```
 
 ## Create an event
@@ -81,7 +81,7 @@ proton calendar events update Dentist --color pacific
 
 Name one of the twenty accent colours or give its hex value. Anything else is refused, and the refusal prints the palette.
 
-An edit that says nothing about the colour leaves it alone, and a colour reaches exactly what the reference names: one occurrence takes its own, `--onwards` colours that one and every later one, and the series' own reference colours all of it.
+An edit that says nothing about the colour leaves it alone, and a colour reaches exactly what the reference names: one occurrence takes its own, `--onwards` colours that one and every later one, and the series' own reference colours every occurrence without a colour of its own.
 
 A colour cannot be taken away once an event has one - it can only be changed.
 
@@ -89,7 +89,7 @@ A colour per event is a paid feature. On a free account the colour is stored and
 
 ### Attendees
 
-Proton users are added directly. External addresses get an emailed invitation.
+Proton users are added directly. External addresses get an emailed invitation, and [turning mail off](../using/confirmations.md#turn-things-off) refuses an event that would send one.
 
 A bare address invites somebody as required, and `--attendee jane@example.com:optional` as optional. A value that is not an address, or a role other than `optional` or `required`, is refused before anything is sent.
 
@@ -114,6 +114,26 @@ Somebody outside Proton answers by email. Reading that email with `proton mail m
 
 An answer stays out of the event, with a note saying why, when it is about one occurrence, about another version of the event, or older than the answer already recorded. An answer from somebody who is not invited is left out too.
 
+### What guests are told
+
+Guests outside Proton are emailed when you change an event's title, place, description, times, recurrence, call or `--status`, and when you delete it or one date of it. Guests at Proton see the change in their own calendar. The result names everyone who is emailed:
+
+```console
+$ proton calendar events update "Design review" --location "Room 3"
+✓ Updated event "Design review", telling jane@example.com.
+$ proton calendar events delete "Design review"
+Would delete event "Design review", telling jane@example.com. This cannot be undone. Continue? [y/N] y
+✓ Deleted event "Design review", telling jane@example.com.
+```
+
+- A new time asks every guest to answer again, and so does a series that ends later. A new title, place or description keeps the answers.
+- In a series, an occurrence you had moved, renamed or otherwise changed for your guests gets an email of its own: an update when it changes with the series, a cancellation when it falls away.
+- A colour or a reminder is told to nobody, and neither is a value the event already had.
+- A cancellation is sent before anything is deleted or changed. When it cannot be sent, everything stays as it was.
+- Changing or deleting an event somebody else organizes emails nobody. To tell the organizer, [answer the invitation](#change-or-answer-one).
+
+`--dry-run` shows who would be emailed. With `--output json`, `emailed` lists the addresses.
+
 ### Proton Meet links
 
 `--meet` gives an event a Proton Meet link, printed below the confirmation. `--no-meet` takes it off again.
@@ -127,7 +147,7 @@ An event with an `--attendee` gets a link without `--meet` while `auto-add-meet-
 
 `events get` shows an event's call as `Video call`, whichever service it is on. A listing never shows one.
 
-Only the organizer adds or removes a link, and an event holds one call. Changing an event keeps its link, and renaming it renames its meeting. Taking the link off a whole event deletes its meeting.
+Only the organizer adds or removes a link, and an event holds one call. Changing an event keeps its link, and renaming it renames its meeting. Taking the link off a whole event deletes its meeting. An occurrence given a link of its own keeps it.
 
 A meeting made for an event is not among the ones `proton meet meetings list` shows. `proton meet meetings get` opens it by its whole link, as [Meet](../meet/README.md) shows.
 
@@ -227,13 +247,36 @@ Dry run - would update event "Standup" and all 500 occurrences of it, now 2026-0
 
 ID                                DATE        TIME   DURATION  TITLE    LOCATION
 ────────────────────────────────  ──────────  ─────  ────────  ───────  ────────
-Fh3jAe…/9xL4pQ…@2026-04-16T09:00  2026-04-16  09:00  15m       Standup  Room 2
+Fh3jAe…/9xL4pQ…@2026-04-16T09:00  2026-04-16  09:00       15m  Standup  Room 2
 …
 ```
 
 A series with no end says so instead of giving a number.
 
 `--onwards` on the *first* occurrence is refused. Delete the series instead.
+
+`--onwards` is also refused for a series with guests. Change one date or the whole series, or end the series earlier with a rule that stops there:
+
+```bash
+proton calendar events update 4f2a1b9c --rrule "FREQ=WEEKLY;UNTIL=20260503T215959Z"
+```
+
+### Occurrences you changed on their own
+
+A change to the whole series also reaches the occurrences you changed before, except where one has a value of its own. Here one occurrence had been recoloured and another renamed:
+
+```console
+$ proton calendar events update 4f2a1b9c --title Daily
+✓ Updated event "Daily" and all 3 occurrences of it.
+$ proton calendar events list --after 2026-05-04 --before 2026-05-18
+ID                         DATE        TIME   DURATION  TITLE           LOCATION
+─────────────────────────  ──────────  ─────  ────────  ──────────────  ────────
+4f2a1b9c@2026-05-04T09:00  2026-05-04  09:00       15m  Daily
+4f2a1b9c@2026-05-11T09:00  2026-05-11  09:00       15m  Daily
+4f2a1b9c@2026-05-18T09:00  2026-05-18  09:00       15m  Standup (long)
+```
+
+Moving the series, or giving it another pattern with `--rrule`, drops these changes and brings cancelled occurrences back. `update` lists them and asks first. A rule that only ends the series earlier or later keeps them.
 
 ## Reminders
 

@@ -68,6 +68,28 @@ func TestMailMessagesListWholeCollection(t *testing.T) {
 			t.Errorf("an unpaged listing reports %q", key)
 		}
 	}
+	assertEachOnce(t, msgs)
+}
+
+func assertEachOnce(t *testing.T, rows []interface{}) {
+	t.Helper()
+	seen := map[string]bool{}
+	for _, id := range rowIDs(rows) {
+		if seen[id] {
+			t.Errorf("%s is listed twice", id)
+		}
+		seen[id] = true
+	}
+}
+
+func TestMailMessagesListWholeCollectionBySize(t *testing.T) {
+	lane(t)
+	data := runJSON(t, "mail", "messages", "list", "--folder", "all", "--limit", "0", "--sort", "size")
+	msgs := data["messages"].([]interface{})
+	if total, ok := data["total"].(float64); !ok || int(total) != len(msgs) {
+		t.Errorf("total = %v with %d messages shown", data["total"], len(msgs))
+	}
+	assertEachOnce(t, msgs)
 }
 
 func TestMailMessagesListWiderThanAPage(t *testing.T) {

@@ -275,3 +275,10 @@ func TestARewrittenFilterIsDescribedByTheSameRules(t *testing.T) {
 		refuses(t, 1, tt.args, tt.phrases...)
 	}
 }
+
+func TestADraftVersionIsJudgedBeforeAnythingIsSent(t *testing.T) {
+	for _, version := range []string{"", "latest", "3F9A1C7E5B2D8046", "3f9a1c7e"} {
+		refuses(t, 1, []string{"mail", "drafts", "send", "5bH2mQxK", "--if-version", version},
+			"is not a draft version", "proton mail messages get 5bH2mQxK")
+	}
+}

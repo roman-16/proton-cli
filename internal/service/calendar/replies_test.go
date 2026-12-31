@@ -74,26 +74,29 @@ func TestJudgeReplyLeavesTheEventAlone(t *testing.T) {
 	}
 }
 
-func TestReadReplyAsksNothingOfWhatIsNoGuestsAnswer(t *testing.T) {
+func TestOnlyAnAnswerEmailedByAGuestIsAReply(t *testing.T) {
 	occurrence := ical.Timed(time.Unix(4000, 0), "UTC")
 	one := janesReply("ACCEPTED", 0, time.Unix(2000, 0))
 	one.RecurrenceID = &occurrence
 	invitation := janesReply("ACCEPTED", 0, time.Unix(2000, 0))
 	for _, c := range []struct {
-		name, doc, note string
+		name, doc string
+		want      bool
 	}{
-		{"an invitation", invitation.Document("REQUEST"), ""},
-		{"a file", ical.Calendar([]ical.VEvent{invitation}), ""},
-		{"a reply sent through Proton", invitation.ReplyDocument("jane@example.com", "ACCEPTED", true), ""},
-		{"an answer to one occurrence", one.Document("REPLY"), "one occurrence"},
+		{"an invitation", invitation.Document("REQUEST"), false},
+		{"a file", ical.Calendar([]ical.VEvent{invitation}), false},
+		{"a reply sent through Proton", invitation.ReplyDocument("jane@example.com", "ACCEPTED", true), false},
+		{"a guest's answer", invitation.Document("REPLY"), true},
+		{"an answer to one occurrence", one.Document("REPLY"), true},
 	} {
-		d := &routeDoer{handler: func(proton.Request) ([]byte, error) { return nil, errors.New("nothing should be asked") }}
-		got, err := New(d, testKeys(nil)).ReadReply(t.Context(), c.doc, "jane@example.com", time.Unix(1, 0))
-		if err != nil || got.Reply != nil || !strings.Contains(got.Note, c.note) || (c.note == "" && got.Note != "") {
-			t.Errorf("%s: verdict %+v, %v", c.name, got, err)
+		if got, err := EmailedReply(c.doc); err != nil || (got != nil) != c.want {
+			t.Errorf("%s: read as %+v, %v", c.name, got, err)
 		}
-		if len(d.reqs) != 0 {
-			t.Errorf("%s: asked Proton %d times", c.name, len(d.reqs))
-		}
+	}
+
+	d := &routeDoer{handler: func(proton.Request) ([]byte, error) { return nil, errors.New("nothing should be asked") }}
+	got, err := New(d, testKeys(nil)).JudgeReply(t.Context(), one, "jane@example.com", time.Unix(1, 0))
+	if err != nil || got.Reply != nil || !strings.Contains(got.Note, "one occurrence") || len(d.reqs) != 0 {
+		t.Errorf("an answer to one occurrence: verdict %+v, %v after %d requests", got, err, len(d.reqs))
 	}
 }

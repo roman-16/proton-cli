@@ -33,26 +33,39 @@ func recordAnswersIn(c *kit.Invocation, msg *mailsvc.Full) error {
 			slog.WarnContext(c.Ctx, unreadInvitation, "reason", "undownloadable", "error", err)
 			continue
 		}
-		verdict, err := c.App.Calendar.ReadReply(c.Ctx, string(doc), sender, time.Unix(msg.Time, 0))
-		if err != nil {
-			slog.WarnContext(c.Ctx, unreadInvitation, "reason", "unreadable", "error", err)
-			continue
-		}
-		c.UI().Note(verdict.Note)
-		reply := verdict.Reply
-		if reply == nil {
-			continue
-		}
-		if err := kit.Mutate(c, ui.ResultSpec{
-			Action: ui.Updated, Kind: "events", Count: 1, Name: reply.Title,
-			Detail:        "with " + reply.Guest + "'s answer: " + reply.Answer,
-			IDs:           []string{calsvc.Reference(reply.CalendarID, reply.EventID, "")},
-			AnswerFollows: true,
-		}, func() error {
-			return c.App.Calendar.RecordReply(c.Ctx, reply)
-		}); err != nil {
+		if err := recordAnswer(c, string(doc), sender, time.Unix(msg.Time, 0)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func recordAnswer(c *kit.Invocation, doc, sender string, sent time.Time) error {
+	emailed, err := calsvc.EmailedReply(doc)
+	if err != nil {
+		slog.WarnContext(c.Ctx, unreadInvitation, "reason", "unreadable", "error", err)
+		return nil
+	}
+	if emailed == nil {
+		return nil
+	}
+	if c.Blocks(kit.ChangesEvents) {
+		c.Note("%s answered an invitation. Your confirmation policy keeps the answer off the event.", sender)
+		return nil
+	}
+	verdict, err := c.App.Calendar.JudgeReply(c.Ctx, *emailed, sender, sent)
+	if err != nil {
+		slog.WarnContext(c.Ctx, unreadInvitation, "reason", "unreadable", "error", err)
+		return nil
+	}
+	c.UI().Note(verdict.Note)
+	reply := verdict.Reply
+	if reply == nil {
+		return nil
+	}
+	return kit.Aside(c, kit.ChangesEvents, ui.ResultSpec{
+		Action: ui.Updated, Kind: "events", Count: 1, Name: reply.Title,
+		Detail: "with " + reply.Guest + "'s answer: " + reply.Answer,
+	}, reply.Guest+" answered an invitation. Your confirmation policy asks before recording it; --yes records it.",
+		func() error { return c.App.Calendar.RecordReply(c.Ctx, reply) })
 }

@@ -113,7 +113,7 @@ func createCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return bring(c, apps)
+			return bring(c, apps, len(c.Args) > 0)
 		}),
 	}
 }
@@ -137,18 +137,43 @@ func updateCmd() *cobra.Command {
 			for _, index := range indexes {
 				apps = append(apps, index.App)
 			}
-			return bring(c, apps)
+			return bring(c, apps, false)
 		}),
 	}
 }
 
-func bring(c *kit.Invocation, apps []search.App) error {
+func readable(c *kit.Invocation, apps []search.App, named bool) ([]search.App, error) {
+	return kit.Within(c, apps, named, readBy, func(app search.App) string {
+		return kit.Title(string(app)) + " is left alone"
+	})
+}
+
+func readBy(app search.App) string {
+	switch app {
+	case search.AppCalendar:
+		return kit.ReadsEvents
+	case search.AppDrive:
+		return kit.DownloadsFiles
+	}
+	return kit.ReadsMail
+}
+
+func bring(c *kit.Invocation, apps []search.App, named bool) error {
+	apps, err := readable(c, apps, named)
+	if err != nil {
+		return err
+	}
 	parts, err := partsFor(c, apps)
 	if err != nil {
 		return err
 	}
 	if c.App.DryRun {
 		return preview(c, parts)
+	}
+	if err := kit.Agree(c, ui.ResultSpec{
+		Action: ui.Indexed, Count: min(len(parts), 1), Name: ui.Listing(search.Names(apps)),
+	}); err != nil {
+		return err
 	}
 	lock, err := claim(c)
 	if err != nil {
@@ -258,6 +283,9 @@ func watchCmd() *cobra.Command {
 			apps := make([]search.App, 0, len(indexes))
 			for _, index := range indexes {
 				apps = append(apps, index.App)
+			}
+			if apps, err = readable(c, apps, false); err != nil {
+				return err
 			}
 			parts, err := partsFor(c, apps)
 			if err != nil {

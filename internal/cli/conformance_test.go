@@ -1596,3 +1596,55 @@ func keyUseOutsideTheLock(file *ast.File) []*ast.CallExpr {
 	walk(file, false)
 	return out
 }
+
+func TestWhatACommandReachesIsACommandOfAnotherApp(t *testing.T) {
+	leaves, _ := partition(t)
+	known := map[string]bool{}
+	for _, c := range leaves {
+		known[strings.TrimPrefix(cmdPath(c), kit.Program+" ")] = true
+	}
+	appOf := func(path string) string { return strings.Fields(path)[0] }
+	for command, reached := range kit.Reaches {
+		if !known[command] {
+			t.Errorf("kit.Reaches declares %q, which is no command", command)
+		}
+		for _, other := range reached {
+			if !known[other] || appOf(other) == appOf(command) {
+				t.Errorf("%s reaches %q, which is not a command of another app", command, other)
+			}
+		}
+	}
+}
+
+func TestNoAppReachesAnotherUndeclared(t *testing.T) {
+	addressing := map[string]string{"account": "mail", "contacts": "mail", "mail": "contacts"}
+	service := regexp.MustCompile(`\.App\.(Calendar|Contacts|Drive|Mail|Meet|Pass)\b`)
+	for _, dir := range []string{"account", "calendar", "contacts", "drive", "index", "mail", "meet", "pass"} {
+		declared := map[string]bool{dir: true, addressing[dir]: true}
+		for command, reached := range kit.Reaches {
+			if strings.HasPrefix(command, dir+" ") {
+				for _, other := range reached {
+					declared[strings.Fields(other)[0]] = true
+				}
+			}
+		}
+		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %d files, %v", dir, len(files), err)
+		}
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			src, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range service.FindAllStringSubmatch(string(src), -1) {
+				if app := strings.ToLower(m[1]); !declared[app] {
+					t.Errorf("%s acts in %s, which kit.Reaches does not declare for %s", file, app, dir)
+				}
+			}
+		}
+	}
+}

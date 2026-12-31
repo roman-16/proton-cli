@@ -157,6 +157,8 @@ type Full struct {
 	ReceiptDue       bool `json:"receipt_due,omitempty"`
 
 	LinksCleaned int `json:"links_cleaned,omitempty"`
+
+	Version string `json:"version,omitempty"`
 }
 
 func (f *Full) BlockTracking() {

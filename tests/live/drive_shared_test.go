@@ -71,7 +71,7 @@ func TestDriveSharedLinkOpensWithoutAnAccount(t *testing.T) {
 	lane(t)
 	_, url := sharedLink(t, "nobody", "nobody-payload")
 	profile := "no-such-" + testID()
-	nobody := map[string]string{"PROTON_PROFILE": profile}
+	nobody := map[string]string{"PROTON_NO_ID_CACHE": "", "PROTON_PROFILE": profile}
 
 	listing, stderr, code := runWithEnv(t, nobody, "drive", "items", "list", "/", "--link", url)
 	if code != 0 {
@@ -287,7 +287,7 @@ func TestDriveSharedLinkTakesUploadsWhenItAllowsEditing(t *testing.T) {
 func TestDriveSharedLinkTakesUploadsWithoutAnAccount(t *testing.T) {
 	lane(t)
 	folder, url := sharedLink(t, "linknobody", "nobody-edit", "--access", "editor")
-	nobody := map[string]string{"PROTON_PROFILE": "no-such-" + testID()}
+	nobody := map[string]string{"PROTON_NO_ID_CACHE": "", "PROTON_PROFILE": "no-such-" + testID()}
 
 	src := filepath.Join(t.TempDir(), "anonymous.txt")
 	writeLocal(t, src, "anonymous-payload")
@@ -502,7 +502,7 @@ func TestDriveSharedLinkNamesWhatIsNotYoursToDelete(t *testing.T) {
 func TestDriveSharedLinkRefusesToGiveBackWithoutAnAccount(t *testing.T) {
 	lane(t)
 	_, url := sharedLink(t, "linkanon", "anon-payload", "--access", "editor")
-	nobody := map[string]string{"PROTON_PROFILE": "no-such-" + testID()}
+	nobody := map[string]string{"PROTON_NO_ID_CACHE": "", "PROTON_PROFILE": "no-such-" + testID()}
 
 	src := filepath.Join(t.TempDir(), "anonymous.txt")
 	writeLocal(t, src, "anonymous-payload")

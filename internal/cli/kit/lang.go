@@ -120,9 +120,35 @@ var Irreversible = map[string]bool{
 
 var Opaque = map[string]bool{"api": true}
 
-// Changes names the commands whose verb reads but which change things all the
-// same, so the confirmation policy treats them as the changes they are.
 var Changes = map[string]bool{"drive sync watch": true}
+
+const (
+	ReadsMail        = "mail messages get"
+	ExportsMail      = "mail messages export"
+	SendsMail        = "mail messages send"
+	ReadsEvents      = "calendar events list"
+	ExportsEvents    = "calendar events export"
+	ChangesEvents    = "calendar events update"
+	ExportsContacts  = "contacts export"
+	DownloadsFiles   = "drive items download"
+	MakesMeetings    = "meet meetings create"
+	RenamesMeetings  = "meet meetings update"
+	DeletesMeetings  = "meet meetings delete"
+	ExportsPassItems = "pass export"
+)
+
+var Reaches = map[string][]string{
+	"account export":          {ExportsMail, ExportsEvents, ExportsContacts, DownloadsFiles, ExportsPassItems},
+	"calendar events create":  {SendsMail, MakesMeetings},
+	"calendar events delete":  {SendsMail},
+	"calendar events respond": {SendsMail},
+	"calendar events update":  {SendsMail, MakesMeetings, RenamesMeetings, DeletesMeetings},
+	"index create":            {ReadsMail, ReadsEvents, DownloadsFiles},
+	"index update":            {ReadsMail, ReadsEvents, DownloadsFiles},
+	"index watch":             {ReadsMail, ReadsEvents, DownloadsFiles},
+	"mail conversations get":  {ChangesEvents},
+	"mail messages get":       {ChangesEvents},
+}
 
 const SignedOut = "signed-out"
 

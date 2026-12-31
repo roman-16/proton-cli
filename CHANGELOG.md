@@ -6,6 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Adding a version section here is what publishes a release, so this file is the one place a version is decided: see [Releases](CONTRIBUTING.md#releases). Versions that shipped before this file existed are on the [releases page](https://github.com/roman-16/proton-cli/releases).
 
+## [5.12.0] - 2026-12-31
+
+### Highlights
+
+- **Guests stay up to date** - when you change or delete an event, `calendar events update` and `delete` email the guests outside Proton and name who was told.
+- **Send only what you approved** - `mail drafts send --if-version` sends a draft only while it is still the version you read, and a draft that already went out is refused instead of sent again.
+- **Turn an app off completely** - a `deny` in your confirmation policy also covers what other commands do in that app, so turning mail off stops event invitations too.
+- **No record of what you looked at** - `--no-id-cache` keeps the subjects and names your listings show off this computer.
+
+### Added
+
+- `mail drafts send --if-version` sends a draft only while it is still at that version. `mail messages get` shows a draft's version.
+- `--no-id-cache`, `no-id-cache` in the config file and `PROTON_NO_ID_CACHE` keep no record of the IDs, subjects and names a listing showed. IDs then print in full.
+- `emailed` in the JSON of `calendar events update` and `delete` lists the guests who were emailed. `--dry-run` shows them too.
+
+### Changed
+
+- **Breaking.** `calendar events update` and `delete` email guests outside Proton about every change to an event's title, place, description, times, recurrence, call or status, and about its deletion.
+- **Breaking.** `--onwards` on `calendar events update` and `delete` is refused for a series with guests. Change one occurrence or the whole series instead.
+- **Breaking.** `mail drafts send` exits `4` instead of `3` for a message that was already sent or scheduled.
+- **Breaking.** A `deny` in the confirmation policy also covers what a command does in another app. With mail off, an event with a guest outside Proton is refused, and with an app off, `account export` and `index` leave it out.
+- **Breaking.** Under a policy that asks about changes, `drive sync watch` asks before it starts. Pass `--yes` where it runs as a service.
+- `calendar events update` on a whole series also changes the occurrences edited on their own, except where one has a value of its own.
+- `calendar events update --rrule` keeps cancelled and edited occurrences, and asks nothing, when the series only ends earlier or later.
+- A rate limit longer than 2 minutes stops the run at once and says when to try again.
+
+### Fixed
+
+- `calendar events update --rrule` could not make a series end later.
+- Changing one occurrence lost its guests' answers, and moving an event kept answers given for the old time.
+- A colour or reminder set on one occurrence was passed on to guests at Proton as a change.
+- Invitations and answers to them were sent from your default address instead of the one the event belongs to.
+- `pass trash restore` did not find an item by its name, alias or website.
+- `index create`, `index update` and `account login` asked for confirmation only after the work was done.
+- A long mail listing could skip a message when others were moved or deleted while it ran.
+- `mail messages get --dry-run --output json` printed two JSON documents for a guest's answer to an invitation.
+
 ## [5.11.0] - 2026-12-28
 
 ### Fixed

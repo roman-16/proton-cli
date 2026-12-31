@@ -216,8 +216,6 @@ func (f *composeFlags) mergeEML(out *mailsvc.Content, parsed *mailsvc.ParsedEML,
 	out.Attach = append(out.Attach, parsed.Attachments...)
 }
 
-// deliveryFlags are the send-time options: when a message goes out, when it
-// self-destructs, and how recipients outside Proton receive it.
 type deliveryFlags struct {
 	sendAt         string
 	expires        string
@@ -323,6 +321,12 @@ func envelope(spec ui.ResultSpec, content mailsvc.Content) ui.ResultSpec {
 }
 
 func unsent(err error) error {
+	var changed *mailsvc.DraftChanged
+	if errors.As(err, &changed) {
+		return errs.Naming(changed.Subject, kit.Fail("%s", changed.Error()).
+			Hint(kit.Program+" mail messages get "+changed.Draft).
+			Exit(changed.ExitCode()))
+	}
 	var unconfirmed *mailsvc.Unconfirmed
 	if !errors.As(err, &unconfirmed) {
 		return err
