@@ -120,7 +120,7 @@ The card a link preview shows is `assets/og.svg`, hand-drawn, and `assets/og.png
 
 There are two tiers, and one thing separates them: **does answering the question need Proton.**
 
-`just test-fast` is everything that does not - unit, golden, conformance, the rules the live suite is held to, and an offline suite that runs the real binary with no session and the API pointed at a dead port. No credentials, no network, about two seconds, safe to run any time:
+`just test-fast` is everything that does not - unit, golden, conformance, the rules the live suite is held to, and an offline suite that runs the real binary with no session and the API pointed at a dead port. No credentials, no network, about twenty seconds, safe to run any time. It runs in UTC and in Vienna time at once, so a test that depends on the machine's time zone fails here and not only on CI:
 
 ```bash
 just test-fast

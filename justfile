@@ -80,9 +80,6 @@ web:
 web-dev:
     cd web && bun install --frozen-lockfile && bun run dev
 
-# Nothing here is anyone's to keep: the checkout is a shallow, read-only copy of
-# upstream's main, so a local state that will not take the update is discarded
-# and cloned again rather than repaired.
 [private]
 _checkout name url dir:
     #!/usr/bin/env bash
@@ -139,23 +136,8 @@ snapshot: build
     export TAP_WINGET_TOKEN="${TAP_WINGET_TOKEN:-unused}"
     goreleaser release --snapshot --clean --skip=publish,sign
 
-# There are two tiers, and one thing separates them: does answering the question
-# need Proton.
-#
-# `test-fast` is every package but the live suite - unit, golden, conformance,
-# the rules the suite is held to, and the offline suite that runs the real binary
-# with no session and the API pointed at a dead port. No credentials, no network,
-# a couple of seconds. `test` is that, then the live suite against all three
-# accounts.
-#
-# Nothing else decides a tier. A subscription is a property of an account, not of
-# a question, so the tests that need one act as the paid account like any other
-# and run in the same pass.
-# The one package that needs an account, and the vendored Go inside the
-# documentation site's node_modules, which is nobody's to test.
 notFast := "/tests/live$|/node_modules/"
 
-# How long a live run may take before something is wrong, not how long it takes.
 liveTimeout := "30m"
 
 # Go's own limit on tests running at once, set out of the way: the live suite
@@ -167,11 +149,18 @@ liveParallel := "1024"
 test: test-fast
     go test ./tests/live/ -v -count=1 -timeout {{ liveTimeout }} -parallel {{ liveParallel }} -shuffle=on
 
-[doc("Everything decidable without Proton: unit, golden, conformance, rules, offline")]
+[doc("Everything decidable without Proton, in UTC and in Vienna time: unit, golden, conformance, rules, offline")]
 test-fast:
     #!/usr/bin/env bash
     set -euo pipefail
-    go test $(go list ./... | grep --invert-match --extended-regexp '{{ notFast }}') -count=1
+    packages=$(go list ./... | grep --invert-match --extended-regexp '{{ notFast }}')
+    test_in() { TZ=$1 go test $packages -count=1 2>&1 | awk -v zone="$1" '{ print zone "  " $0; fflush() }'; }
+    test_in UTC & utc=$!
+    test_in Europe/Vienna & vienna=$!
+    status=0
+    wait $utc || status=$?
+    wait $vienna || status=$?
+    exit $status
 
 [doc("The fast tests again under Go's race detector, which needs a C compiler")]
 test-race:
@@ -183,10 +172,7 @@ test-race:
 test-one pattern:
     go test ./tests/live/ -v -count=1 -run '{{ pattern }}' -timeout {{ liveTimeout }} -parallel {{ liveParallel }}
 
-# What one run reached is added to the recording rather than replacing it: a
-# subset cannot know that a line no longer belongs, so only the full `coverage`
-# takes one away. The merge is byte-wise, which is how Go sorted the file, so a
-# run that reached nothing new leaves it untouched.
+# Go sorts the recording byte by byte, so the merge has to as well.
 [doc("Run a single test (or a regex) and add what it reached to the recorded API surface")]
 coverage-one pattern:
     #!/usr/bin/env bash
